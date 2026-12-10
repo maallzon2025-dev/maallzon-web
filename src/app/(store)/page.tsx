@@ -1,0 +1,194 @@
+import Image from "next/image";
+import Link from "next/link";
+import { InstagramIcon } from "@/components/icons";
+import { ArrowRight, Box, CreditCard, MessageCircle, Truck } from "lucide-react";
+import { db } from "@/lib/db";
+import { cardSelect, favoriteIds, getSettings, visibleProducts } from "@/lib/store";
+import { ProductGrid } from "@/components/store/ProductCard";
+import { SectionHead } from "@/components/store/Section";
+import { NewsletterForm } from "@/components/store/Forms";
+
+export const dynamic = "force-dynamic";
+
+const BEST_TABS = [
+  { key: "", label: "All" },
+  { key: "energy", label: "Energy drinks", cats: ["energy-drinks", "packs-deals"] },
+  { key: "snacks", label: "Snacks", cats: ["snacks-chips"] },
+  { key: "sweets", label: "Sweets & nuts", cats: ["sweets-bars", "nuts-healthy"] },
+  { key: "drinks", label: "Drinks", cats: ["drinks-water"] },
+];
+
+const THEME: Record<string, string> = {
+  orange: "bg-orange text-white",
+  dark: "bg-ink text-white",
+  peach: "bg-peach text-ink",
+};
+
+function Lines({ text }: { text: string }) {
+  return (
+    <>
+      {text.split("\n").map((l, i) => (
+        <span key={i} className="block">{l}</span>
+      ))}
+    </>
+  );
+}
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ best?: string }> }) {
+  const { best = "" } = await searchParams;
+  const tab = BEST_TABS.find((t) => t.key === best) ?? BEST_TABS[0];
+  const [banners, categories, bestSellers, newArrivals, favs, settings] = await Promise.all([
+    db.banner.findMany({ where: { live: true, OR: [{ startsAt: null }, { startsAt: { lte: new Date() } }] }, orderBy: { sortOrder: "asc" } }),
+    db.category.findMany({ where: { visible: true }, orderBy: { sortOrder: "asc" } }),
+    db.product.findMany({
+      where: { AND: [visibleProducts, { bestSeller: true }, tab.cats ? { category: { slug: { in: tab.cats } } } : {}] },
+      select: cardSelect, orderBy: { sold: "desc" }, take: 8,
+    }),
+    db.product.findMany({ where: { AND: [visibleProducts, { isNew: true }] }, select: cardSelect, orderBy: { createdAt: "desc" }, take: 4 }),
+    favoriteIds(),
+    getSettings(),
+  ]);
+  const hero = banners.find((b) => b.slot === "HERO");
+  const side = banners.filter((b) => b.slot === "SIDE").slice(0, 2);
+  const ig = settings.instagram.replace(/^@/, "");
+
+  return (
+    <div className="pb-16">
+      {/* HERO */}
+      <section className="container-mz grid gap-4 pt-6 lg:grid-cols-[2fr_1fr]">
+        {hero && (
+          <div className="relative overflow-hidden rounded-[24px] bg-orange text-white">
+            <div className="pointer-events-none absolute -right-24 -top-24 h-[520px] w-[520px] rounded-full bg-white/[0.07]" />
+            <div className="pointer-events-none absolute -bottom-40 right-40 h-[360px] w-[360px] rounded-full border-[40px] border-black/[0.06]" />
+            <div className="relative grid items-center gap-4 p-7 sm:p-9 md:grid-cols-[1.05fr_1fr]">
+              <div>
+                {hero.eyebrow && <span className="tag tag-dark !px-3 !py-1.5 !text-[10px] tracking-[0.14em] uppercase">{hero.eyebrow}</span>}
+                <h1 className="display mt-5 text-[54px] sm:text-[66px]"><Lines text={hero.title} /></h1>
+                <p className="mt-5 max-w-[360px] text-[14px] leading-relaxed text-white/90">{hero.subtitle}</p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <Link href={hero.href} className="btn btn-dark !px-6 !py-3">{hero.linkLabel} <ArrowRight size={16} /></Link>
+                  <Link href="/shop?deals=1" className="btn bg-white text-ink !px-6 !py-3 hover:bg-cream">View deals</Link>
+                </div>
+              </div>
+              <div className="relative mx-auto w-full max-w-[420px]">
+                <Image src={hero.image} alt="" width={568} height={475} priority className="h-auto w-full [mask-image:radial-gradient(ellipse_at_center,#000_62%,transparent_78%)]" />
+              </div>
+            </div>
+          </div>
+        )}
+        <div className="grid gap-4">
+          {side.map((b) => (
+            <Link key={b.id} href={b.href} className={`group relative flex min-h-[170px] items-center overflow-hidden rounded-[24px] p-6 ${THEME[b.theme] ?? THEME.orange}`}>
+              <div className="relative z-10 max-w-[56%]">
+                <p className={`eyebrow ${b.theme === "dark" ? "!text-volt" : ""}`}>{b.eyebrow}</p>
+                <h3 className="display mt-2 text-[30px]"><Lines text={b.title} /></h3>
+                <p className={`mt-3 text-[13px] font-semibold ${b.theme === "dark" ? "text-volt" : "text-orange-deep"}`}>{b.linkLabel} →</p>
+              </div>
+              <Image src={b.image} alt="" width={300} height={240} className="absolute bottom-0 right-0 h-[92%] w-auto object-contain transition-transform duration-300 group-hover:scale-105 [mask-image:linear-gradient(to_right,transparent,#000_14%)]" />
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* FEATURES */}
+      <section className="container-mz mt-5">
+        <div className="card grid grid-cols-2 gap-4 p-4 sm:p-5 lg:grid-cols-4">
+          {[
+            [Truck, "Fast delivery", `Across ${settings.city || "[YOUR CITY]"}`],
+            [CreditCard, "Pay your way", "Card or cash on delivery"],
+            [Box, "Packs & boxes", "Better price on 6, 12 and 24"],
+            [MessageCircle, "Real support", "Message us any time"],
+          ].map(([Icon, t, s]) => {
+            const I = Icon as typeof Truck;
+            return (
+              <div key={t as string} className="flex items-center gap-3">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-peach text-orange-deep"><I size={19} /></span>
+                <span>
+                  <b className="block text-[13px]">{t as string}</b>
+                  <span className="block text-[12px] text-muted">{s as string}</span>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* CATEGORIES */}
+      <section className="container-mz mt-14">
+        <SectionHead eyebrow="Categories" title="Shop by category" link={{ href: "/shop", label: "All products" }} />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {categories.map((c) => (
+            <Link key={c.id} href={`/shop/${c.slug}`} className="group flex flex-col items-center rounded-[18px] p-4 pb-5 text-center transition-transform hover:-translate-y-0.5" style={{ background: c.tint }}>
+              <div className="grid h-[110px] w-full place-items-center">
+                {c.image && <Image src={c.image} alt="" width={160} height={120} className="max-h-[100px] w-auto object-contain transition-transform group-hover:scale-105" />}
+              </div>
+              <b className="mt-2 text-[13.5px]">{c.name}</b>
+              <span className="mt-1 text-[11px] font-semibold text-orange-deep">Shop now →</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* BEST SELLERS */}
+      <section id="best" className="container-mz mt-14 scroll-mt-4">
+        <SectionHead eyebrow="Customer favourites" title="Best sellers">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar">
+            {BEST_TABS.map((t) => (
+              <Link
+                key={t.key}
+                scroll={false}
+                href={t.key ? `/?best=${t.key}#best` : "/#best"}
+                className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-[12px] font-medium ${
+                  t.key === tab.key ? "border-ink bg-ink text-white" : "border-line-2 bg-white hover:border-ink"
+                }`}
+              >
+                {t.label}
+              </Link>
+            ))}
+          </div>
+        </SectionHead>
+        {bestSellers.length ? <ProductGrid products={bestSellers} favs={favs} /> : <p className="text-muted">No products here yet.</p>}
+      </section>
+
+      {/* BUILD YOUR BOX */}
+      <section className="container-mz mt-14">
+        <div className="relative overflow-hidden rounded-[24px] bg-ink px-7 pt-10 text-white sm:px-12">
+          <div className="relative">
+            <p className="eyebrow !text-volt">Build your box</p>
+            <h2 className="display mt-3 text-[44px] sm:text-[58px]">Mix any 6 cans.<br />Pay less.</h2>
+            <p className="mt-4 max-w-[440px] text-[14px] text-white/80">
+              Pick your flavours and we pack them in one box. Save {settings.sixPackDiscount}% on every 6-pack.
+            </p>
+            <Link href="/shop/energy-drinks" className="btn btn-primary mt-6">Build my 6-pack</Link>
+          </div>
+          <Image src="/img/build-box.png" alt="" width={1594} height={343} className="relative mx-auto mt-8 h-auto w-full max-w-[1100px]" />
+        </div>
+      </section>
+
+      {/* NEW ARRIVALS */}
+      <section className="container-mz mt-14">
+        <SectionHead eyebrow="Just landed" title="New arrivals" link={{ href: "/shop?sort=new", label: "See what's new" }} />
+        <ProductGrid products={newArrivals} favs={favs} />
+      </section>
+
+      {/* INSTAGRAM + NEWSLETTER */}
+      <section className="container-mz mt-14 grid gap-4 lg:grid-cols-[1fr_1.12fr]">
+        <div className="relative overflow-hidden rounded-[24px] bg-orange p-8 text-white">
+          <Image src="/brand/logo-mark.png" alt="" width={160} height={200} className="absolute -bottom-6 right-6 w-[120px] rotate-[-10deg] opacity-25 mix-blend-luminosity" />
+          <p className="eyebrow !text-ink">Instagram</p>
+          <h2 className="display mt-3 text-[38px] sm:text-[44px]">Follow @{ig}</h2>
+          <p className="mt-3 max-w-[320px] text-[14px] text-white/90">New flavours, drops and giveaways — see them first.</p>
+          <a href={`https://instagram.com/${ig}`} target="_blank" rel="noopener noreferrer" className="btn btn-dark mt-6">
+            <InstagramIcon size={16} /> Open Instagram
+          </a>
+        </div>
+        <div className="card p-8">
+          <p className="eyebrow">Newsletter</p>
+          <h2 className="display mt-3 text-[38px] sm:text-[44px]">Deals in your inbox</h2>
+          <p className="mt-3 text-[14px] text-muted">One short email a week with new products and member-only prices.</p>
+          <NewsletterForm />
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,151 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { Check, ShieldCheck, Star, Truck } from "lucide-react";
+import { db } from "@/lib/db";
+import { cardSelect, favoriteIds, getSettings, visibleProducts } from "@/lib/store";
+import { currentUser } from "@/lib/session";
+import { money } from "@/lib/format";
+import { Breadcrumbs } from "@/components/store/Breadcrumbs";
+import { Gallery } from "@/components/store/Gallery";
+import { ProductBuy } from "@/components/store/ProductBuy";
+import { ProductGrid, Badge } from "@/components/store/ProductCard";
+import { ReviewForm } from "@/components/store/ReviewForm";
+
+type Props = { params: Promise<{ slug: string }> };
+
+async function load(slug: string) {
+  return db.product.findUnique({
+    where: { slug },
+    include: {
+      category: true,
+      variants: { orderBy: { sortOrder: "asc" } },
+      reviews: { where: { approved: true }, orderBy: { createdAt: "desc" }, take: 6 },
+      _count: { select: { reviews: { where: { approved: true } } } },
+    },
+  });
+}
+
+export async function generateMetadata({ params }: Props) {
+  const p = await load((await params).slug);
+  if (!p) return {};
+  return { title: p.seoTitle || p.name, description: p.seoDesc || p.description.slice(0, 160) };
+}
+
+function parse<T>(s: string, fallback: T): T {
+  try { return JSON.parse(s) as T; } catch { return fallback; }
+}
+
+export default async function ProductPage({ params }: Props) {
+  const { slug } = await params;
+  const p = await load(slug);
+  if (!p || p.status !== "ACTIVE") notFound();
+  const [favs, settings, user, related] = await Promise.all([
+    favoriteIds(), getSettings(), currentUser(),
+    db.product.findMany({ where: { AND: [visibleProducts, { id: { not: p.id } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 4 }),
+  ]);
+  const gallery = parse<string[]>(p.gallery, []);
+  const images = gallery.length ? gallery : [p.image];
+  if (gallery.length && images.length < 4) images.push(p.image);
+  const details = parse<string[]>(p.details, []);
+  const nutrition = parse<{ name: string; per100: string; perUnit: string }[]>(p.nutrition, []);
+  const reviewCount = p._count.reviews;
+
+  return (
+    <div className="container-mz pb-16">
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: p.category.name, href: `/shop/${p.category.slug}` }, { label: p.name }]} />
+
+      <section className="grid gap-8 lg:grid-cols-2">
+        <Gallery
+          images={images}
+          tint={p.tint}
+          name={p.name}
+          badges={<>
+            <Badge badge={p.badge === "SALE" ? "SALE" : null} price={p.priceCents} old={p.oldPriceCents} />
+            {p.bestSeller && <span className="tag tag-dark">Bestseller</span>}
+            {p.badge && p.badge !== "SALE" && p.badge !== "Bestseller" && <span className="tag tag-dark">{p.badge}</span>}
+          </>}
+        />
+        <div>
+          <Link href={`/shop/${p.category.slug}`} className="tag tag-peach !text-[10px] tracking-[0.1em] uppercase">{p.category.name}</Link>
+          <h1 className="display mt-3 text-[40px] sm:text-[48px]">{p.name}</h1>
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-[12px]">
+            <span className="flex">{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={13} className={n <= Math.round(p.rating) ? "fill-[#F5A524] text-[#F5A524]" : "text-line-2"} />)}</span>
+            <b>{p.rating.toFixed(1)}</b>
+            <a href="#reviews" className="font-semibold text-orange-deep underline">Read reviews</a>
+            <span className="text-muted">· SKU: {p.sku}</span>
+          </p>
+          <ProductBuy
+            productId={p.id}
+            basePrice={p.priceCents}
+            baseOld={p.oldPriceCents}
+            stock={p.stock}
+            fav={favs.includes(p.id)}
+            currency={settings.currencySymbol}
+            variants={p.variants.map((v) => ({ id: v.id, group: v.group, name: v.name, priceCents: v.priceCents, stock: v.stock }))}
+          >
+            <p className="mt-4 max-w-[520px] text-[14px] leading-relaxed text-muted">{p.description}</p>
+          </ProductBuy>
+          <div className="card mt-5 divide-y divide-line text-[12px]">
+            <p className="flex items-center gap-3 p-4"><Truck size={16} className="text-orange-deep" /><span><b>Delivery</b> — [DELIVERY TIME] in {settings.city || "[YOUR CITY]"}. Free over {money(settings.freeDeliveryOver, settings.currencySymbol)}.</span></p>
+            <p className="flex items-center gap-3 p-4"><ShieldCheck size={16} className="text-orange-deep" /><span><b>Pay on delivery</b> — cash or card, or pay online.</span></p>
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-10 grid gap-5 lg:grid-cols-2">
+        <div className="card p-6 sm:p-7">
+          <h2 className="display text-[28px]">About this product</h2>
+          <p className="mt-3 text-[13px] leading-relaxed text-muted">{p.description}</p>
+          <ul className="mt-4 space-y-2 text-[13px]">
+            {details.map((d) => <li key={d} className="flex items-center gap-2"><Check size={14} className="text-orange-deep" /> {d}</li>)}
+          </ul>
+        </div>
+        {nutrition.length > 0 && (
+          <div className="card p-6 sm:p-7">
+            <h2 className="display text-[28px]">Nutrition facts</h2>
+            <table className="mt-4 w-full text-[13px]">
+              <thead>
+                <tr className="border-b border-line text-left text-[11px] text-muted"><th className="py-2 font-medium">Nutrient</th><th className="py-2 text-right font-medium">Per 100 ml</th><th className="py-2 text-right font-medium">Per can</th></tr>
+              </thead>
+              <tbody>
+                {nutrition.map((n) => (
+                  <tr key={n.name} className="border-b border-line last:border-0"><td className="py-2.5">{n.name}</td><td className="py-2.5 text-right text-muted">{n.per100}</td><td className="py-2.5 text-right text-muted">{n.perUnit}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section id="reviews" className="card mt-5 scroll-mt-6 p-6 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h2 className="display text-[28px]">Reviews <span className="text-orange-deep">{p.rating.toFixed(1)} / 5</span></h2>
+          <ReviewForm productId={p.id} signedIn={!!user} />
+        </div>
+        {reviewCount === 0 ? (
+          <p className="mt-4 text-[13px] text-muted">No reviews yet — be the first.</p>
+        ) : (
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            {p.reviews.map((r) => (
+              <div key={r.id} className="rounded-2xl bg-cream p-4">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-orange text-[13px] font-bold text-white">{r.name[0]?.toUpperCase()}</span>
+                  <span>
+                    <b className="block text-[13px]">{r.name}</b>
+                    <span className="block text-[11px] text-muted">{r.createdAt.toLocaleDateString("en-GB")} · {r.userId ? "Verified customer" : "Customer"} · {"★".repeat(r.rating)}</span>
+                  </span>
+                </div>
+                <p className="mt-3 text-[13px]">{r.text}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-12">
+        <h2 className="display mb-5 text-[36px]">You may also like</h2>
+        <ProductGrid products={related} favs={favs} />
+      </section>
+    </div>
+  );
+}

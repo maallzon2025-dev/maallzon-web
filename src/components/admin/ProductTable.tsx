@@ -1,0 +1,68 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { bulkProducts } from "@/app/actions/admin-catalog";
+import { StatusPill } from "./StatusPill";
+import { Pager, th, td } from "./ui";
+
+type Row = { id: string; name: string; sku: string; image: string; tint: string; category: string; price: number; onSale: boolean; stock: number; low: boolean; status: string };
+
+export function ProductTable({ rows, page, pages, total, pageHrefs }: { rows: Row[]; page: number; pages: number; total: number; pageHrefs: string[] }) {
+  const [sel, setSel] = useState<string[]>([]);
+  const [pending, start] = useTransition();
+  const all = rows.length > 0 && sel.length === rows.length;
+  const run = (a: "restock" | "draft" | "activate" | "delete") => {
+    if (a === "delete" && !confirm(`Delete ${sel.length} products? Products with past orders are hidden instead.`)) return;
+    start(async () => { await bulkProducts(sel, a); setSel([]); });
+  };
+  return (
+    <div className="overflow-hidden rounded-[16px] border border-line bg-white">
+      {sel.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 bg-peach px-4 py-2.5 text-[12px]">
+          <b className="mr-2">{sel.length} selected</b>
+          <button disabled={pending} onClick={() => run("restock")} className="btn btn-ghost btn-sm !rounded-lg !py-1.5">Restock</button>
+          <button disabled={pending} onClick={() => run("draft")} className="btn btn-ghost btn-sm !rounded-lg !py-1.5">Set as draft</button>
+          <button disabled={pending} onClick={() => run("activate")} className="btn btn-ghost btn-sm !rounded-lg !py-1.5">Activate</button>
+          <button disabled={pending} onClick={() => run("delete")} className="btn btn-sm !rounded-lg border border-danger/40 bg-white !py-1.5 text-danger">Delete</button>
+        </div>
+      )}
+      <div className="overflow-x-auto px-4">
+        <table className="w-full min-w-[760px]">
+          <thead>
+            <tr className="border-b border-line">
+              <th className={`${th} w-8`}><input type="checkbox" aria-label="Select all" checked={all} onChange={() => setSel(all ? [] : rows.map((r) => r.id))} className="h-4 w-4" /></th>
+              <th className={th}>Product</th><th className={th}>Category</th><th className={`${th} !text-right`}>Price</th><th className={`${th} !text-right`}>Stock</th><th className={`${th} pl-6`}>Status</th><th className={`${th} !text-right`}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const on = sel.includes(r.id);
+              return (
+                <tr key={r.id} className={`border-b border-line last:border-0 ${on ? "bg-[#FFF8F3]" : ""}`}>
+                  <td className={td}><input type="checkbox" aria-label={`Select ${r.name}`} checked={on} onChange={() => setSel(on ? sel.filter((x) => x !== r.id) : [...sel, r.id])} className="h-4 w-4" /></td>
+                  <td className={td}>
+                    <Link href={`/admin/products/${r.id}`} className="flex items-center gap-3">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg" style={{ background: r.tint }}><Image src={r.image} alt="" width={36} height={36} className="h-8 w-auto object-contain" /></span>
+                      <span><b className="block">{r.name}</b><span className="text-[11px] text-muted">SKU {r.sku}{r.onSale ? " · On sale" : ""}</span></span>
+                    </Link>
+                  </td>
+                  <td className={td}>{r.category}</td>
+                  <td className={`${td} text-right font-semibold`}>${(r.price / 100).toFixed(2)}</td>
+                  <td className={`${td} text-right ${r.stock <= 0 ? "font-bold text-danger" : r.low ? "font-bold text-danger" : ""}`}>{r.stock}{r.low && r.stock > 0 ? " · Low" : ""}</td>
+                  <td className={`${td} pl-6`}><StatusPill status={r.stock <= 0 && r.status === "ACTIVE" ? "OUT" : r.status} /></td>
+                  <td className={`${td} text-right`}><Link href={`/admin/products/${r.id}`} className="font-semibold text-orange-deep">Edit</Link></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {!rows.length && <p className="py-10 text-center text-[13px] text-muted">No products found.</p>}
+      </div>
+      <div className="px-4 pb-4">
+        <Pager page={page} pages={pages} total={total} shown={total ? `${(page - 1) * 10 + 1}–${Math.min(total, page * 10)}` : "0"} href={(n) => pageHrefs[n - 1] ?? "#"} />
+      </div>
+    </div>
+  );
+}

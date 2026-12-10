@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+/* Maallzon brand tokens (from the brand guide page of the design) */
+@theme {
+  --color-orange: #e75a02;
+  --color-orange-deep: #c24a00;
+  --color-orange-soft: #f07a2a;
+  --color-ink: #1c1712;
+  --color-ink-2: #2a231d;
+  --color-cream: #fff6ee;
+  --color-peach: #ffe9da;
+  --color-volt: #c6f432;
+  --color-success: #1f7a45;
+  --color-success-soft: #e3f3e8;
+  --color-muted: #6b625a;
+  --color-line: #efe4da;
+  --color-line-2: #e6dacd;
+  --color-danger: #c62828;
+  --color-danger-soft: #fde4e4;
+  --color-info: #2563eb;
+  --color-info-soft: #e3edfc;
+  --color-admin-bg: #f4f1ec;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow), "Arial Narrow", sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Big uppercase headings: Barlow Condensed ExtraBold */
+.display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  line-height: 0.95;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-orange-deep);
+}
+
+.price {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 0.7rem 1.4rem;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s, transform 0.05s;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: var(--color-orange-deep); color: #fff; }
+.btn-primary:hover { background: #a93f00; }
+.btn-dark { background: var(--color-ink); color: #fff; }
+.btn-dark:hover { background: #000; }
+.btn-outline { background: #fff; color: var(--color-ink); border: 1.5px solid var(--color-ink); }
+.btn-outline:hover { background: var(--color-ink); color: #fff; }
+.btn-ghost { background: #fff; color: var(--color-ink); border: 1px solid var(--color-line-2); }
+.btn-ghost:hover { border-color: var(--color-ink); }
+.btn-sm { padding: 0.45rem 0.9rem; font-size: 13px; }
+
+/* Tags */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tag-sale { background: var(--color-orange-deep); color: #fff; }
+.tag-dark { background: var(--color-ink); color: #fff; }
+.tag-success { background: var(--color-success-soft); color: var(--color-success); }
+.tag-peach { background: var(--color-peach); color: var(--color-orange-deep); }
+.tag-danger { background: var(--color-danger-soft); color: var(--color-danger); }
+.tag-info { background: var(--color-info-soft); color: var(--color-info); }
+.tag-gray { background: #eeebe7; color: var(--color-muted); }
+
+/* Form fields */
+.field {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--color-line-2);
+  background: #fff;
+  padding: 0.65rem 0.85rem;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.field:focus { border-color: var(--color-orange); box-shadow: 0 0 0 3px rgb(231 90 2 / 0.15); }
+.field-cream { background: var(--color-cream); }
+.label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 0.35rem; }
+
+.card {
+  background: #fff;
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+}
+
+.container-mz {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+@media (min-width: 768px) {
+  .container-mz { padding-inline: 24px; }
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+input[type="checkbox"], input[type="radio"] { accent-color: var(--color-orange-deep); }

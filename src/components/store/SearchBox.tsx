@@ -1,0 +1,137 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Search, X } from "lucide-react";
+
+type Result = {
+  products: { slug: string; name: string; priceCents: number; image: string; tint: string }[];
+  categories: { slug: string; name: string }[];
+};
+
+const POPULAR = ["zero sugar", "chips", "red bull"];
+
+function highlight(name: string, q: string) {
+  const i = name.toLowerCase().indexOf(q.toLowerCase());
+  if (!q || i < 0) return name;
+  return (
+    <>
+      {name.slice(0, i)}
+      <b className="font-bold">{name.slice(i, i + q.length)}</b>
+      {name.slice(i + q.length)}
+    </>
+  );
+}
+
+export function SearchBox({ big = false }: { big?: boolean }) {
+  const router = useRouter();
+  const params = useSearchParams();
+  const [q, setQ] = useState(big ? params.get("q") ?? "" : "");
+  const [res, setRes] = useState<Result | null>(null);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const term = q.trim();
+    if (!term) return;
+    const t = setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/search?q=${encodeURIComponent(term)}`);
+        if (r.ok) setRes(await r.json());
+      } catch {
+        /* offline: keep previous results */
+      }
+    }, 150);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  useEffect(() => {
+    const close = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setOpen(false);
+    router.push(`/search?q=${encodeURIComponent(q.trim())}`);
+  }
+
+  const show = open && q.trim() && res && (res.products.length > 0 || res.categories.length > 0);
+
+  return (
+    <div ref={box} className="relative w-full">
+      <form
+        onSubmit={submit}
+        role="search"
+        className={`flex items-center rounded-full bg-cream pl-4 pr-1 transition-colors ${
+          big ? "h-[60px] border-2 border-ink bg-white pl-5" : "h-11 border border-line-2 focus-within:border-orange"
+        }`}
+      >
+        <Search size={big ? 22 : 16} className="shrink-0 text-muted" />
+        <input
+          value={q}
+          onChange={(e) => { setQ(e.target.value); setOpen(true); }}
+          onFocus={() => setOpen(true)}
+          placeholder="Search energy drinks, chips, sweets..."
+          aria-label="Search products"
+          className={`min-w-0 flex-1 bg-transparent px-3 outline-none placeholder:text-muted/80 ${big ? "text-lg" : "text-[13px]"}`}
+        />
+        {big && q && (
+          <button type="button" aria-label="Clear" onClick={() => setQ("")} className="mr-2 grid h-10 w-10 place-items-center rounded-full bg-[#F3ECE6]">
+            <X size={18} />
+          </button>
+        )}
+        <button className={`btn btn-primary ${big ? "h-[48px] px-7 text-[15px]" : "h-9 px-5 text-[13px]"}`}>Search</button>
+      </form>
+
+      {show && (
+        <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-40 grid gap-4 rounded-2xl border border-line bg-white p-4 shadow-xl sm:grid-cols-[1.6fr_1fr]">
+          <div>
+            <p className="eyebrow mb-2 !text-muted">Products</p>
+            {res!.products.map((p) => (
+              <Link
+                key={p.slug}
+                href={`/product/${p.slug}`}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-cream"
+              >
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg" style={{ background: p.tint }}>
+                  <Image src={p.image} alt="" width={40} height={40} className="h-9 w-9 object-contain" />
+                </span>
+                <span className="flex-1 text-[14px]">{highlight(p.name, q.trim())}</span>
+                <span className="text-[14px] font-bold">${(p.priceCents / 100).toFixed(2)}</span>
+              </Link>
+            ))}
+          </div>
+          <div className="sm:border-l sm:border-line sm:pl-4">
+            {res!.categories.length > 0 && (
+              <>
+                <p className="eyebrow mb-2 !text-muted">Categories</p>
+                <div className="mb-4 flex flex-col gap-1.5">
+                  {res!.categories.map((c) => (
+                    <Link key={c.slug} href={`/shop/${c.slug}`} onClick={() => setOpen(false)} className="text-[14px] font-semibold text-orange-deep hover:underline">
+                      {c.name} →
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
+            <p className="eyebrow mb-2 !text-muted">Popular searches</p>
+            <div className="flex flex-wrap gap-2">
+              {POPULAR.map((s) => (
+                <Link key={s} href={`/search?q=${encodeURIComponent(s)}`} onClick={() => setOpen(false)} className="rounded-full bg-[#F3ECE6] px-3 py-1 text-[12px]">
+                  {s}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

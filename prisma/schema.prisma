@@ -1,0 +1,280 @@
+// Maallzon store database. Money is stored in cents (Int).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id               String     @id @default(cuid())
+  name             String
+  email            String     @unique
+  phone            String?
+  passwordHash     String
+  // CUSTOMER | OWNER | MANAGER | COURIER
+  role             String     @default("CUSTOMER")
+  priceDropAlerts  Boolean    @default(true)
+  newsletter       Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+  addresses        Address[]
+  orders           Order[]    @relation("CustomerOrders")
+  deliveries       Order[]    @relation("CourierOrders")
+  favorites        Favorite[]
+  reviews          Review[]
+}
+
+model Address {
+  id        String  @id @default(cuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String  @default("Home")
+  city      String
+  street    String
+  apartment String?
+  note      String?
+  isDefault Boolean @default(false)
+}
+
+model Category {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  description String?
+  // card tint on the storefront, e.g. #FDE3DA
+  tint        String     @default("#FFE9DA")
+  image       String?
+  sortOrder   Int        @default(0)
+  visible     Boolean    @default(true)
+  showInMenu  Boolean    @default(true)
+  products    Product[]
+}
+
+model Product {
+  id            String      @id @default(cuid())
+  name          String
+  slug          String      @unique
+  description   String      @default("")
+  brand         String?
+  categoryId    String
+  category      Category    @relation(fields: [categoryId], references: [id])
+  priceCents    Int
+  oldPriceCents Int?
+  costCents     Int?
+  sku           String      @unique
+  barcode       String?
+  stock         Int         @default(0)
+  lowStockAt    Int         @default(10)
+  hideWhenOut   Boolean     @default(true)
+  // ACTIVE | DRAFT | HIDDEN
+  status        String      @default("ACTIVE")
+  showOnHome    Boolean     @default(false)
+  bestSeller    Boolean     @default(false)
+  isNew         Boolean     @default(false)
+  // shown on the card: "Bestseller", "Zero sugar", "New", "Healthy" or SALE (auto % off)
+  badge         String?
+  tags          String      @default("")
+  // size filter value: 250 | 330 | 500 | PACK | ""
+  size          String      @default("")
+  sugarFree     Boolean     @default(false)
+  rating        Float       @default(4.5)
+  tint          String      @default("#FFE9DA")
+  image         String
+  // JSON array of extra image paths
+  gallery       String      @default("[]")
+  // JSON array of bullet lines for "About this product"
+  details       String      @default("[]")
+  // JSON array of {name, per100, perUnit}
+  nutrition     String      @default("[]")
+  seoTitle      String?
+  seoDesc       String?
+  sold          Int         @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  variants      Variant[]
+  reviews       Review[]
+  favorites     Favorite[]
+  orderItems    OrderItem[]
+}
+
+model Variant {
+  id         String  @id @default(cuid())
+  productId  String
+  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  // "Pack" options change the price; "Size" options are shown as a choice
+  group      String  @default("Pack")
+  name       String
+  priceCents Int
+  stock      Int     @default(0)
+  sku        String
+  sortOrder  Int     @default(0)
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name      String
+  rating    Int
+  text      String
+  approved  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Favorite {
+  userId    String
+  productId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, productId])
+}
+
+model Order {
+  id             String       @id @default(cuid())
+  number         Int          @unique
+  // secret used in the guest order link (/order/<number>?t=<token>)
+  token          String?      @default(cuid())
+  userId         String?
+  user           User?        @relation("CustomerOrders", fields: [userId], references: [id], onDelete: SetNull)
+  name           String
+  phone          String
+  email          String?
+  city           String
+  street         String
+  apartment      String?
+  note           String?
+  deliveryZone   String
+  deliveryCents  Int
+  // COD | CARD_ON_DELIVERY | ONLINE
+  paymentMethod  String
+  // UNPAID | PAID | REFUNDED
+  paymentStatus  String       @default("UNPAID")
+  // PLACED | CONFIRMED | PACKING | ON_THE_WAY | DELIVERED | CANCELLED
+  status         String       @default("PLACED")
+  subtotalCents  Int
+  discountCents  Int          @default(0)
+  totalCents     Int
+  promoCode      String?
+  courierId      String?
+  courier        User?        @relation("CourierOrders", fields: [courierId], references: [id], onDelete: SetNull)
+  internalNote   String?
+  source         String       @default("website")
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  items          OrderItem[]
+  events         OrderEvent[]
+}
+
+model OrderItem {
+  id         String   @id @default(cuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId  String?
+  product    Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name       String
+  variant    String?
+  sku        String
+  image      String
+  priceCents Int
+  qty        Int
+}
+
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  title     String
+  detail    String?
+  // green | orange | blue | red | gray
+  color     String   @default("gray")
+  createdAt DateTime @default(now())
+}
+
+model PromoCode {
+  id               String    @id @default(cuid())
+  code             String    @unique
+  // PERCENT | FIXED | FREESHIP
+  type             String
+  // percent (10 = 10%) or cents for FIXED
+  value            Int       @default(0)
+  description      String    @default("")
+  minOrderCents    Int       @default(0)
+  usageLimit       Int?
+  used             Int       @default(0)
+  startsAt         DateTime?
+  endsAt           DateTime?
+  onePerCustomer   Boolean   @default(false)
+  firstOrderOnly   Boolean   @default(false)
+  categoryId       String?
+  createdAt        DateTime  @default(now())
+}
+
+model Banner {
+  id        String    @id @default(cuid())
+  // HERO (big left) | SIDE (small right)
+  slot      String    @default("SIDE")
+  eyebrow   String    @default("")
+  title     String
+  subtitle  String    @default("")
+  linkLabel String    @default("Shop now")
+  href      String    @default("/shop")
+  image     String
+  // orange | dark | peach
+  theme     String    @default("orange")
+  live      Boolean   @default(true)
+  startsAt  DateTime?
+  sortOrder Int       @default(0)
+}
+
+model DeliveryZone {
+  id            String  @id @default(cuid())
+  name          String
+  feeCents      Int
+  freeOverCents Int?
+  time          String  @default("")
+  isPickup      Boolean @default(false)
+  enabled       Boolean @default(true)
+  sortOrder     Int     @default(0)
+}
+
+model StoreSettings {
+  id                 Int     @id @default(1)
+  storeName          String  @default("Maallzon")
+  email              String  @default("Maallzon.2025@gmail.com")
+  phone              String  @default("")
+  instagram          String  @default("@maallzon2025")
+  currency           String  @default("USD")
+  currencySymbol     String  @default("$")
+  address            String  @default("")
+  city               String  @default("")
+  openingHours       String  @default("")
+  isOpen             Boolean @default(true)
+  freeDeliveryOver   Int     @default(2500)
+  sixPackDiscount    Int     @default(10)
+  codEnabled         Boolean @default(true)
+  cardOnDelivery     Boolean @default(true)
+  onlinePayments     Boolean @default(false)
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  topic     String   @default("Question")
+  message   String
+  handled   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}

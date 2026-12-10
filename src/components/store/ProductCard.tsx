@@ -1,0 +1,64 @@
+import Image from "next/image";
+import Link from "next/link";
+import { Star } from "lucide-react";
+import { money, percentOff } from "@/lib/format";
+import type { CardProduct } from "@/lib/store";
+import { AddButton, FavButton } from "./CardButtons";
+
+export function Badge({ badge, price, old }: { badge: string | null; price: number; old: number | null }) {
+  const off = percentOff(price, old);
+  if (badge === "SALE" || (!badge && off)) return off ? <span className="tag tag-sale">−{off}%</span> : null;
+  if (!badge) return null;
+  return <span className="tag tag-dark">{badge}</span>;
+}
+
+export function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) {
+  const out = p.stock <= 0;
+  return (
+    <article className="group flex flex-col overflow-hidden rounded-[18px] border border-line bg-white transition-shadow hover:shadow-[0_8px_30px_rgba(28,23,18,0.08)]">
+      <div className="relative aspect-[3/2]" style={{ background: p.tint }}>
+        <Link href={`/product/${p.slug}`} className="absolute inset-0 grid place-items-center p-4 pt-6" aria-label={p.name}>
+          <Image
+            src={p.image}
+            alt={p.name}
+            width={260}
+            height={200}
+            className="h-full w-auto max-w-full object-contain transition-transform duration-300 group-hover:scale-[1.04]"
+          />
+        </Link>
+        <div className="absolute left-3 top-3"><Badge badge={p.badge} price={p.priceCents} old={p.oldPriceCents} /></div>
+        <div className="absolute right-3 top-3"><FavButton id={p.id} active={fav} /></div>
+        {out && <span className="tag tag-danger absolute bottom-3 left-3">Out of stock</span>}
+      </div>
+      <div className="flex flex-1 flex-col p-4">
+        <p className="text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">{p.category.name}</p>
+        <Link href={`/product/${p.slug}`} className="mt-1 line-clamp-2 min-h-[2.6em] text-[13.5px] font-semibold leading-snug hover:text-orange-deep">
+          {p.name}
+        </Link>
+        <p className="mt-2 flex items-center gap-1 text-[11px] text-muted">
+          <Star size={12} className="fill-[#F5A524] text-[#F5A524]" />
+          <b className="text-ink">{p.rating.toFixed(1)}</b> rating
+        </p>
+        <div className="mt-auto flex items-end justify-between pt-3">
+          <p className="flex items-baseline gap-1.5">
+            <span className="price text-[24px] leading-none">{money(p.priceCents)}</span>
+            {p.oldPriceCents && p.oldPriceCents > p.priceCents && (
+              <span className="text-[11px] text-muted line-through">{money(p.oldPriceCents)}</span>
+            )}
+          </p>
+          <AddButton id={p.id} disabled={out} />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function ProductGrid({ products, favs, cols = 4 }: { products: CardProduct[]; favs: string[]; cols?: 3 | 4 }) {
+  return (
+    <div className={`grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 ${cols === 4 ? "lg:grid-cols-4" : ""}`}>
+      {products.map((p) => (
+        <ProductCard key={p.id} p={p} fav={favs.includes(p.id)} />
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,71 @@
+"use client";
+
+import { useActionState, useTransition } from "react";
+import { Minus, Plus, Trash2 } from "lucide-react";
+import { addToCart, applyPromo, removeFromCart, removePromo, setCartQty, toggleFavorite } from "@/app/actions/cart";
+
+export function QtyStepper({ k, qty, max }: { k: string; qty: number; max: number }) {
+  const [pending, start] = useTransition();
+  return (
+    <div className={`flex h-10 items-center rounded-full border border-line-2 bg-white ${pending ? "opacity-60" : ""}`}>
+      <button aria-label="Less" disabled={pending} onClick={() => start(() => setCartQty(k, qty - 1))} className="grid h-10 w-9 place-items-center"><Minus size={14} /></button>
+      <span className="w-6 text-center text-[13px] font-semibold">{qty}</span>
+      <button aria-label="More" disabled={pending || qty >= max} onClick={() => start(() => setCartQty(k, qty + 1))} className="grid h-10 w-9 place-items-center disabled:opacity-30"><Plus size={14} /></button>
+    </div>
+  );
+}
+
+export function LineActions({ k, productId, isFav }: { k: string; productId: string; isFav: boolean }) {
+  const [pending, start] = useTransition();
+  return (
+    <div className="mt-1.5 flex gap-4 text-[11px] font-semibold">
+      <button
+        disabled={pending}
+        onClick={() => start(async () => { if (!isFav) await toggleFavorite(productId); await removeFromCart(k); })}
+        className="text-orange-deep hover:underline"
+      >
+        Save for later
+      </button>
+      <button disabled={pending} onClick={() => start(() => removeFromCart(k))} className="flex items-center gap-1 text-muted hover:text-ink">
+        <Trash2 size={12} /> Remove
+      </button>
+    </div>
+  );
+}
+
+export function PromoForm({ current, error }: { current: string | null; error: string | null }) {
+  const [state, action, pending] = useActionState(applyPromo, null);
+  const [rp, start] = useTransition();
+  return (
+    <div>
+      <form action={action}>
+        <label htmlFor="promo" className="label">Promo code</label>
+        <div className="flex gap-2">
+          <input id="promo" name="code" defaultValue={current ?? ""} placeholder="Enter code" className="field field-cream flex-1 uppercase" />
+          {current ? (
+            <button type="button" disabled={rp} onClick={() => start(() => removePromo())} className="btn btn-outline !rounded-xl !px-4">Remove</button>
+          ) : (
+            <button disabled={pending} className="btn btn-outline !rounded-xl !px-4">Apply</button>
+          )}
+        </div>
+      </form>
+      {(state?.message || error) && (
+        <p className={`mt-1.5 text-[12px] ${state && !state.ok ? "text-danger" : error ? "text-danger" : "text-success"}`}>{state?.message || error}</p>
+      )}
+    </div>
+  );
+}
+
+export function QuickAdd({ id }: { id: string }) {
+  const [pending, start] = useTransition();
+  return (
+    <button
+      aria-label="Add to cart"
+      disabled={pending}
+      onClick={() => start(async () => { await addToCart(id); })}
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-deep text-white hover:bg-[#a93f00]"
+    >
+      <Plus size={16} />
+    </button>
+  );
+}

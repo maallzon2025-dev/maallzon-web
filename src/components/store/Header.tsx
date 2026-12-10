@@ -1,0 +1,96 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { Heart, ShoppingBag, Truck, UserRound, Tag } from "lucide-react";
+import { Logo } from "@/components/Logo";
+import { cartDetails } from "@/lib/cart";
+import { currentUser } from "@/lib/session";
+import { favoriteIds, getSettings, menuCategories } from "@/lib/store";
+import { money } from "@/lib/format";
+import { NavLinks } from "./NavLinks";
+import { SearchBox } from "./SearchBox";
+import { MobileMenu } from "./MobileMenu";
+
+export async function Header() {
+  const [cart, user, favs, settings, cats] = await Promise.all([
+    cartDetails(), currentUser(), favoriteIds(), getSettings(), menuCategories(),
+  ]);
+  const menu = cats.filter((c) => c.showInMenu).map((c) => ({ href: `/shop/${c.slug}`, label: c.name }));
+  const firstName = user?.name.split(" ")[0];
+
+  return (
+    <header className="bg-white">
+      {/* top bar */}
+      <div className="bg-ink text-white text-[12px]">
+        <div className="container-mz flex h-9 items-center justify-between gap-4">
+          <p className="flex items-center gap-2 truncate">
+            <Truck size={14} className="text-orange shrink-0" />
+            Free delivery on orders over {money(settings.freeDeliveryOver, settings.currencySymbol)}
+          </p>
+          <nav className="hidden sm:flex items-center gap-6 text-white/85">
+            <Link href="/track" className="hover:text-white">Track order</Link>
+            <Link href="/about#contact" className="hover:text-white">Help &amp; contact</Link>
+            <span>EN</span>
+          </nav>
+        </div>
+      </div>
+
+      {/* main row */}
+      <div className="border-b border-line">
+        <div className="container-mz flex h-[72px] items-center gap-4 lg:gap-8">
+          <MobileMenu links={[{ href: "/", label: "Home" }, { href: "/shop", label: "All products" }, ...menu, { href: "/shop?deals=1", label: "Deals of the week" }]} />
+          <Logo />
+          <div className="hidden md:block flex-1 max-w-[700px]">
+            <Suspense><SearchBox /></Suspense>
+          </div>
+          <div className="ml-auto flex items-center gap-3 sm:gap-5">
+            <Link href="/favorites" className="relative p-1.5" aria-label="Favorites">
+              <Heart size={21} strokeWidth={2} />
+              {favs.length > 0 && (
+                <span className="absolute -top-0.5 -right-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-orange px-1 text-[10px] font-bold text-white">
+                  {favs.length}
+                </span>
+              )}
+            </Link>
+            <Link href={user ? (user.role === "CUSTOMER" ? "/account" : "/admin") : "/signin"} className="hidden sm:flex items-center gap-2">
+              {user ? (
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-orange text-[12px] font-bold text-white">
+                  {user.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+                </span>
+              ) : (
+                <UserRound size={22} strokeWidth={2} />
+              )}
+              <span className="leading-tight">
+                <span className="block text-[11px] text-muted">{user ? `Hi, ${firstName}` : "Hello, guest"}</span>
+                <span className="block text-[13px] font-semibold">{user ? "My account" : "Sign in"}</span>
+              </span>
+            </Link>
+            <Link href="/cart" className="relative flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-white" aria-label="Cart">
+              <span className="relative">
+                <ShoppingBag size={19} />
+                {cart.count > 0 && (
+                  <span className="absolute -top-2 -right-2 grid h-[16px] min-w-[16px] place-items-center rounded-full bg-orange px-1 text-[9px] font-bold">
+                    {cart.count}
+                  </span>
+                )}
+              </span>
+              <span className="text-[14px] font-bold">{money(cart.subtotal, settings.currencySymbol)}</span>
+            </Link>
+          </div>
+        </div>
+        <div className="md:hidden container-mz pb-3">
+          <Suspense><SearchBox /></Suspense>
+        </div>
+      </div>
+
+      {/* category nav */}
+      <div className="hidden md:block border-b border-line">
+        <div className="container-mz flex h-12 items-center justify-between">
+          <NavLinks links={[{ href: "/", label: "Home" }, { href: "/shop", label: "All products" }, ...menu]} />
+          <Link href="/shop?deals=1" className="flex items-center gap-1.5 text-[13px] font-semibold text-orange-deep">
+            <Tag size={14} /> Deals of the week
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}

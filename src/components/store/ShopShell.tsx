@@ -1,0 +1,55 @@
+import Image from "next/image";
+import Link from "next/link";
+import { Suspense } from "react";
+import { withParams, type CatalogParams } from "@/lib/catalog";
+import { Catalog } from "./Catalog";
+import { Breadcrumbs } from "./Breadcrumbs";
+
+export function ShopShell({
+  title, description, image, base, sp, fixedCat, drinks,
+}: { title: string; description: string | null; image: string | null; base: string; sp: CatalogParams; fixedCat?: string; drinks?: boolean }) {
+  const short = title.split(" ")[0].toLowerCase();
+  const chips: [string, Record<string, string | undefined>, boolean][] = drinks
+    ? [
+        [`All ${short}`, { sugar: undefined, size: undefined, deals: undefined }, !sp.sugar && !sp.size && !sp.deals],
+        ["Original", { sugar: "regular", size: undefined }, sp.sugar === "regular"],
+        ["Zero sugar", { sugar: "zero", size: undefined }, sp.sugar === "zero"],
+        ["Deals", { deals: "1", sugar: undefined, size: undefined }, !!sp.deals],
+        ["330 ml", { size: "330", sugar: undefined }, sp.size === "330"],
+        ["500 ml", { size: "500", sugar: undefined }, sp.size === "500"],
+        ["Packs & boxes", { size: "PACK", sugar: undefined }, sp.size === "PACK"],
+      ]
+    : [
+        [`All ${short}`, { deals: undefined, instock: undefined }, !sp.deals && !sp.instock],
+        ["Deals", { deals: "1" }, !!sp.deals],
+        ["In stock", { instock: "1" }, !!sp.instock],
+      ];
+  return (
+    <div className="container-mz pb-16">
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Shop", href: "/shop" }, { label: title }]} />
+      <section className="relative flex min-h-[150px] items-center overflow-hidden rounded-[22px] bg-orange px-7 py-7 text-white sm:px-10">
+        <div className="relative z-10 max-w-[480px]">
+          <h1 className="display text-[44px] sm:text-[56px]">{title}</h1>
+          {description && <p className="mt-2 text-[14px] text-white/90">{description}</p>}
+        </div>
+        {image && (
+          <Image src={image} alt="" width={523} height={206} className="absolute right-6 top-1/2 hidden h-[80%] w-auto -translate-y-1/2 object-contain sm:block" />
+        )}
+      </section>
+      <div className="my-5 flex gap-2 overflow-x-auto no-scrollbar">
+        {chips.map(([label, patch, active]) => (
+          <Link
+            key={label}
+            href={withParams(base, sp, { ...patch, page: undefined })}
+            className={`whitespace-nowrap rounded-full border px-4 py-2 text-[12px] font-medium ${active ? "border-ink bg-ink text-white" : "border-line-2 bg-white hover:border-ink"}`}
+          >
+            {label}
+          </Link>
+        ))}
+      </div>
+      <Suspense>
+        <Catalog base={base} params={sp} fixedCat={fixedCat} />
+      </Suspense>
+    </div>
+  );
+}

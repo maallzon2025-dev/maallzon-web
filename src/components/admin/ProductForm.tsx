@@ -1,0 +1,282 @@
+"use client";
+
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { Eye, ImageUp, Plus, Trash2, X } from "lucide-react";
+import { deleteProduct, saveProduct } from "@/app/actions/admin-catalog";
+import { StatusPill } from "./StatusPill";
+
+type Variant = { id?: string; group: "Pack" | "Size"; name: string; price: string; stock: number | string; sku: string };
+export type ProductData = {
+  id: string; name: string; slug: string; description: string; brand: string; categoryId: string;
+  price: string; oldPrice: string; cost: string; sku: string; barcode: string; stock: number; lowStockAt: number; hideWhenOut: boolean;
+  status: string; showOnHome: boolean; bestSeller: boolean; badge: string; tags: string[]; size: string; sugarFree: boolean; tint: string;
+  gallery: string[]; seoTitle: string; seoDesc: string; variants: Variant[];
+};
+
+const box = "rounded-[16px] border border-line bg-white p-5";
+const h2 = "mb-4 text-[15px] font-bold";
+const TINTS = ["#FFE9DA", "#FDE3E7", "#F3E6DA", "#FFF1C9", "#E3EEFC", "#E5F4E8", "#EFE6F7"];
+
+export function ProductForm({ product, categories, justSaved }: { product: ProductData | null; categories: { id: string; name: string }[]; justSaved: string }) {
+  const [state, action, pending] = useActionState(saveProduct, justSaved ? { ok: justSaved } : null);
+  const p = product;
+  const [name, setName] = useState(p?.name ?? "");
+  const [slug, setSlug] = useState(p?.slug ?? "");
+  const [desc, setDesc] = useState(p?.description ?? "");
+  const [price, setPrice] = useState(p?.price ?? "");
+  const [oldPrice, setOldPrice] = useState(p?.oldPrice ?? "");
+  const [cost, setCost] = useState(p?.cost ?? "");
+  const [sku, setSku] = useState(p?.sku ?? "");
+  const [tags, setTags] = useState<string[]>(p?.tags ?? []);
+  const [tagInput, setTagInput] = useState("");
+  const [gallery, setGallery] = useState<string[]>(p?.gallery ?? []);
+  const [files, setFiles] = useState<File[]>([]);
+  const [variants, setVariants] = useState<Variant[]>(p?.variants ?? []);
+  const [tint, setTint] = useState(p?.tint ?? TINTS[0]);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
+  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
+
+  // keep the <input type=file> in sync with the files list so they are sent with the form
+  useEffect(() => {
+    if (!fileRef.current) return;
+    const dt = new DataTransfer();
+    files.forEach((f) => dt.items.add(f));
+    fileRef.current.files = dt.files;
+  }, [files]);
+
+  const num = (s: string) => parseFloat(s.replace(/[^\d.]/g, "")) || 0;
+  const profit = num(price) - num(cost);
+  const margin = num(price) ? (profit / num(price)) * 100 : 0;
+  const off = num(oldPrice) > num(price) && num(price) ? Math.round((1 - num(price) / num(oldPrice)) * 100) : 0;
+  const autoSlug = slugify(name);
+  const pageUrl = slug || autoSlug;
+
+  const addFiles = (list: FileList | null) => {
+    if (!list) return;
+    const ok = [...list].filter((f) => ["image/png", "image/jpeg", "image/webp"].includes(f.type) && f.size <= 5 * 1024 * 1024);
+    setFiles((cur) => [...cur, ...ok].slice(0, 8 - gallery.length));
+  };
+  const addTag = () => {
+    const t = tagInput.trim().toLowerCase().replace(/,/g, "");
+    if (t && !tags.includes(t)) setTags([...tags, t]);
+    setTagInput("");
+  };
+
+  return (
+    <form ref={formRef} action={action}>
+      {p && <input type="hidden" name="id" value={p.id} />}
+      <input type="hidden" name="gallery" value={JSON.stringify(gallery)} />
+      <input type="hidden" name="variants" value={JSON.stringify(variants)} />
+      <input type="hidden" name="tags" value={tags.join(",")} />
+      <input type="hidden" name="tint" value={tint} />
+      <input ref={fileRef} type="file" name="newImages" multiple accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { addFiles(e.target.files); }} />
+
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Link href="/admin/products" className="mb-1 block text-[12px] font-semibold text-orange-deep">← Products</Link>
+          <h1 className="flex flex-wrap items-center gap-3 text-[26px] font-bold tracking-tight">{p ? p.name : "Add product"} {p && <StatusPill status={p.status} />}</h1>
+        </div>
+        <div className="flex gap-2">
+          {p && <Link href={`/product/${p.slug}`} target="_blank" className="btn btn-ghost btn-sm !rounded-lg"><Eye size={14} /> Preview</Link>}
+          <Link href="/admin/products" className="btn btn-ghost btn-sm !rounded-lg">Discard</Link>
+          <button disabled={pending} className="btn btn-primary btn-sm !rounded-lg">{pending ? "Saving…" : p ? "Save changes" : "Create product"}</button>
+        </div>
+      </div>
+      {state?.error && <p role="alert" className="mb-4 rounded-xl bg-danger-soft px-4 py-3 text-[13px] font-semibold text-danger">{state.error}</p>}
+      {state?.ok && !pending && <p role="status" className="mb-4 rounded-xl bg-success-soft px-4 py-3 text-[13px] font-semibold text-success">{state.ok}</p>}
+
+      <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+        <div className="space-y-4">
+          <section className={box}>
+            <h2 className={h2}>Basic information</h2>
+            <label className="label" htmlFor="pf-name">Product name</label>
+            <input id="pf-name" name="name" required value={name} onChange={(e) => setName(e.target.value)} className="field" />
+            <label className="label mt-4" htmlFor="pf-desc">Description</label>
+            <textarea id="pf-desc" name="description" rows={5} value={desc} onChange={(e) => setDesc(e.target.value)} className="field" placeholder="What is it, how does it taste, when to enjoy it…" />
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div><label className="label" htmlFor="pf-brand">Brand</label><input id="pf-brand" name="brand" defaultValue={p?.brand} className="field" /></div>
+              <div>
+                <label className="label" htmlFor="pf-size">Size (for shop filter)</label>
+                <select id="pf-size" name="size" defaultValue={p?.size ?? ""} className="field">
+                  <option value="">—</option><option value="250">250 ml</option><option value="330">330 ml</option><option value="500">500 ml+</option><option value="PACK">Multipack</option>
+                </select>
+              </div>
+            </div>
+            <label className="mt-3 flex items-center gap-2 text-[13px]"><input type="checkbox" name="sugarFree" defaultChecked={p?.sugarFree} className="h-4 w-4 accent-orange" /> Sugar free</label>
+          </section>
+
+          <section className={box}>
+            <h2 className={h2}>Images</h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {gallery.map((src, i) => (
+                <div key={src} className={`group relative aspect-square overflow-hidden rounded-xl border-2 ${i === 0 ? "border-orange" : "border-transparent"}`} style={{ background: tint }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" className="h-full w-full object-contain p-2" />
+                  {i === 0 ? <span className="absolute bottom-2 left-2 rounded-md bg-ink px-2 py-0.5 text-[10px] font-bold text-white">Main</span> : (
+                    <button type="button" onClick={() => setGallery([src, ...gallery.filter((g) => g !== src)])} className="absolute bottom-2 left-2 rounded-md bg-white/90 px-2 py-0.5 text-[10px] font-semibold opacity-0 group-hover:opacity-100">Make main</button>
+                  )}
+                  <button type="button" aria-label="Remove image" onClick={() => setGallery(gallery.filter((g) => g !== src))} className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-white/90 opacity-0 group-hover:opacity-100"><X size={12} /></button>
+                </div>
+              ))}
+              {previews.map((src, i) => (
+                <div key={src} className="relative aspect-square overflow-hidden rounded-xl border-2 border-dashed border-orange/50" style={{ background: tint }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" className="h-full w-full object-contain p-2" />
+                  <span className="absolute bottom-2 left-2 rounded-md bg-orange px-2 py-0.5 text-[10px] font-bold text-white">{!gallery.length && i === 0 ? "Main · new" : "New"}</span>
+                  <button type="button" aria-label="Remove image" onClick={() => setFiles(files.filter((_, k) => k !== i))} className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-white/90"><X size={12} /></button>
+                </div>
+              ))}
+              {gallery.length + files.length < 8 && (
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}
+                  className="col-span-2 grid aspect-[2/1] place-items-center rounded-xl border-2 border-dashed border-orange/40 bg-cream text-center sm:aspect-auto"
+                >
+                  <span><ImageUp size={20} className="mx-auto text-orange" /><b className="mt-2 block text-[13px]">Drop images or browse</b><span className="text-[11px] text-muted">PNG, JPG or WebP, up to 5 MB</span></span>
+                </button>
+              )}
+            </div>
+            <p className="label mt-4">Card colour</p>
+            <div className="flex gap-2">
+              {TINTS.map((c) => <button type="button" key={c} aria-label={`Colour ${c}`} onClick={() => setTint(c)} className={`h-8 w-8 rounded-lg border-2 ${tint === c ? "border-ink" : "border-line"}`} style={{ background: c }} />)}
+            </div>
+          </section>
+
+          <section className={box}>
+            <h2 className={h2}>Pricing</h2>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div><label className="label" htmlFor="pf-price">Price</label><input id="pf-price" name="price" required inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0.00" className="field" /></div>
+              <div><label className="label" htmlFor="pf-old">Old price (crossed out)</label><input id="pf-old" name="oldPrice" inputMode="decimal" value={oldPrice} onChange={(e) => setOldPrice(e.target.value)} placeholder="Optional" className="field" /></div>
+              <div><label className="label" htmlFor="pf-cost">Cost per item</label><input id="pf-cost" name="cost" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="Optional" className="field" /></div>
+            </div>
+            <p className="mt-2 text-[11px] text-muted">
+              {num(cost) > 0 && <>Profit <b className="text-ink">${profit.toFixed(2)}</b> · Margin <b className="text-ink">{margin.toFixed(1)}%</b>{off ? " · " : ""}</>}
+              {off > 0 && <>Shown as “−{off}%” in the store</>}
+            </p>
+          </section>
+
+          <section id="inventory" className={`${box} scroll-mt-24`}>
+            <h2 className={h2}>Inventory</h2>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div><label className="label" htmlFor="pf-sku">SKU</label><input id="pf-sku" name="sku" required value={sku} onChange={(e) => setSku(e.target.value)} className="field" /></div>
+              <div><label className="label" htmlFor="pf-bar">Barcode</label><input id="pf-bar" name="barcode" defaultValue={p?.barcode} placeholder="EAN / UPC" className="field" /></div>
+              <div><label className="label" htmlFor="pf-stock">In stock</label><input id="pf-stock" name="stock" type="number" min={0} defaultValue={p?.stock ?? 0} className="field" /></div>
+              <div><label className="label" htmlFor="pf-low">Low-stock alert at</label><input id="pf-low" name="lowStockAt" type="number" min={0} defaultValue={p?.lowStockAt ?? 10} className="field" /></div>
+            </div>
+            <label className="mt-4 flex items-center gap-2 text-[13px]"><input type="checkbox" name="hideWhenOut" defaultChecked={p?.hideWhenOut ?? true} className="h-4 w-4 accent-orange" /> Hide from the store when out of stock</label>
+          </section>
+
+          <section className={box}>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-[15px] font-bold">Variants (pack sizes)</h2>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setVariants([...variants, { group: "Pack", name: "", price: price || "", stock: 0, sku: `${sku}-${variants.length + 1}` }])} className="btn btn-ghost btn-sm !rounded-lg"><Plus size={13} /> Add pack</button>
+                <button type="button" onClick={() => setVariants([...variants, { group: "Size", name: "", price: price || "", stock: 0, sku: "" }])} className="btn btn-ghost btn-sm !rounded-lg"><Plus size={13} /> Add size</button>
+              </div>
+            </div>
+            {variants.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[520px] text-[13px]">
+                  <thead><tr className="border-b border-line text-left text-[11px] text-muted"><th className="py-2 font-medium">Type</th><th className="font-medium">Variant</th><th className="font-medium">Price</th><th className="font-medium">Stock</th><th className="font-medium">SKU</th><th /></tr></thead>
+                  <tbody>
+                    {variants.map((v, i) => {
+                      const set = (patch: Partial<Variant>) => setVariants(variants.map((x, k) => (k === i ? { ...x, ...patch } : x)));
+                      return (
+                        <tr key={i} className="border-b border-line last:border-0">
+                          <td className="py-2 pr-2 text-muted">{v.group}</td>
+                          <td className="pr-2"><input aria-label="Variant name" value={v.name} onChange={(e) => set({ name: e.target.value })} placeholder={v.group === "Pack" ? "6-pack" : "500 ml"} className="field !py-1.5" /></td>
+                          <td className="pr-2"><input aria-label="Variant price" value={v.price} onChange={(e) => set({ price: e.target.value })} inputMode="decimal" className="field !w-24 !py-1.5" /></td>
+                          <td className="pr-2"><input aria-label="Variant stock" type="number" min={0} value={v.stock} onChange={(e) => set({ stock: e.target.value })} className="field !w-20 !py-1.5" /></td>
+                          <td className="pr-2"><input aria-label="Variant SKU" value={v.sku} onChange={(e) => set({ sku: e.target.value })} className="field !py-1.5 text-muted" /></td>
+                          <td><button type="button" aria-label="Remove variant" onClick={() => setVariants(variants.filter((_, k) => k !== i))} className="p-1.5 text-muted hover:text-danger"><Trash2 size={15} /></button></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : <p className="text-[13px] text-muted">No variants — the product is sold as a single item.</p>}
+          </section>
+        </div>
+
+        <div className="space-y-4">
+          <section className={box}>
+            <h2 className={h2}>Status</h2>
+            <select name="status" defaultValue={p?.status ?? "ACTIVE"} className="field" aria-label="Status">
+              <option value="ACTIVE">Active — visible in store</option>
+              <option value="DRAFT">Draft — not visible</option>
+              <option value="HIDDEN">Hidden — archived</option>
+            </select>
+            <label className="mt-3 flex items-center justify-between text-[13px]">Show on homepage <input type="checkbox" name="showOnHome" defaultChecked={p?.showOnHome} className="h-4 w-4 accent-orange" /></label>
+            <label className="mt-2 flex items-center justify-between text-[13px]">Add to “Best sellers” <input type="checkbox" name="bestSeller" defaultChecked={p?.bestSeller} className="h-4 w-4 accent-orange" /></label>
+          </section>
+
+          <section className={box}>
+            <h2 className={h2}>Organisation</h2>
+            <label className="label" htmlFor="pf-cat">Category</label>
+            <select id="pf-cat" name="categoryId" required defaultValue={p?.categoryId ?? ""} className="field">
+              <option value="" disabled>Choose…</option>
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <label className="label mt-4" htmlFor="pf-badge">Badge</label>
+            <select id="pf-badge" name="badge" defaultValue={p?.badge ?? ""} className="field">
+              <option value="">None</option>
+              <option value="SALE">Sale (auto % off)</option>
+              <option>Bestseller</option><option>New</option><option>Zero sugar</option><option>Healthy</option>
+            </select>
+            <p className="label mt-4">Tags</p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {tags.map((t) => (
+                <span key={t} className="inline-flex items-center gap-1 rounded-full bg-[#F1EBE5] px-2.5 py-1 text-[11px]">{t}<button type="button" aria-label={`Remove ${t}`} onClick={() => setTags(tags.filter((x) => x !== t))}><X size={11} /></button></span>
+              ))}
+              <input
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addTag(); } }}
+                onBlur={addTag}
+                placeholder="+ Add tag"
+                aria-label="Add tag"
+                className="w-24 rounded-full border border-line-2 px-2.5 py-1 text-[11px] outline-none"
+              />
+            </div>
+          </section>
+
+          <section className={box}>
+            <h2 className={h2}>Search engine listing</h2>
+            <label className="label" htmlFor="pf-slug">Page URL</label>
+            <div className="field flex items-center !py-0"><span className="text-muted">/product/</span><input id="pf-slug" name="slug" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} placeholder={autoSlug} className="min-w-0 flex-1 bg-transparent py-2.5 outline-none" /></div>
+            <label className="label mt-3" htmlFor="pf-seot">Title</label>
+            <input id="pf-seot" name="seoTitle" defaultValue={p?.seoTitle} placeholder={`${name || "Product"} — Maallzon`} className="field" />
+            <label className="label mt-3" htmlFor="pf-seod">Description</label>
+            <textarea id="pf-seod" name="seoDesc" rows={2} defaultValue={p?.seoDesc} placeholder={desc.slice(0, 150)} className="field" />
+            <div className="mt-3 rounded-xl bg-[#F6F1EC] p-3 text-[12px]">
+              <p className="text-[#1a4fb5]">{name || "Product name"} — Maallzon</p>
+              <p className="text-success">[your-domain]/product/{pageUrl}</p>
+              <p className="line-clamp-2 text-muted">{desc || "Description"}</p>
+            </div>
+          </section>
+
+          {p && (
+            <button
+              type="button"
+              onClick={() => { if (confirm("Delete this product? If it has past orders it will be hidden instead.")) deleteProduct(p.id); }}
+              className="w-full rounded-[14px] border border-line bg-white py-3 text-[13px] font-semibold text-danger"
+            >
+              Delete product
+            </button>
+          )}
+        </div>
+      </div>
+    </form>
+  );
+}
+
+function slugify(s: string) {
+  return s.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
+}
