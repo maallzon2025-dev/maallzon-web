@@ -55,3 +55,6 @@ next-env.d.ts
 /.claude
 /skills-lock.json
 /src/generated
+
+.vercel
+.env*

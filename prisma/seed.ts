@@ -74,6 +74,12 @@ const customers = [
 ];
 
 async function main() {
+  // Safety: never wipe a database that already holds real orders unless explicitly forced.
+  if ((await db.order.count()) > 0 && process.env.SEED_FORCE !== "1") {
+    throw new Error("Database already has orders. Re-run with SEED_FORCE=1 if you really want to wipe it.");
+  }
+  // SEED_DEMO=0 → only the catalogue, settings and the owner (use this for the live site)
+  const demo = process.env.SEED_DEMO !== "0";
   // wipe (child tables first)
   await db.orderEvent.deleteMany(); await db.orderItem.deleteMany(); await db.order.deleteMany();
   await db.review.deleteMany(); await db.favorite.deleteMany(); await db.variant.deleteMany();
@@ -158,6 +164,11 @@ async function main() {
   const ownerPass = process.env.ADMIN_PASSWORD;
   if (!ownerPass) throw new Error("Set ADMIN_PASSWORD in .env before seeding");
   await db.user.create({ data: { name: "Store owner", email: ownerEmail.toLowerCase(), role: "OWNER", passwordHash: await bcrypt.hash(ownerPass, 10) } });
+
+  if (!demo) {
+    console.log(`Seeded catalogue only (${(await db.product.count())} products, no demo orders).`);
+    return;
+  }
   const courier = await db.user.create({ data: { name: "Courier", email: "courier@maallzon.test", role: "COURIER", passwordHash: await bcrypt.hash(ownerPass, 10) } });
 
   // sample customers & orders (dashboard demo data)
