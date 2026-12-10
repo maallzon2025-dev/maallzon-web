@@ -43,9 +43,9 @@ export function PromoForm() {
         </div>
         <div>
           <label className="label" htmlFor="pr-val">Value</label>
-          <input id="pr-val" name="value" disabled={type === "FREESHIP"} placeholder={type === "PERCENT" ? "15%" : type === "FIXED" ? "$2.00" : "—"} className="field" />
+          <input id="pr-val" name="value" disabled={type === "FREESHIP"} placeholder={type === "PERCENT" ? "15%" : type === "FIXED" ? "AED 2.00" : "—"} className="field" />
         </div>
-        <div><label className="label" htmlFor="pr-min">Min. order</label><input id="pr-min" name="minOrder" placeholder="$0" className="field" /></div>
+        <div><label className="label" htmlFor="pr-min">Min. order</label><input id="pr-min" name="minOrder" placeholder="AED 0" className="field" /></div>
         <div><label className="label" htmlFor="pr-lim">Usage limit</label><input id="pr-lim" name="usageLimit" inputMode="numeric" placeholder="No limit" className="field" /></div>
         <div><label className="label" htmlFor="pr-st">Starts</label><input id="pr-st" name="startsAt" type="date" className="field" /></div>
         <div><label className="label" htmlFor="pr-en">Ends</label><input id="pr-en" name="endsAt" type="date" className="field" /></div>

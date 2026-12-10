@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { bulkProducts } from "@/app/actions/admin-catalog";
+import { money } from "@/lib/format";
 import { StatusPill } from "./StatusPill";
 import { Pager, th, td } from "./ui";
 
@@ -49,7 +50,7 @@ export function ProductTable({ rows, page, pages, total, pageHrefs }: { rows: Ro
                     </Link>
                   </td>
                   <td className={td}>{r.category}</td>
-                  <td className={`${td} text-right font-semibold`}>${(r.price / 100).toFixed(2)}</td>
+                  <td className={`${td} text-right font-semibold`}>{money(r.price)}</td>
                   <td className={`${td} text-right ${r.stock <= 0 ? "font-bold text-danger" : r.low ? "font-bold text-danger" : ""}`}>{r.stock}{r.low && r.stock > 0 ? " · Low" : ""}</td>
                   <td className={`${td} pl-6`}><StatusPill status={r.stock <= 0 && r.status === "ACTIVE" ? "OUT" : r.status} /></td>
                   <td className={`${td} text-right`}><Link href={`/admin/products/${r.id}`} className="font-semibold text-orange-deep">Edit</Link></td>

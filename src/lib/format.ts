@@ -1,4 +1,7 @@
-export function money(cents: number, symbol = "$") {
+/** Store currency: UAE dirham. Admin > Settings can change it; this is the fallback. */
+export const DEFAULT_SYMBOL = "AED ";
+
+export function money(cents: number, symbol = DEFAULT_SYMBOL) {
   const sign = cents < 0 ? "−" : "";
   return `${sign}${symbol}${(Math.abs(cents) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }

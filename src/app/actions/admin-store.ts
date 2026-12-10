@@ -39,7 +39,7 @@ export async function createPromo(_: AdminState, f: FormData): Promise<AdminStat
   const limit = parseInt(str(f, "usageLimit"));
   const description =
     str(f, "description") ||
-    (type === "PERCENT" ? `${value}% off everything` : type === "FIXED" ? `$${(value / 100).toFixed(2)} off` : "Free delivery");
+    (type === "PERCENT" ? `${value}% off everything` : type === "FIXED" ? `AED ${(value / 100).toFixed(2)} off` : "Free delivery");
   await db.promoCode.create({
     data: {
       code, type, value, description,
@@ -107,7 +107,7 @@ export async function saveSettings(_: AdminState, f: FormData): Promise<AdminSta
   const email = str(f, "email");
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Contact email is not valid." };
   const currency = str(f, "currency");
-  const symbols: Record<string, string> = { USD: "$", EUR: "€", TJS: "SM ", RUB: "₽" };
+  const symbols: Record<string, string> = { AED: "AED ", USD: "$", EUR: "€", TJS: "SM ", RUB: "₽" };
   const free = cents(str(f, "freeDeliveryOver"));
   await db.storeSettings.upsert({
     where: { id: 1 },

@@ -8,7 +8,7 @@ import { addToCart, toggleFavorite } from "@/app/actions/cart";
 type V = { id: string; group: string; name: string; priceCents: number; stock: number };
 
 export function ProductBuy({
-  productId, basePrice, baseOld, stock, variants, fav, currency = "$", children,
+  productId, basePrice, baseOld, stock, variants, fav, currency = "AED ", children,
 }: { children?: React.ReactNode; productId: string; basePrice: number; baseOld: number | null; stock: number; variants: V[]; fav: boolean; currency?: string }) {
   const router = useRouter();
   const sizes = variants.filter((v) => v.group === "Size");

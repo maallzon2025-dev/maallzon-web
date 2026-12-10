@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/admin";
+import { money } from "@/lib/format";
 import { PageHead, th, td } from "@/components/admin/ui";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { BannerForm, BannerLive, DeletePromo, PromoForm } from "@/components/admin/PromoControls";
@@ -64,7 +65,7 @@ export default async function PromotionsPage({ searchParams }: { searchParams: P
                   return (
                     <tr key={c.id} className="border-b border-line last:border-0">
                       <td className={td}><code className="rounded bg-[#F1EBE5] px-2 py-1 text-[11px] font-bold">{c.code}</code></td>
-                      <td className={td}>{c.description}{c.minOrderCents ? <span className="text-muted"> · min ${(c.minOrderCents / 100).toFixed(2)}</span> : null}</td>
+                      <td className={td}>{c.description}{c.minOrderCents ? <span className="text-muted"> · min {money(c.minOrderCents)}</span> : null}</td>
                       <td className={`${td} text-right`}>{c.used}{c.usageLimit != null ? ` / ${c.usageLimit}` : ""}</td>
                       <td className={`${td} pl-6`}>{c.startsAt && c.startsAt > now ? `Starts ${fmt(c.startsAt)}` : c.endsAt ? fmt(c.endsAt) : "No end date"}</td>
                       <td className={td}><StatusPill status={status} /></td>

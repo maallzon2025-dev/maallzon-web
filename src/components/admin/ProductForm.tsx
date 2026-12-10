@@ -4,6 +4,7 @@ import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Eye, ImageUp, Plus, Trash2, X } from "lucide-react";
 import { deleteProduct, saveProduct } from "@/app/actions/admin-catalog";
+import { money } from "@/lib/format";
 import { StatusPill } from "./StatusPill";
 
 type Variant = { id?: string; group: "Pack" | "Size"; name: string; price: string; stock: number | string; sku: string };
@@ -156,7 +157,7 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
               <div><label className="label" htmlFor="pf-cost">Cost per item</label><input id="pf-cost" name="cost" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="Optional" className="field" /></div>
             </div>
             <p className="mt-2 text-[11px] text-muted">
-              {num(cost) > 0 && <>Profit <b className="text-ink">${profit.toFixed(2)}</b> · Margin <b className="text-ink">{margin.toFixed(1)}%</b>{off ? " · " : ""}</>}
+              {num(cost) > 0 && <>Profit <b className="text-ink">{money(Math.round(profit * 100))}</b> · Margin <b className="text-ink">{margin.toFixed(1)}%</b>{off ? " · " : ""}</>}
               {off > 0 && <>Shown as “−{off}%” in the store</>}
             </p>
           </section>

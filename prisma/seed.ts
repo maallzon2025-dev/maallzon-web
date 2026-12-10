@@ -144,7 +144,7 @@ async function main() {
   await db.promoCode.createMany({
     data: [
       { code: "MZ10", type: "PERCENT", value: 10, description: "10% off everything", used: 214, endsAt: d("2026-12-31T23:59:59Z") },
-      { code: "SIXPACK", type: "FIXED", value: 200, description: "$2.00 off any 6-pack", used: 58, usageLimit: 500, endsAt: d("2027-01-15T23:59:59Z") },
+      { code: "SIXPACK", type: "FIXED", value: 200, description: "AED 2.00 off any 6-pack", used: 58, usageLimit: 500, endsAt: d("2027-01-15T23:59:59Z") },
       { code: "WELCOME5", type: "PERCENT", value: 5, description: "5% off first order", used: 96, firstOrderOnly: true },
       { code: "FREESHIP", type: "FREESHIP", value: 0, description: "Free delivery", used: 0, usageLimit: 200, startsAt: d("2026-12-20T00:00:00Z") },
       { code: "SUMMER20", type: "PERCENT", value: 20, description: "20% off energy drinks", used: 300, usageLimit: 300, endsAt: d("2026-08-31T23:59:59Z"), categoryId: cats["energy-drinks"] },

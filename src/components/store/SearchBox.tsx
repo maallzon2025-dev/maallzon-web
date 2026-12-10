@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
+import { money } from "@/lib/format";
 
 type Result = {
   products: { slug: string; name: string; priceCents: number; image: string; tint: string }[];
@@ -104,7 +105,7 @@ export function SearchBox({ big = false }: { big?: boolean }) {
                   <Image src={p.image} alt="" width={40} height={40} className="h-9 w-9 object-contain" />
                 </span>
                 <span className="flex-1 text-[14px]">{highlight(p.name, q.trim())}</span>
-                <span className="text-[14px] font-bold">${(p.priceCents / 100).toFixed(2)}</span>
+                <span className="text-[14px] font-bold">{money(p.priceCents)}</span>
               </Link>
             ))}
           </div>

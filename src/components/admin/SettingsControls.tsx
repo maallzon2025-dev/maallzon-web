@@ -43,7 +43,7 @@ export function SettingsForm({ settings: s, zones: initialZones }: { settings: S
           <div>
             <label className="label" htmlFor="st-cur">Currency</label>
             <select id="st-cur" name="currency" defaultValue={s.currency} className="field">
-              <option value="USD">US dollar ($)</option><option value="TJS">Tajik somoni (SM)</option><option value="EUR">Euro (€)</option><option value="RUB">Russian rouble (₽)</option>
+              <option value="AED">UAE dirham (AED)</option><option value="USD">US dollar ($)</option><option value="TJS">Tajik somoni (SM)</option><option value="EUR">Euro (€)</option><option value="RUB">Russian rouble (₽)</option>
             </select>
           </div>
           <div><label className="label" htmlFor="st-addr">Store address</label><input id="st-addr" name="address" defaultValue={s.address} placeholder="[STORE ADDRESS]" className="field" /></div>
