@@ -23,7 +23,6 @@ const TABS = [
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const user = await currentUser();
   if (!user) redirect("/signin?next=/account");
-  if (user.role !== "CUSTOMER") redirect("/admin");
   const { tab = "overview" } = await searchParams;
   const [orders, favCount, addresses, settings] = await Promise.all([
     db.order.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, include: { _count: { select: { items: true } }, items: { select: { qty: true } }, events: true } }),
@@ -83,6 +82,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <>
             <h1 className="display text-[48px]">Hi, {user.name.split(" ")[0]}</h1>
             <p className="text-[13px] text-muted">Here&apos;s what&apos;s happening with your orders.</p>
+            {user.role !== "CUSTOMER" && (
+              <Link href="/admin" className="mt-4 flex items-center justify-between gap-3 rounded-[18px] bg-peach p-4 text-[13px]">
+                <span><b className="block text-[14px]">You&apos;re signed in as {user.role.toLowerCase()}</b><span className="text-muted">Manage orders, products and settings.</span></span>
+                <span className="btn btn-primary btn-sm !rounded-lg">Open admin panel →</span>
+              </Link>
+            )}
             <div className="mt-5 grid grid-cols-3 gap-3">
               {[["Orders placed", orders.length], ["Favorites", favCount], ["Saved addresses", addresses.length]].map(([l, v]) => (
                 <div key={l} className="card p-5"><p className="text-[12px] text-muted">{l}</p><p className="price mt-1 text-[36px]">{v}</p></div>

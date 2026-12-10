@@ -11,7 +11,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <Header />
       <main className="min-h-[60vh]">{children}</main>
       <Footer />
-      <MobileTabBar cartCount={cart.count} accountHref={user ? (user.role === "CUSTOMER" ? "/account" : "/admin") : "/signin"} />
+      <MobileTabBar cartCount={cart.count} accountHref={user ? "/account" : "/signin"} />
     </div>
   );
 }

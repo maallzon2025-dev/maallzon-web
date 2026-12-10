@@ -51,7 +51,7 @@ export async function Header() {
                 </span>
               )}
             </Link>
-            <Link href={user ? (user.role === "CUSTOMER" ? "/account" : "/admin") : "/signin"} className="hidden sm:flex items-center gap-2">
+            <Link href={user ? "/account" : "/signin"} className="hidden sm:flex items-center gap-2">
               {user ? (
                 <span className="grid h-9 w-9 place-items-center rounded-full bg-orange text-[12px] font-bold text-white">
                   {user.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
@@ -64,6 +64,11 @@ export async function Header() {
                 <span className="block text-[13px] font-semibold">{user ? "My account" : "Sign in"}</span>
               </span>
             </Link>
+            {user && user.role !== "CUSTOMER" && (
+              <Link href="/admin" className="hidden rounded-full border-[1.5px] border-orange px-3.5 py-2 text-[12px] font-bold text-orange-deep sm:inline-flex">
+                Admin panel
+              </Link>
+            )}
             <Link href="/cart" className="relative flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-white" aria-label="Cart">
               <span className="relative">
                 <ShoppingBag size={19} />
