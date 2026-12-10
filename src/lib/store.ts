@@ -6,7 +6,8 @@ import { readGuestFavs } from "./cart";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const getSettings = cache(async () => {
-  return (await db.storeSettings.findUnique({ where: { id: 1 } })) ?? (await db.storeSettings.create({ data: { id: 1 } }));
+  // upsert (not find+create) so concurrent first requests cannot collide on the single settings row
+  return db.storeSettings.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } });
 });
 
 export const menuCategories = cache(async () =>
