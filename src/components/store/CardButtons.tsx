@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
-import { Check, Heart, ShoppingBag } from "lucide-react";
+import { Check, Heart, ShoppingBag, Plus } from "lucide-react";
 import { addToCart, toggleFavorite } from "@/app/actions/cart";
 
 export function AddButton({ id, disabled, label = "Add", compact }: { id: string; disabled?: boolean; label?: string; compact?: boolean }) {
@@ -20,12 +20,15 @@ export function AddButton({ id, disabled, label = "Add", compact }: { id: string
           }
         })
       }
-      className={`btn btn-primary btn-sm shrink-0 !gap-1 !py-2 !text-[12px] ${compact ? "!px-2.5 sm:!px-3" : "!px-3"}`}
+      className={`btn btn-primary btn-sm shrink-0 !gap-1 !text-[12px] ${compact ? "h-10 w-10 !rounded-full !p-0 md:h-auto md:w-auto md:!rounded-full md:!px-3 md:!py-2" : "!px-3 !py-2"}`}
       aria-label="Add to cart"
     >
-      {done ? <Check size={14} /> : <ShoppingBag size={13} />}
-      {/* icon-only on phones in tight cards; aria-label still names the action */}
-      <span className={compact ? "hidden sm:inline" : undefined}>{done ? "Added" : label}</span>
+      {/* phones (design): round "+" button; from md: bag icon + label */}
+      {compact && <span className="md:hidden">{done ? <Check size={18} /> : <Plus size={20} strokeWidth={2.5} />}</span>}
+      <span className={compact ? "hidden items-center gap-1 md:inline-flex" : "inline-flex items-center gap-1"}>
+        {done ? <Check size={14} /> : <ShoppingBag size={13} />}
+        {done ? "Added" : label}
+      </span>
     </button>
   );
 }

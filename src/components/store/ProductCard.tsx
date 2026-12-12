@@ -34,11 +34,13 @@ export function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) {
         {out && <span className="tag tag-danger absolute bottom-3 left-3">Out of stock</span>}
       </div>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <p className="text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">{p.category.name}</p>
-        <Link href={`/product/${p.slug}`} className="mt-1 line-clamp-2 min-h-[2.6em] text-[13.5px] font-semibold leading-snug hover:text-orange-deep">
+        <p className="hidden text-[10px] font-semibold tracking-[0.12em] text-muted uppercase md:block">{p.category.name}</p>
+        <Link href={`/product/${p.slug}`} className="line-clamp-2 min-h-[2.6em] text-[13px] font-semibold leading-snug hover:text-orange-deep md:mt-1 md:text-[13.5px]">
           {p.name}
         </Link>
-        <p className="mt-2 flex items-center gap-1 text-[11px] text-muted">
+        {/* phones (design): low-stock note instead of the rating line */}
+        {!out && p.stock <= 5 && <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-orange-deep md:hidden"><span className="h-1.5 w-1.5 rounded-full bg-orange" /> Only {p.stock} left</p>}
+        <p className="mt-2 hidden items-center gap-1 text-[11px] text-muted md:flex">
           <Star size={12} className="fill-[#F5A524] text-[#F5A524]" />
           <b className="text-ink">{p.rating.toFixed(1)}</b> rating
         </p>

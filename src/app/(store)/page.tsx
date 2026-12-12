@@ -1,11 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { InstagramIcon } from "@/components/icons";
-import { ArrowRight, Box, CreditCard, MessageCircle, Truck } from "lucide-react";
+import { ArrowRight, BadgeCheck, Box, CreditCard, MessageCircle, Truck, Wallet } from "lucide-react";
 import { db } from "@/lib/db";
 import { cardSelect, favoriteIds, getSettings, visibleProducts } from "@/lib/store";
 import { ProductGrid } from "@/components/store/ProductCard";
 import { SectionHead } from "@/components/store/Section";
+import { BannerCarousel } from "@/components/store/BannerCarousel";
 import { NewsletterForm } from "@/components/store/Forms";
 import { isBlank } from "@/lib/format";
 
@@ -49,12 +50,82 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
     favoriteIds(),
     getSettings(),
   ]);
+  // phone home (design): two product rows instead of the desktop sections
+  const [phoneEnergy, phoneSnacks] = await Promise.all([
+    db.product.findMany({ where: { AND: [visibleProducts, { category: { slug: { in: ["energy-drinks", "packs-deals"] } } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 6 }),
+    db.product.findMany({ where: { AND: [visibleProducts, { category: { slug: { in: ["snacks-chips", "sweets-bars", "nuts-healthy"] } } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 6 }),
+  ]);
+  const slides = [...banners.filter((b) => b.slot === "HERO"), ...banners.filter((b) => b.slot === "SIDE")]
+    .map((b) => ({ id: b.id, eyebrow: b.eyebrow, title: b.title, href: b.href, linkLabel: b.linkLabel, image: b.image, theme: b.theme }));
   const hero = banners.find((b) => b.slot === "HERO");
   const side = banners.filter((b) => b.slot === "SIDE").slice(0, 2);
   const ig = settings.instagram.replace(/^@/, "");
 
   return (
     <div className="pb-16">
+      {/* ---------- PHONE (design: "Store on the phone — Home") ---------- */}
+      <div className="md:hidden">
+        <section className="container-mz pt-3">
+          <BannerCarousel slides={slides} />
+        </section>
+
+        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-4">
+          {[
+            [Truck, isBlank(settings.city) ? "Fast delivery" : `Fast delivery · ${settings.city}`],
+            [Wallet, "Pay on delivery"],
+            [BadgeCheck, "100% original"],
+          ].map(([Icon, label]) => {
+            const I = Icon as typeof Truck;
+            return (
+              <span key={label as string} className="flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-2 text-[11.5px] font-semibold">
+                <I size={14} className="text-orange-deep" /> {label as string}
+              </span>
+            );
+          })}
+        </div>
+
+        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-4">
+          {[
+            ["All", "/shop"], ["Energy", "/shop/energy-drinks"], ["Zero sugar", "/shop/energy-drinks?sugar=zero"],
+            ["Snacks", "/shop/snacks-chips"], ["Sweets", "/shop/sweets-bars"], ["Drinks", "/shop/drinks-water"], ["Deals", "/shop?deals=1"],
+          ].map(([label, href], i) => (
+            <Link key={label} href={href} className={`shrink-0 rounded-full border px-4 py-2 text-[13px] font-medium ${i === 0 ? "border-ink bg-ink text-white" : "border-line-2 bg-white"}`}>{label}</Link>
+          ))}
+        </div>
+
+        {phoneEnergy.length > 0 && (
+          <section className="container-mz mt-6">
+            <div className="mb-3 flex items-end justify-between">
+              <h2 className="display text-[26px]">Energy drinks</h2>
+              <Link href="/shop/energy-drinks" className="text-[13px] font-semibold text-orange-deep">View all →</Link>
+            </div>
+            <ProductGrid products={phoneEnergy} favs={favs} />
+          </section>
+        )}
+
+        <section className="container-mz mt-5">
+          <Link href="/shop/energy-drinks" className="relative flex h-[104px] items-center overflow-hidden rounded-[20px] bg-ink px-4 text-white">
+            <div className="relative z-10">
+              <p className="text-[10px] font-bold tracking-[0.14em] text-volt uppercase">Mix &amp; save</p>
+              <p className="display mt-1 text-[24px] leading-[0.95]">Build your own<br />6-pack</p>
+            </div>
+            <Image src="/img/build-box.png" alt="" width={1594} height={343} className="absolute bottom-1.5 left-[53%] h-[80%] w-auto max-w-none" />
+          </Link>
+        </section>
+
+        {phoneSnacks.length > 0 && (
+          <section className="container-mz mt-6">
+            <div className="mb-3 flex items-end justify-between">
+              <h2 className="display text-[26px]">Snacks &amp; sweets</h2>
+              <Link href="/shop/snacks-chips" className="text-[13px] font-semibold text-orange-deep">View all →</Link>
+            </div>
+            <ProductGrid products={phoneSnacks} favs={favs} />
+          </section>
+        )}
+      </div>
+
+      {/* ---------- TABLET & DESKTOP ---------- */}
+      <div className="hidden md:block">
       {/* HERO */}
       <section className="container-mz grid grid-cols-[minmax(0,1fr)] gap-3 pt-4 sm:gap-4 sm:pt-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         {hero && (
@@ -191,6 +262,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
           <NewsletterForm />
         </div>
       </section>
+      </div>
     </div>
   );
 }

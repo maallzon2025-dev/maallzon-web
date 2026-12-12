@@ -26,7 +26,7 @@ function highlight(name: string, q: string) {
   );
 }
 
-export function SearchBox({ big = false }: { big?: boolean }) {
+export function SearchBox({ big = false, compact = false }: { big?: boolean; compact?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const [q, setQ] = useState(big ? params.get("q") ?? "" : "");
@@ -70,7 +70,7 @@ export function SearchBox({ big = false }: { big?: boolean }) {
         onSubmit={submit}
         role="search"
         className={`flex items-center rounded-full bg-cream pl-4 pr-1 transition-colors ${
-          big ? "h-[60px] border-2 border-ink bg-white pl-5" : "h-11 border border-line-2 focus-within:border-orange"
+          big ? "h-[60px] border-2 border-ink bg-white pl-5" : compact ? "h-11 rounded-2xl border border-transparent !bg-[#F1ECE7] focus-within:border-orange" : "h-11 border border-line-2 focus-within:border-orange"
         }`}
       >
         <Search size={big ? 22 : 16} className="shrink-0 text-muted" />
@@ -78,7 +78,7 @@ export function SearchBox({ big = false }: { big?: boolean }) {
           value={q}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
-          placeholder="Search energy drinks, chips, sweets..."
+          placeholder={compact ? "Search drinks, snacks, brands..." : "Search energy drinks, chips, sweets..."}
           aria-label="Search products"
           className={`min-w-0 flex-1 bg-transparent px-3 outline-none placeholder:text-muted/80 ${big ? "text-lg" : "text-[13px]"}`}
         />
@@ -87,7 +87,7 @@ export function SearchBox({ big = false }: { big?: boolean }) {
             <X size={18} />
           </button>
         )}
-        <button className={`btn btn-primary ${big ? "h-[48px] px-7 text-[15px]" : "h-9 px-5 text-[13px]"}`}>Search</button>
+        {!compact && <button className={`btn btn-primary ${big ? "h-[48px] px-7 text-[15px]" : "h-9 px-5 text-[13px]"}`}>Search</button>}
       </form>
 
       {show && (

@@ -36,14 +36,13 @@ export async function Header() {
 
       {/* main row */}
       <div className="border-b border-line">
-        <div className="container-mz flex h-[72px] items-center gap-4 lg:gap-8">
-          <MobileMenu links={[{ href: "/", label: "Home" }, { href: "/shop", label: "All products" }, ...menu, { href: "/shop?deals=1", label: "Deals of the week" }]} />
+        <div className="container-mz flex h-[60px] items-center gap-4 md:h-[72px] lg:gap-8">
           <Logo />
           <div className="hidden min-w-0 flex-1 max-w-[700px] md:block">
             <Suspense><SearchBox /></Suspense>
           </div>
           <div className="ml-auto flex items-center gap-2 sm:gap-4 lg:gap-5">
-            <Link href="/favorites" className="relative p-1.5" aria-label="Favorites">
+            <Link href="/favorites" className="relative hidden p-1.5 md:block" aria-label="Favorites">
               <Heart size={21} strokeWidth={2} />
               {favs.length > 0 && (
                 <span className="absolute -top-0.5 -right-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-orange px-1 text-[10px] font-bold text-white">
@@ -69,21 +68,26 @@ export async function Header() {
                 Admin panel
               </Link>
             )}
-            <Link href="/cart" className="relative flex shrink-0 items-center gap-2 rounded-full bg-ink px-3.5 py-2.5 text-white sm:px-4" aria-label="Cart">
+            <Link href="/cart" className="relative flex shrink-0 items-center gap-2 rounded-full p-2 text-ink md:bg-ink md:px-4 md:py-2.5 md:text-white" aria-label="Cart">
               <span className="relative">
-                <ShoppingBag size={19} />
+                <ShoppingBag size={21} className="md:size-[19px]" />
                 {cart.count > 0 && (
                   <span className="absolute -top-2 -right-2 grid h-[16px] min-w-[16px] place-items-center rounded-full bg-orange px-1 text-[9px] font-bold">
                     {cart.count}
                   </span>
                 )}
               </span>
-              <span className="hidden whitespace-nowrap text-[14px] font-bold min-[400px]:inline">{money(cart.subtotal, settings.currencySymbol)}</span>
+              <span className="hidden whitespace-nowrap text-[14px] font-bold md:inline">{money(cart.subtotal, settings.currencySymbol)}</span>
             </Link>
+            <MobileMenu
+              categories={cats.filter((c) => c.showInMenu).map((c) => ({ slug: c.slug, name: c.name, image: c.image, tint: c.tint }))}
+              userName={firstName ?? null}
+              instagram={settings.instagram}
+            />
           </div>
         </div>
         <div className="md:hidden container-mz pb-3">
-          <Suspense><SearchBox /></Suspense>
+          <Suspense><SearchBox compact /></Suspense>
         </div>
       </div>
 
