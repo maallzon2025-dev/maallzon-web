@@ -17,11 +17,14 @@ export async function Badge({ badge, price, old }: { badge: string | null; price
 export async function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) {
   const [t, fmt] = await Promise.all([getT(), getMoney()]);
   const out = p.stock <= 0;
+  // labels sit under the photo, not on it: text badges above the name, the discount next to the old price
+  const label = p.badge && p.badge !== "SALE" ? p.badge : null;
+  const off = percentOff(p.priceCents, p.oldPriceCents);
   return (
     <article className="group flex flex-col overflow-hidden rounded-[18px] border border-line bg-white transition-shadow hover:shadow-[0_8px_30px_rgba(28,23,18,0.08)]">
       <div className="relative aspect-square overflow-hidden md:aspect-[4/3] lg:aspect-[3/2]" style={{ background: p.tint }}>
         {/* square frame on phones so the (roughly square) product photos fill the card */}
-        <Link href={`/product/${p.slug}`} className="absolute inset-0 px-2 pb-2 pt-9 md:p-4 md:pt-6" aria-label={p.name}>
+        <Link href={`/product/${p.slug}`} className="absolute inset-0 px-2 pb-2 pt-5 md:p-4 md:pt-6" aria-label={p.name}>
           {/* sized box + fill keeps tall images (e.g. Pringles) inside the frame on narrow phones */}
           <span className="relative block h-full w-full">
             <Image
@@ -33,13 +36,16 @@ export async function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) 
             />
           </span>
         </Link>
-        <div className="absolute start-3 top-3"><Badge badge={p.badge} price={p.priceCents} old={p.oldPriceCents} /></div>
         <div className="absolute end-3 top-3"><FavButton id={p.id} active={fav} /></div>
         {out && <span className="tag tag-danger absolute bottom-3 start-3">{t("Out of stock")}</span>}
       </div>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <p className="hidden text-[10px] font-semibold tracking-[0.12em] text-muted uppercase md:block">{t(p.category.name)}</p>
-        <Link href={`/product/${p.slug}`} className="line-clamp-2 min-h-[2.6em] text-[13px] font-semibold leading-snug hover:text-orange-deep md:mt-1 md:text-[13.5px]">
+        <div className="flex min-h-[20px] items-center gap-2">
+          {off > 0 && <span className="rounded-full bg-orange px-2 py-0.5 text-[10px] font-bold leading-tight text-white">−{off}%</span>}
+          {label && <span className="rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold leading-tight text-white">{t(label)}</span>}
+          <p className="hidden truncate text-[10px] font-semibold tracking-[0.12em] text-muted uppercase md:block">{t(p.category.name)}</p>
+        </div>
+        <Link href={`/product/${p.slug}`} className="mt-1 line-clamp-2 min-h-[2.6em] text-[13px] font-semibold leading-snug hover:text-orange-deep md:text-[13.5px]">
           {p.name}
         </Link>
         {/* phones (design): low-stock note instead of the rating line */}
