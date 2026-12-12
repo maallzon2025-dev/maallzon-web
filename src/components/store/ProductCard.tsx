@@ -24,15 +24,17 @@ export async function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) 
     <article className="group flex flex-col overflow-hidden rounded-[18px] border border-line bg-white transition-shadow hover:shadow-[0_8px_30px_rgba(28,23,18,0.08)]">
       <div className="relative aspect-square overflow-hidden md:aspect-[4/3] lg:aspect-[3/2]" style={{ background: p.tint }}>
         {/* square frame on phones so the (roughly square) product photos fill the card */}
-        <Link href={`/product/${p.slug}`} className="absolute inset-0 px-2 pb-2 pt-5 md:p-4 md:pt-6" aria-label={p.name}>
-          {/* sized box + fill keeps tall images (e.g. Pringles) inside the frame on narrow phones */}
+        <Link href={`/product/${p.slug}`} className="absolute inset-0 px-2 md:px-4" aria-label={p.name}>
+          {/* sized box + fill keeps tall images (e.g. Pringles) inside the frame on narrow phones.
+              Photos sit flush with the top edge: several supplier photos are cropped at the top,
+              and against the frame edge that cut reads as a normal photo crop. */}
           <span className="relative block h-full w-full">
             <Image
               src={p.image}
               alt={p.name}
               fill
               sizes="(min-width: 1024px) 300px, (min-width: 768px) 33vw, 50vw"
-              className="photo-fade object-contain transition-transform duration-300 group-hover:scale-[1.04]"
+              className="object-contain object-top transition-transform duration-300 group-hover:scale-[1.04] origin-top"
             />
           </span>
         </Link>

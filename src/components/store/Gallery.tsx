@@ -36,9 +36,12 @@ export function Gallery({ images, tint, name, badges, productId, fav }: { images
           onScroll={(e) => setSlide(Math.round(Math.abs(e.currentTarget.scrollLeft) / e.currentTarget.clientWidth))}
         >
           {pics.map((src, k) => (
-            <div key={src + k} className="relative grid aspect-square w-full shrink-0 snap-start place-items-center">
-              <div className="absolute h-[60%] w-[60%] rounded-full bg-[#FFD9B8]/70" />
-              <Image src={src} alt={k === 0 ? name : ""} width={700} height={700} priority={k === 0} className="photo-fade relative h-[78%] w-auto object-contain" />
+            <div key={src + k} className="relative aspect-square w-full shrink-0 snap-start">
+              <div className="absolute inset-0 m-auto h-[60%] w-[60%] rounded-full bg-[#FFD9B8]/70" />
+              {/* flush with the top edge, so photos cropped at the top don't show a cut */}
+              <div className="absolute inset-x-[6%] bottom-[7%] top-0">
+                <Image src={src} alt={k === 0 ? name : ""} fill sizes="100vw" priority={k === 0} className="object-contain object-top" />
+              </div>
             </div>
           ))}
         </div>
@@ -57,9 +60,11 @@ export function Gallery({ images, tint, name, badges, productId, fav }: { images
 
       {/* tablet & desktop */}
       <div className="max-md:hidden">
-        <div className="relative grid aspect-[5/4] place-items-center overflow-hidden rounded-[22px]" style={{ background: tint }}>
-          <div className="absolute h-[62%] w-[62%] rounded-full bg-[#FFD9B8]/70" />
-          <Image src={images[i]} alt={name} width={900} height={760} priority className="photo-fade relative h-[88%] w-auto object-contain" />
+        <div className="relative aspect-[5/4] overflow-hidden rounded-[22px]" style={{ background: tint }}>
+          <div className="absolute inset-0 m-auto h-[62%] w-[62%] rounded-full bg-[#FFD9B8]/70" />
+          <div className="absolute inset-x-[8%] bottom-[5%] top-0">
+            <Image src={images[i]} alt={name} fill sizes="(min-width: 1024px) 600px, 60vw" priority className="object-contain object-top" />
+          </div>
           <div className="absolute start-4 top-4 flex flex-col items-start gap-2">{badges}</div>
         </div>
         {images.length > 1 && (

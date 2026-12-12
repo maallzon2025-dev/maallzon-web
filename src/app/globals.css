@@ -163,9 +163,3 @@ html[lang="ar"] .admin-ltr .display {
 
 input[type="checkbox"], input[type="radio"] { accent-color: var(--color-orange-deep); }
 
-/* Some supplier photos are cropped at the top edge (cans cut off). Fade the top
-   of product photos so that hard edge melts into the card's tinted background. */
-.photo-fade {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 16%);
-}
