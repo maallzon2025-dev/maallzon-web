@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Package, Percent, Settings2, ShoppingBag, Tag, Users, MoreHorizontal } from "lucide-react";
+import { LayoutGrid, Package, Percent, Settings2, ShoppingBag, Tag, Users, MoreHorizontal, Menu, X } from "lucide-react";
 import { ADMIN_NAV } from "@/lib/admin-nav";
 
 const ICONS = { dashboard: LayoutGrid, orders: ShoppingBag, products: Package, categories: Tag, customers: Users, promotions: Percent, settings: Settings2 };
@@ -59,5 +61,35 @@ export function AdminMobileNav({ role, newOrders }: { role: string; newOrders: n
         </div>
       </details>
     </nav>
+  );
+}
+
+/** Phones & tablets: the hamburger in the dark top bar opens the sidebar as a drawer. */
+export function AdminDrawer({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = ""; };
+  }, [open]);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" className="-ml-1 p-1.5 lg:hidden"><Menu size={22} /></button>
+      {/* rendered into <body> so it sits above the sticky header and the bottom tab bar */}
+      {open && createPortal(
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
+          <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-black/50" />
+          {/* any link or button inside closes the drawer */}
+          <div
+            onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setOpen(false); }}
+            className="absolute inset-y-0 left-0 flex w-[78%] max-w-[300px] flex-col overflow-y-auto bg-ink p-4 text-white"
+          >
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="absolute right-3 top-4 grid h-9 w-9 place-items-center rounded-full bg-white/10"><X size={18} /></button>
+            {children}
+          </div>
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }

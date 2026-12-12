@@ -101,7 +101,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {waiting.map((o) => (
             <div key={o.id} className="rounded-xl border border-line bg-white p-4">
               <div className="flex justify-between text-[14px]"><b>{orderNo(o.number)}</b><span className="text-[12px] text-muted">{timeOf(o.createdAt)}</span></div>
-              <div className="mt-1 flex justify-between text-[13px]"><span>{o.name.split(" ")[0]} {o.name.split(" ")[1]?.[0] ?? ""}{o.name.includes(" ") ? "." : ""} · {o.items.reduce((a, i) => a + i.qty, 0)} items</span><b>{money(o.totalCents, sym)}</b></div>
+              <div className="mt-1 flex justify-between text-[13px]"><span>{o.name.split(" ")[0]} {o.name.split(" ")[1]?.[0] ?? ""}{o.name.includes(" ") ? "." : ""} · {((n) => `${n} ${n === 1 ? "item" : "items"}`)(o.items.reduce((a, i) => a + i.qty, 0))}</span><b>{money(o.totalCents, sym)}</b></div>
               <div className="mt-3 grid grid-cols-[1fr_2fr] gap-2">
                 <Link href={`/admin/orders/${o.number}`} className="btn btn-ghost btn-sm !rounded-lg">View</Link>
                 <ConfirmBig id={o.id} />
