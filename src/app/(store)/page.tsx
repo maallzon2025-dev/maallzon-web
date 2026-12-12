@@ -93,7 +93,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
 
       {/* FEATURES */}
       <section className="container-mz mt-5">
-        <div className="card grid grid-cols-1 gap-4 p-4 min-[420px]:grid-cols-2 sm:p-5 lg:grid-cols-4">
+        {/* phones/tablets: equal cards in a swipeable row; desktop: one card with four columns */}
+        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:rounded-[18px] lg:border lg:border-line lg:bg-white lg:p-5">
           {[
             [Truck, "Fast delivery", isBlank(settings.city) ? "Straight to your door" : `Across ${settings.city}`],
             [CreditCard, "Pay your way", "Card or cash on delivery"],
@@ -102,7 +103,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
           ].map(([Icon, t, s]) => {
             const I = Icon as typeof Truck;
             return (
-              <div key={t as string} className="flex items-center gap-3">
+              <div key={t as string} className="flex w-[74%] max-w-[300px] shrink-0 snap-start items-center gap-3 rounded-[18px] border border-line bg-white p-4 sm:w-[42%] lg:w-auto lg:max-w-none lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-peach text-orange-deep"><I size={19} /></span>
                 <span>
                   <b className="block text-[13px]">{t as string}</b>
