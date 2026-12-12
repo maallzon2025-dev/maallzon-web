@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
-import { money } from "@/lib/format";
+import { useMoney, useT } from "@/components/LocaleProvider";
 
 type Result = {
   products: { slug: string; name: string; priceCents: number; image: string; tint: string }[];
@@ -27,6 +27,8 @@ function highlight(name: string, q: string) {
 }
 
 export function SearchBox({ big = false, compact = false }: { big?: boolean; compact?: boolean }) {
+  const tr = useT();
+  const fmt = useMoney();
   const router = useRouter();
   const params = useSearchParams();
   const [q, setQ] = useState(big ? params.get("q") ?? "" : "");
@@ -78,22 +80,22 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
           value={q}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
-          placeholder={compact ? "Search drinks, snacks, brands..." : "Search energy drinks, chips, sweets..."}
-          aria-label="Search products"
+          placeholder={compact ? tr("Search drinks, snacks, brands...") : tr("Search energy drinks, chips, sweets...")}
+          aria-label={tr("Search products")}
           className={`min-w-0 flex-1 bg-transparent px-3 outline-none placeholder:text-muted/80 ${big ? "text-lg" : "text-[13px]"}`}
         />
         {big && q && (
-          <button type="button" aria-label="Clear" onClick={() => setQ("")} className="me-2 grid h-10 w-10 place-items-center rounded-full bg-[#F3ECE6]">
+          <button type="button" aria-label={tr("Clear")} onClick={() => setQ("")} className="me-2 grid h-10 w-10 place-items-center rounded-full bg-[#F3ECE6]">
             <X size={18} />
           </button>
         )}
-        {!compact && <button className={`btn btn-primary ${big ? "h-[48px] px-7 text-[15px]" : "h-9 px-5 text-[13px]"}`}>Search</button>}
+        {!compact && <button className={`btn btn-primary ${big ? "h-[48px] px-7 text-[15px]" : "h-9 px-5 text-[13px]"}`}>{tr("Search")}</button>}
       </form>
 
       {show && (
         <div className="absolute start-0 end-0 top-[calc(100%+8px)] z-40 grid gap-4 rounded-2xl border border-line bg-white p-4 shadow-xl sm:grid-cols-[1.6fr_1fr]">
           <div>
-            <p className="eyebrow mb-2 !text-muted">Products</p>
+            <p className="eyebrow mb-2 !text-muted">{tr("Products")}</p>
             {res!.products.map((p) => (
               <Link
                 key={p.slug}
@@ -105,24 +107,24 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
                   <Image src={p.image} alt="" width={40} height={40} className="h-9 w-9 object-contain" />
                 </span>
                 <span className="flex-1 text-[14px]">{highlight(p.name, q.trim())}</span>
-                <span className="text-[14px] font-bold">{money(p.priceCents)}</span>
+                <span className="text-[14px] font-bold">{fmt(p.priceCents)}</span>
               </Link>
             ))}
           </div>
           <div className="sm:border-s sm:border-line sm:ps-4">
             {res!.categories.length > 0 && (
               <>
-                <p className="eyebrow mb-2 !text-muted">Categories</p>
+                <p className="eyebrow mb-2 !text-muted">{tr("Categories")}</p>
                 <div className="mb-4 flex flex-col gap-1.5">
                   {res!.categories.map((c) => (
                     <Link key={c.slug} href={`/shop/${c.slug}`} onClick={() => setOpen(false)} className="text-[14px] font-semibold text-orange-deep hover:underline">
-                      {c.name} →
+                      {tr(c.name)} <span className="inline-block flip-rtl">→</span>
                     </Link>
                   ))}
                 </div>
               </>
             )}
-            <p className="eyebrow mb-2 !text-muted">Popular searches</p>
+            <p className="eyebrow mb-2 !text-muted">{tr("Popular searches")}</p>
             <div className="flex flex-wrap gap-2">
               {POPULAR.map((s) => (
                 <Link key={s} href={`/search?q=${encodeURIComponent(s)}`} onClick={() => setOpen(false)} className="rounded-full bg-[#F3ECE6] px-3 py-1 text-[12px]">

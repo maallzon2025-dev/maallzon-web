@@ -54,7 +54,7 @@ export function BannerCarousel({ slides }: { slides: Slide[] }) {
                 {s.title.split("\n").map((l, k) => <span key={k} className="block">{l}</span>)}
               </p>
               <span className={`mt-3 inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[12px] font-semibold ${s.theme === "dark" ? "bg-orange text-white" : "bg-ink text-white"}`}>
-                {s.linkLabel} <ArrowRight size={13} />
+                {s.linkLabel} <ArrowRight size={13} className="flip-rtl" />
               </span>
             </div>
             <Image src={s.image} alt="" width={300} height={240} priority={i === 0} className="absolute bottom-0 end-0 h-[94%] w-auto max-w-[55%] object-contain object-right-bottom" />

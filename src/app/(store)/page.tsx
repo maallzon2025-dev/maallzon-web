@@ -9,6 +9,7 @@ import { SectionHead } from "@/components/store/Section";
 import { BannerCarousel } from "@/components/store/BannerCarousel";
 import { NewsletterForm } from "@/components/store/Forms";
 import { isBlank } from "@/lib/format";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,8 @@ function Lines({ text }: { text: string }) {
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ best?: string }> }) {
   const { best = "" } = await searchParams;
-  const tab = BEST_TABS.find((t) => t.key === best) ?? BEST_TABS[0];
+  const t = await getT();
+  const tab = BEST_TABS.find((b) => b.key === best) ?? BEST_TABS[0];
   const [banners, categories, bestSellers, newArrivals, favs, settings] = await Promise.all([
     db.banner.findMany({ where: { live: true, OR: [{ startsAt: null }, { startsAt: { lte: new Date() } }] }, orderBy: { sortOrder: "asc" } }),
     db.category.findMany({ where: { visible: true }, orderBy: { sortOrder: "asc" } }),
@@ -71,9 +73,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
 
         <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-4">
           {[
-            [Truck, isBlank(settings.city) ? "Fast delivery" : `Fast delivery · ${settings.city}`],
-            [Wallet, "Pay on delivery"],
-            [BadgeCheck, "100% original"],
+            [Truck, isBlank(settings.city) ? t("Fast delivery") : t("Fast delivery · {city}", { city: settings.city })],
+            [Wallet, t("Pay on delivery")],
+            [BadgeCheck, t("100% original")],
           ].map(([Icon, label]) => {
             const I = Icon as typeof Truck;
             return (
@@ -89,15 +91,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             ["All", "/shop"], ["Energy", "/shop/energy-drinks"], ["Zero sugar", "/shop/energy-drinks?sugar=zero"],
             ["Snacks", "/shop/snacks-chips"], ["Sweets", "/shop/sweets-bars"], ["Drinks", "/shop/drinks-water"], ["Deals", "/shop?deals=1"],
           ].map(([label, href], i) => (
-            <Link key={label} href={href} className={`shrink-0 rounded-full border px-4 py-2 text-[13px] font-medium ${i === 0 ? "border-ink bg-ink text-white" : "border-line-2 bg-white"}`}>{label}</Link>
+            <Link key={label} href={href} className={`shrink-0 rounded-full border px-4 py-2 text-[13px] font-medium ${i === 0 ? "border-ink bg-ink text-white" : "border-line-2 bg-white"}`}>{t(label)}</Link>
           ))}
         </div>
 
         {phoneEnergy.length > 0 && (
           <section className="container-mz mt-6">
             <div className="mb-3 flex items-end justify-between">
-              <h2 className="display text-[26px]">Energy drinks</h2>
-              <Link href="/shop/energy-drinks" className="text-[13px] font-semibold text-orange-deep">View all →</Link>
+              <h2 className="display text-[26px]">{t("Energy drinks")}</h2>
+              <Link href="/shop/energy-drinks" className="text-[13px] font-semibold text-orange-deep">{t("View all")} <span className="inline-block flip-rtl">→</span></Link>
             </div>
             <ProductGrid products={phoneEnergy} favs={favs} />
           </section>
@@ -106,8 +108,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         <section className="container-mz mt-5">
           <Link href="/shop/energy-drinks" className="relative flex h-[104px] items-center overflow-hidden rounded-[20px] bg-ink px-4 text-white">
             <div className="relative z-10">
-              <p className="text-[10px] font-bold tracking-[0.14em] text-volt uppercase">Mix &amp; save</p>
-              <p className="display mt-1 text-[24px] leading-[0.95]">Build your own<br />6-pack</p>
+              <p className="text-[10px] font-bold tracking-[0.14em] text-volt uppercase">{t("Mix & save")}</p>
+              <p className="display mt-1 text-[24px] leading-[0.95]">{t("Build your own")}<br />{t("6-pack")}</p>
             </div>
             <Image src="/img/build-box.png" alt="" width={1594} height={343} className="absolute bottom-1.5 start-[53%] h-[80%] w-auto max-w-none" />
           </Link>
@@ -116,8 +118,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         {phoneSnacks.length > 0 && (
           <section className="container-mz mt-6">
             <div className="mb-3 flex items-end justify-between">
-              <h2 className="display text-[26px]">Snacks &amp; sweets</h2>
-              <Link href="/shop/snacks-chips" className="text-[13px] font-semibold text-orange-deep">View all →</Link>
+              <h2 className="display text-[26px]">{t("Snacks & sweets")}</h2>
+              <Link href="/shop/snacks-chips" className="text-[13px] font-semibold text-orange-deep">{t("View all")} <span className="inline-block flip-rtl">→</span></Link>
             </div>
             <ProductGrid products={phoneSnacks} favs={favs} />
           </section>
@@ -138,8 +140,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
                 <h1 className="display relative z-10 mt-4 text-[42px] sm:mt-5 sm:text-[60px] md:text-[66px]"><Lines text={hero.title} /></h1>
                 <p className="relative z-10 mt-3 max-w-[56%] text-[13px] leading-relaxed text-white/90 sm:mt-5 sm:text-[14px] md:max-w-[360px]">{hero.subtitle}</p>
                 <div className="relative z-10 mt-5 flex flex-wrap gap-2.5 sm:mt-6 sm:gap-3">
-                  <Link href={hero.href} className="btn btn-dark !px-5 !py-3 sm:!px-6">{hero.linkLabel} <ArrowRight size={16} /></Link>
-                  <Link href="/shop?deals=1" className="btn bg-white text-ink !px-5 !py-3 hover:bg-cream sm:!px-6">View deals</Link>
+                  <Link href={hero.href} className="btn btn-dark !px-5 !py-3 sm:!px-6">{hero.linkLabel} <ArrowRight size={16} className="flip-rtl" /></Link>
+                  <Link href="/shop?deals=1" className="btn bg-white text-ink !px-5 !py-3 hover:bg-cream sm:!px-6">{t("View deals")}</Link>
                 </div>
               </div>
               <div className="pointer-events-none absolute end-3 top-16 w-[36%] max-w-[200px] min-[400px]:w-[40%] sm:end-6 sm:top-20 md:pointer-events-auto md:relative md:end-auto md:top-auto md:mx-auto md:w-full md:max-w-[420px]">
@@ -154,7 +156,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
               <div className="relative z-10 max-w-[56%]">
                 <p className={`eyebrow ${b.theme === "dark" ? "!text-volt" : ""}`}>{b.eyebrow}</p>
                 <h3 className="display mt-2 text-[26px] sm:text-[30px]"><Lines text={b.title} /></h3>
-                <p className={`mt-3 text-[13px] font-semibold ${b.theme === "dark" ? "text-volt" : "text-orange-deep"}`}>{b.linkLabel} →</p>
+                <p className={`mt-3 text-[13px] font-semibold ${b.theme === "dark" ? "text-volt" : "text-orange-deep"}`}>{b.linkLabel} <span className="inline-block flip-rtl">→</span></p>
               </div>
               <Image src={b.image} alt="" width={300} height={240} className="absolute bottom-0 end-0 h-[92%] w-auto object-contain transition-transform duration-300 group-hover:scale-105 [mask-image:linear-gradient(to_right,transparent,#000_14%)]" />
             </Link>
@@ -167,17 +169,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         {/* phones/tablets: equal cards in a swipeable row; desktop: one card with four columns */}
         <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:rounded-[18px] lg:border lg:border-line lg:bg-white lg:p-5">
           {[
-            [Truck, "Fast delivery", isBlank(settings.city) ? "Straight to your door" : `Across ${settings.city}`],
-            [CreditCard, "Pay your way", "Card or cash on delivery"],
-            [Box, "Packs & boxes", "Better price on 6, 12 and 24"],
-            [MessageCircle, "Real support", "Message us any time"],
-          ].map(([Icon, t, s]) => {
+            [Truck, t("Fast delivery"), isBlank(settings.city) ? t("Straight to your door") : t("Across {city}", { city: settings.city })],
+            [CreditCard, t("Pay your way"), t("Card or cash on delivery")],
+            [Box, t("Packs & boxes"), t("Better price on 6, 12 and 24")],
+            [MessageCircle, t("Real support"), t("Message us any time")],
+          ].map(([Icon, title, s]) => {
             const I = Icon as typeof Truck;
             return (
-              <div key={t as string} className="flex w-[74%] max-w-[300px] shrink-0 snap-start items-center gap-3 rounded-[18px] border border-line bg-white p-4 sm:w-[42%] lg:w-auto lg:max-w-none lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0">
+              <div key={title as string} className="flex w-[74%] max-w-[300px] shrink-0 snap-start items-center gap-3 rounded-[18px] border border-line bg-white p-4 sm:w-[42%] lg:w-auto lg:max-w-none lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-peach text-orange-deep"><I size={19} /></span>
                 <span>
-                  <b className="block text-[13px]">{t as string}</b>
+                  <b className="block text-[13px]">{title as string}</b>
                   <span className="block text-[12px] text-muted">{s as string}</span>
                 </span>
               </div>
@@ -188,15 +190,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
 
       {/* CATEGORIES */}
       <section className="container-mz mt-14">
-        <SectionHead eyebrow="Categories" title="Shop by category" link={{ href: "/shop", label: "All products" }} />
+        <SectionHead eyebrow={t("Categories")} title={t("Shop by category")} link={{ href: "/shop", label: t("All products") }} />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {categories.map((c) => (
             <Link key={c.id} href={`/shop/${c.slug}`} className="group flex flex-col items-center rounded-[18px] p-4 pb-5 text-center transition-transform hover:-translate-y-0.5" style={{ background: c.tint }}>
               <div className="grid h-[110px] w-full place-items-center">
                 {c.image && <Image src={c.image} alt="" width={160} height={120} className="max-h-[100px] w-auto object-contain transition-transform group-hover:scale-105" />}
               </div>
-              <b className="mt-2 text-[13.5px]">{c.name}</b>
-              <span className="mt-1 text-[11px] font-semibold text-orange-deep">Shop now →</span>
+              <b className="mt-2 text-[13.5px]">{t(c.name)}</b>
+              <span className="mt-1 text-[11px] font-semibold text-orange-deep">{t("Shop now")} <span className="inline-block flip-rtl">→</span></span>
             </Link>
           ))}
         </div>
@@ -204,35 +206,35 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
 
       {/* BEST SELLERS */}
       <section id="best" className="container-mz mt-14 scroll-mt-4">
-        <SectionHead eyebrow="Customer favourites" title="Best sellers">
+        <SectionHead eyebrow={t("Customer favourites")} title={t("Best sellers")}>
           <div className="flex gap-2 overflow-x-auto no-scrollbar">
-            {BEST_TABS.map((t) => (
+            {BEST_TABS.map((b) => (
               <Link
-                key={t.key}
+                key={b.key}
                 scroll={false}
-                href={t.key ? `/?best=${t.key}#best` : "/#best"}
+                href={b.key ? `/?best=${b.key}#best` : "/#best"}
                 className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-[12px] font-medium ${
-                  t.key === tab.key ? "border-ink bg-ink text-white" : "border-line-2 bg-white hover:border-ink"
+                  b.key === tab.key ? "border-ink bg-ink text-white" : "border-line-2 bg-white hover:border-ink"
                 }`}
               >
-                {t.label}
+                {t(b.label)}
               </Link>
             ))}
           </div>
         </SectionHead>
-        {bestSellers.length ? <ProductGrid products={bestSellers} favs={favs} /> : <p className="text-muted">No products here yet.</p>}
+        {bestSellers.length ? <ProductGrid products={bestSellers} favs={favs} /> : <p className="text-muted">{t("No products here yet.")}</p>}
       </section>
 
       {/* BUILD YOUR BOX */}
       <section className="container-mz mt-14">
         <div className="relative overflow-hidden rounded-[24px] bg-ink px-7 pt-10 text-white sm:px-12">
           <div className="relative">
-            <p className="eyebrow !text-volt">Build your box</p>
-            <h2 className="display mt-3 text-[44px] sm:text-[58px]">Mix any 6 cans.<br />Pay less.</h2>
+            <p className="eyebrow !text-volt">{t("Build your box")}</p>
+            <h2 className="display mt-3 text-[44px] sm:text-[58px]">{t("Mix any 6 cans.")}<br />{t("Pay less.")}</h2>
             <p className="mt-4 max-w-[440px] text-[14px] text-white/80">
-              Pick your flavours and we pack them in one box. Save {settings.sixPackDiscount}% on every 6-pack.
+              {t("Pick your flavours and we pack them in one box. Save {pct}% on every 6-pack.", { pct: settings.sixPackDiscount })}
             </p>
-            <Link href="/shop/energy-drinks" className="btn btn-primary mt-6">Build my 6-pack</Link>
+            <Link href="/shop/energy-drinks" className="btn btn-primary mt-6">{t("Build my 6-pack")}</Link>
           </div>
           <Image src="/img/build-box.png" alt="" width={1594} height={343} className="relative mx-auto mt-8 h-auto w-full max-w-[1100px]" />
         </div>
@@ -240,7 +242,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
 
       {/* NEW ARRIVALS */}
       <section className="container-mz mt-14">
-        <SectionHead eyebrow="Just landed" title="New arrivals" link={{ href: "/shop?sort=new", label: "See what's new" }} />
+        <SectionHead eyebrow={t("Just landed")} title={t("New arrivals")} link={{ href: "/shop?sort=new", label: t("See what's new") }} />
         <ProductGrid products={newArrivals} favs={favs} />
       </section>
 
@@ -248,17 +250,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       <section className="container-mz mt-14 grid gap-4 lg:grid-cols-[1fr_1.12fr]">
         <div className="relative overflow-hidden rounded-[24px] bg-orange p-8 text-white">
           <Image src="/brand/logo-mark.png" alt="" width={160} height={200} className="absolute -bottom-6 end-6 w-[120px] rotate-[-10deg] opacity-25 mix-blend-luminosity" />
-          <p className="eyebrow !text-ink">Instagram</p>
-          <h2 className="display mt-3 text-[38px] sm:text-[44px]">Follow @{ig}</h2>
-          <p className="mt-3 max-w-[320px] text-[14px] text-white/90">New flavours, drops and giveaways — see them first.</p>
+          <p className="eyebrow !text-ink">{t("Instagram")}</p>
+          <h2 className="display mt-3 text-[38px] sm:text-[44px]">{t("Follow {handle}", { handle: `@${ig}` })}</h2>
+          <p className="mt-3 max-w-[320px] text-[14px] text-white/90">{t("New flavours, drops and giveaways — see them first.")}</p>
           <a href={`https://instagram.com/${ig}`} target="_blank" rel="noopener noreferrer" className="btn btn-dark mt-6">
-            <InstagramIcon size={16} /> Open Instagram
+            <InstagramIcon size={16} /> {t("Open Instagram")}
           </a>
         </div>
         <div className="card p-8">
-          <p className="eyebrow">Newsletter</p>
-          <h2 className="display mt-3 text-[38px] sm:text-[44px]">Deals in your inbox</h2>
-          <p className="mt-3 text-[14px] text-muted">One short email a week with new products and member-only prices.</p>
+          <p className="eyebrow">{t("Newsletter")}</p>
+          <h2 className="display mt-3 text-[38px] sm:text-[44px]">{t("Deals in your inbox")}</h2>
+          <p className="mt-3 text-[14px] text-muted">{t("One short email a week with new products and member-only prices.")}</p>
           <NewsletterForm />
         </div>
       </section>

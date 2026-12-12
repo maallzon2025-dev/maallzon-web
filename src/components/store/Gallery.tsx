@@ -5,8 +5,10 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Share2 } from "lucide-react";
 import { FavButton } from "./CardButtons";
+import { useT } from "@/components/LocaleProvider";
 
 export function Gallery({ images, tint, name, badges, productId, fav }: { images: string[]; tint: string; name: string; badges: React.ReactNode; productId: string; fav: boolean }) {
+  const t = useT();
   const [i, setI] = useState(0);
   const [slide, setSlide] = useState(0);
   const router = useRouter();
@@ -40,9 +42,9 @@ export function Gallery({ images, tint, name, badges, productId, fav }: { images
             </div>
           ))}
         </div>
-        <button type="button" onClick={back} aria-label="Back" className="absolute start-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white shadow-sm"><ChevronLeft size={22} /></button>
+        <button type="button" onClick={back} aria-label={t("Back")} className="absolute start-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white shadow-sm"><ChevronLeft size={22} className="flip-rtl" /></button>
         <div className="absolute end-4 top-4 flex gap-2">
-          <button type="button" onClick={share} aria-label="Share" className="grid h-10 w-10 place-items-center rounded-full bg-white shadow-sm"><Share2 size={18} /></button>
+          <button type="button" onClick={share} aria-label={t("Share")} className="grid h-10 w-10 place-items-center rounded-full bg-white shadow-sm"><Share2 size={18} /></button>
           <FavButton id={productId} active={fav} />
         </div>
         <div className="absolute bottom-4 start-4 flex flex-col items-start gap-2">{badges}</div>
@@ -67,7 +69,7 @@ export function Gallery({ images, tint, name, badges, productId, fav }: { images
                 key={src + k}
                 type="button"
                 onClick={() => setI(k)}
-                aria-label={`Photo ${k + 1}`}
+                aria-label={t("Photo {n}", { n: k + 1 })}
                 className={`grid aspect-[4/3] place-items-center rounded-xl border-2 ${k === i ? "border-orange" : "border-transparent"}`}
                 style={{ background: thumbsBg[k % 4] }}
               >

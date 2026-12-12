@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { getT } from "@/lib/i18n/server";
 
-export function Breadcrumbs({ items }: { items: { label: string; href?: string }[] }) {
+export async function Breadcrumbs({ items }: { items: { label: string; href?: string }[] }) {
+  const t = await getT();
   return (
-    <nav aria-label="Breadcrumb" className="py-4 text-[12px]">
+    <nav aria-label={t("Breadcrumb")} className="py-4 text-[12px]">
       {items.map((it, i) => (
         <span key={i}>
           {i > 0 && <span className="mx-2 text-muted">/</span>}

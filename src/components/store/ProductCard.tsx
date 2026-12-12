@@ -1,18 +1,21 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Star } from "lucide-react";
-import { money, percentOff } from "@/lib/format";
+import { percentOff } from "@/lib/format";
+import { getMoney, getT } from "@/lib/i18n/server";
 import type { CardProduct } from "@/lib/store";
 import { AddButton, FavButton } from "./CardButtons";
 
-export function Badge({ badge, price, old }: { badge: string | null; price: number; old: number | null }) {
+export async function Badge({ badge, price, old }: { badge: string | null; price: number; old: number | null }) {
+  const t = await getT();
   const off = percentOff(price, old);
   if (badge === "SALE" || (!badge && off)) return off ? <span className="tag tag-sale">−{off}%</span> : null;
   if (!badge) return null;
-  return <span className="tag tag-dark">{badge}</span>;
+  return <span className="tag tag-dark">{t(badge)}</span>;
 }
 
-export function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) {
+export async function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) {
+  const [t, fmt] = await Promise.all([getT(), getMoney()]);
   const out = p.stock <= 0;
   return (
     <article className="group flex flex-col overflow-hidden rounded-[18px] border border-line bg-white transition-shadow hover:shadow-[0_8px_30px_rgba(28,23,18,0.08)]">
@@ -32,25 +35,25 @@ export function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) {
         </Link>
         <div className="absolute start-3 top-3"><Badge badge={p.badge} price={p.priceCents} old={p.oldPriceCents} /></div>
         <div className="absolute end-3 top-3"><FavButton id={p.id} active={fav} /></div>
-        {out && <span className="tag tag-danger absolute bottom-3 start-3">Out of stock</span>}
+        {out && <span className="tag tag-danger absolute bottom-3 start-3">{t("Out of stock")}</span>}
       </div>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <p className="hidden text-[10px] font-semibold tracking-[0.12em] text-muted uppercase md:block">{p.category.name}</p>
+        <p className="hidden text-[10px] font-semibold tracking-[0.12em] text-muted uppercase md:block">{t(p.category.name)}</p>
         <Link href={`/product/${p.slug}`} className="line-clamp-2 min-h-[2.6em] text-[13px] font-semibold leading-snug hover:text-orange-deep md:mt-1 md:text-[13.5px]">
           {p.name}
         </Link>
         {/* phones (design): low-stock note instead of the rating line */}
-        {!out && p.stock <= 5 && <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-orange-deep md:hidden"><span className="h-1.5 w-1.5 rounded-full bg-orange" /> Only {p.stock} left</p>}
+        {!out && p.stock <= 5 && <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-orange-deep md:hidden"><span className="h-1.5 w-1.5 rounded-full bg-orange" /> {t("Only {n} left", { n: p.stock })}</p>}
         <p className="mt-2 hidden items-center gap-1 text-[11px] text-muted md:flex">
           <Star size={12} className="fill-[#F5A524] text-[#F5A524]" />
-          <b className="text-ink">{p.rating.toFixed(1)}</b> rating
+          <b className="text-ink">{p.rating.toFixed(1)}</b> {t("rating")}
         </p>
         <div className="mt-auto flex items-end justify-between gap-2 pt-3">
           <p className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-1.5">
             {p.oldPriceCents && p.oldPriceCents > p.priceCents && (
-              <span className="order-first whitespace-nowrap text-[11px] text-muted line-through sm:order-last">{money(p.oldPriceCents)}</span>
+              <span className="order-first whitespace-nowrap text-[11px] text-muted line-through sm:order-last">{fmt(p.oldPriceCents)}</span>
             )}
-            <span className="price whitespace-nowrap text-[19px] leading-none sm:text-[24px]">{money(p.priceCents)}</span>
+            <span className="price whitespace-nowrap text-[19px] leading-none sm:text-[24px]">{fmt(p.priceCents)}</span>
           </p>
           <AddButton id={p.id} disabled={out} compact />
         </div>

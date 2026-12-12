@@ -6,15 +6,28 @@ import { cartDetails, readPromo } from "@/lib/cart";
 import { computeTotals } from "@/lib/promo";
 import { currentUser } from "@/lib/session";
 import { favoriteIds, getSettings, visibleProducts } from "@/lib/store";
-import { money } from "@/lib/format";
+import { getMoney, getT } from "@/lib/i18n/server";
+import type { T } from "@/lib/i18n";
 import { Steps } from "@/components/store/Steps";
 import { ClearCartButton, LineActions, PromoForm, QtyStepper, QuickAdd } from "@/components/store/CartControls";
 import { PhoneBar } from "@/components/store/PhoneChrome";
 
-export const metadata = { title: "Your cart" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Your cart") };
+}
+
+/** Promo labels come from computeTotals in English: "Promo CODE (−10%)", "Promo CODE (free delivery)", "Promo CODE". */
+function promoText(t: T, label: string) {
+  const m = label.match(/^Promo (\S+)(?: \((?:−(\d+)%|(free delivery))\))?$/);
+  if (!m) return label;
+  if (m[2]) return t("Promo {code} (−{n}%)", { code: m[1], n: m[2] });
+  if (m[3]) return t("Promo {code} (free delivery)", { code: m[1] });
+  return t("Promo {code}", { code: m[1] });
+}
 
 export default async function CartPage() {
-  const [cart, settings, user, promo, favs] = await Promise.all([cartDetails(), getSettings(), currentUser(), readPromo(), favoriteIds()]);
+  const [cart, settings, user, promo, favs, t, fmt] = await Promise.all([cartDetails(), getSettings(), currentUser(), readPromo(), favoriteIds(), getT(), getMoney()]);
   const totals = await computeTotals({
     lines: cart.items.map((i) => ({ unit: i.unit, qty: i.qty, product: { categoryId: i.product.categoryId } })),
     subtotal: cart.subtotal, promoCode: promo, userId: user?.id ?? null, zone: null, freeDeliveryOver: settings.freeDeliveryOver,
@@ -26,18 +39,17 @@ export default async function CartPage() {
     select: { id: true, slug: true, name: true, priceCents: true, image: true, tint: true },
   });
   const progress = Math.min(100, Math.round((cart.subtotal / settings.freeDeliveryOver) * 100));
-  const sym = settings.currencySymbol;
 
   if (!cart.items.length) {
     return (
       <div className="container-mz pb-20">
-        <PhoneBar title="Cart" back="/shop" />
+        <PhoneBar title={t("Cart")} back="/shop" />
         <div className="max-md:hidden"><Steps current={1} /></div>
         <div className="card mx-auto mt-6 max-w-[560px] p-10 text-center">
           <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-peach text-orange-deep"><ShoppingBag size={28} /></span>
-          <h1 className="display mt-5 text-[40px]">Your cart is empty</h1>
-          <p className="mt-2 text-muted">Find something cold and crunchy.</p>
-          <Link href="/shop" className="btn btn-primary mt-6">Start shopping <ArrowRight size={16} /></Link>
+          <h1 className="display mt-5 text-[40px]">{t("Your cart is empty")}</h1>
+          <p className="mt-2 text-muted">{t("Find something cold and crunchy.")}</p>
+          <Link href="/shop" className="btn btn-primary mt-6">{t("Start shopping")} <ArrowRight size={16} className="flip-rtl" /></Link>
         </div>
       </div>
     );
@@ -45,20 +57,20 @@ export default async function CartPage() {
 
   return (
     <div className="container-mz pb-40 md:pb-16">
-      <PhoneBar title={<>Cart <span className="text-muted">({cart.count})</span></>} back="/shop" right={<ClearCartButton />} />
+      <PhoneBar title={<>{t("Cart")} <span className="text-muted">({cart.count})</span></>} back="/shop" right={<ClearCartButton />} />
       <div className="max-md:hidden"><Steps current={1} /></div>
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div>
           <div className="mb-4 flex items-end justify-between max-md:hidden">
-            <h1 className="display text-[44px]">Your cart</h1>
-            <p className="text-[12px] text-muted">{cart.count} items</p>
+            <h1 className="display text-[44px]">{t("Your cart")}</h1>
+            <p className="text-[12px] text-muted">{cart.count === 1 ? t("1 item") : t("{n} items", { n: cart.count })}</p>
           </div>
           <div className="card mb-3 p-4">
             <p className="flex items-center gap-2 text-[12px] font-semibold">
               <Truck size={15} className="text-orange-deep" />
               {totals.freeDeliveryLeft > 0
-                ? <>Free delivery on orders over {money(settings.freeDeliveryOver, sym)} — add {money(totals.freeDeliveryLeft, sym)} more!</>
-                : <>You&apos;ve unlocked free delivery!</>}
+                ? t("Free delivery on orders over {amount} — add {left} more!", { amount: fmt(settings.freeDeliveryOver), left: fmt(totals.freeDeliveryLeft) })
+                : t("You've unlocked free delivery!")}
             </p>
             <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-[#F1E7DE]"><div className="h-full rounded-full bg-orange" style={{ width: `${progress}%` }} /></div>
           </div>
@@ -70,21 +82,21 @@ export default async function CartPage() {
                 </Link>
                 {/* phones: details sit beside the picture; stepper and line total wrap to a second row */}
                 <div className="min-w-0 basis-[calc(100%-88px)] sm:flex-1 sm:basis-auto">
-                  <p className="text-[10px] font-semibold tracking-[0.1em] text-muted uppercase">{i.product.category.name}</p>
-                  <Link href={`/product/${i.product.slug}`} className="block text-[14px] font-semibold">{i.product.name}{i.variant && i.variant.name !== "Single can" ? ` · ${i.variant.name}` : ""}</Link>
-                  <p className="text-[11px] text-muted">{money(i.unit, sym)} each</p>
+                  <p className="text-[10px] font-semibold tracking-[0.1em] text-muted uppercase">{t(i.product.category.name)}</p>
+                  <Link href={`/product/${i.product.slug}`} className="block text-[14px] font-semibold">{i.product.name}{i.variant && i.variant.name !== "Single can" ? ` · ${t(i.variant.name)}` : ""}</Link>
+                  <p className="text-[11px] text-muted">{t("{price} each", { price: fmt(i.unit) })}</p>
                   <LineActions k={i.key} productId={i.product.id} isFav={favs.includes(i.product.id)} />
                 </div>
                 <QtyStepper k={i.key} qty={i.qty} max={Math.min(i.stock, 99)} />
-                <p className="price ms-auto whitespace-nowrap text-end text-[22px] sm:ms-0 sm:w-24">{money(i.total, sym)}</p>
+                <p className="price ms-auto whitespace-nowrap text-end text-[22px] sm:ms-0 sm:w-24">{fmt(i.total)}</p>
               </div>
             ))}
           </div>
-          <Link href="/shop" className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-orange-deep"><ArrowLeft size={14} /> Continue shopping</Link>
+          <Link href="/shop" className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-orange-deep"><ArrowLeft size={14} className="flip-rtl" /> {t("Continue shopping")}</Link>
 
           {extras.length > 0 && (
             <section className="mt-10">
-              <h2 className="display mb-4 text-[28px]">Goes well with</h2>
+              <h2 className="display mb-4 text-[28px]">{t("Goes well with")}</h2>
               <div className="grid gap-3 sm:grid-cols-3">
                 {extras.map((e) => (
                   <div key={e.id} className="card flex items-center gap-3 p-3">
@@ -93,7 +105,7 @@ export default async function CartPage() {
                     </Link>
                     <div className="min-w-0 flex-1">
                       <p className="line-clamp-2 text-[12px] font-semibold leading-tight">{e.name}</p>
-                      <p className="mt-0.5 text-[12px] font-bold">{money(e.priceCents, sym)}</p>
+                      <p className="mt-0.5 text-[12px] font-bold">{fmt(e.priceCents)}</p>
                     </div>
                     <QuickAdd id={e.id} />
                   </div>
@@ -104,29 +116,29 @@ export default async function CartPage() {
         </div>
 
         <aside className="card h-fit p-6 lg:sticky lg:top-4">
-          <h2 className="display text-[28px]">Order summary</h2>
+          <h2 className="display text-[28px]">{t("Order summary")}</h2>
           <dl className="mt-4 space-y-2.5 border-b border-line pb-4 text-[13px]">
-            <div className="flex justify-between"><dt className="text-muted">Subtotal ({cart.count} items)</dt><dd className="font-semibold">{money(totals.subtotal, sym)}</dd></div>
-            {totals.discount > 0 && <div className="flex justify-between text-success"><dt>{totals.promoLabel}</dt><dd className="font-semibold">−{money(totals.discount, sym)}</dd></div>}
-            {totals.promoLabel && totals.discount === 0 && <div className="flex justify-between text-success"><dt>{totals.promoLabel}</dt><dd /></div>}
-            <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd className="text-muted">Calculated at checkout</dd></div>
+            <div className="flex justify-between"><dt className="text-muted">{cart.count === 1 ? t("Subtotal (1 item)") : t("Subtotal ({n} items)", { n: cart.count })}</dt><dd className="font-semibold">{fmt(totals.subtotal)}</dd></div>
+            {totals.discount > 0 && <div className="flex justify-between text-success"><dt>{totals.promoLabel && promoText(t, totals.promoLabel)}</dt><dd className="font-semibold">−{fmt(totals.discount)}</dd></div>}
+            {totals.promoLabel && totals.discount === 0 && <div className="flex justify-between text-success"><dt>{promoText(t, totals.promoLabel)}</dt><dd /></div>}
+            <div className="flex justify-between"><dt className="text-muted">{t("Delivery")}</dt><dd className="text-muted">{t("Calculated at checkout")}</dd></div>
           </dl>
           <div className="flex items-center justify-between py-4 max-md:hidden">
-            <span className="font-bold">Total</span>
-            <span className="price text-[36px]">{money(totals.subtotal - totals.discount, sym)}</span>
+            <span className="font-bold">{t("Total")}</span>
+            <span className="price text-[36px]">{fmt(totals.subtotal - totals.discount)}</span>
           </div>
           <PromoForm current={totals.promoCode ?? promo} error={totals.promoError} />
-          <div className="max-md:hidden"><Link href="/checkout" className="btn btn-primary mt-5 h-12 w-full text-[15px]">Go to checkout <ArrowRight size={16} /></Link></div>
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-muted max-md:hidden"><Lock size={12} /> Secure checkout · Card or cash on delivery</p>
+          <div className="max-md:hidden"><Link href="/checkout" className="btn btn-primary mt-5 h-12 w-full text-[15px]">{t("Go to checkout")} <ArrowRight size={16} className="flip-rtl" /></Link></div>
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-muted max-md:hidden"><Lock size={12} /> {t("Secure checkout · Card or cash on delivery")}</p>
         </aside>
 
         {/* phones (design): total + checkout fixed above the tab bar */}
         <div className="fixed inset-x-0 bottom-[calc(59px+env(safe-area-inset-bottom))] z-30 flex items-center gap-4 border-t border-line bg-white px-4 py-3 md:hidden">
           <div className="leading-none">
-            <p className="text-[11px] text-muted">Total</p>
-            <p className="price mt-1 text-[26px]">{money(totals.subtotal - totals.discount, sym)}</p>
+            <p className="text-[11px] text-muted">{t("Total")}</p>
+            <p className="price mt-1 text-[26px]">{fmt(totals.subtotal - totals.discount)}</p>
           </div>
-          <Link href="/checkout" className="btn btn-primary h-12 flex-1 text-[15px]">Checkout</Link>
+          <Link href="/checkout" className="btn btn-primary h-12 flex-1 text-[15px]">{t("Checkout")}</Link>
         </div>
       </div>
     </div>

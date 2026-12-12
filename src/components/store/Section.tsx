@@ -12,7 +12,7 @@ export function SectionHead({
       {children}
       {link && (
         <Link href={link.href} className="text-[13px] font-semibold text-orange-deep hover:underline">
-          {link.label} →
+          {link.label} <span className="inline-block flip-rtl">→</span>
         </Link>
       )}
     </div>
