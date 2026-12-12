@@ -254,6 +254,8 @@ model StoreSettings {
   instagram          String  @default("@maallzon2025")
   currency           String  @default("AED")
   currencySymbol     String  @default("AED ")
+  // AED per 1 US dollar, used when a shopper switches prices to USD
+  usdRate            Float   @default(3.6725)
   address            String  @default("")
   city               String  @default("")
   openingHours       String  @default("")

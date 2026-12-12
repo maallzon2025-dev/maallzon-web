@@ -36,7 +36,7 @@ export function LegalPage({ title, updated, intro, sections }: { title: string; 
           {sections.map((s, i) => (
             <section key={s.id} id={s.id} className="card scroll-mt-20 p-5 sm:p-6">
               <h2 className="text-[17px] font-bold">{i + 1}. {s.title}</h2>
-              <div className="mt-2 space-y-2 text-[13.5px] leading-relaxed text-ink/80 [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1">{s.body}</div>
+              <div className="mt-2 space-y-2 text-[13.5px] leading-relaxed text-ink/80 [&_li]:ms-5 [&_li]:list-disc [&_ul]:space-y-1">{s.body}</div>
             </section>
           ))}
         </div>

@@ -38,16 +38,16 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const ordersTable = (list: typeof orders) => (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[560px] text-[13px]">
-        <thead><tr className="border-b border-line text-left text-[11px] text-muted"><th className="py-2 font-medium">Order</th><th className="font-medium">Date</th><th className="text-right font-medium">Items</th><th className="text-right font-medium">Total</th><th className="pl-6 font-medium">Status</th><th className="text-right font-medium">Action</th></tr></thead>
+        <thead><tr className="border-b border-line text-start text-[11px] text-muted"><th className="py-2 font-medium">Order</th><th className="font-medium">Date</th><th className="text-end font-medium">Items</th><th className="text-end font-medium">Total</th><th className="ps-6 font-medium">Status</th><th className="text-end font-medium">Action</th></tr></thead>
         <tbody>
           {list.map((o) => (
             <tr key={o.id} className="border-b border-line last:border-0">
               <td className="py-3.5 font-semibold">{orderNo(o.number)}</td>
               <td>{shortDate(o.createdAt)}</td>
-              <td className="text-right">{itemCount(o)}</td>
-              <td className="text-right font-semibold">{money(o.totalCents, sym)}</td>
-              <td className="pl-6"><span className={`tag ${STATUS_TAG[o.status]}`}>{STATUS_LABEL[o.status]}</span></td>
-              <td className="text-right">
+              <td className="text-end">{itemCount(o)}</td>
+              <td className="text-end font-semibold">{money(o.totalCents, sym)}</td>
+              <td className="ps-6"><span className={`tag ${STATUS_TAG[o.status]}`}>{STATUS_LABEL[o.status]}</span></td>
+              <td className="text-end">
                 {o.status === "DELIVERED" ? <ReorderButton id={o.id} /> : <Link href={`/order/${o.number}`} className="font-semibold text-orange-deep">View</Link>}
               </td>
             </tr>

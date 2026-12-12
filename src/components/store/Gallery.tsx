@@ -31,7 +31,7 @@ export function Gallery({ images, tint, name, badges, productId, fav }: { images
       <div className="relative -mx-4 md:hidden" style={{ background: tint }}>
         <div
           className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto"
-          onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+          onScroll={(e) => setSlide(Math.round(Math.abs(e.currentTarget.scrollLeft) / e.currentTarget.clientWidth))}
         >
           {pics.map((src, k) => (
             <div key={src + k} className="relative grid aspect-square w-full shrink-0 snap-start place-items-center">
@@ -40,12 +40,12 @@ export function Gallery({ images, tint, name, badges, productId, fav }: { images
             </div>
           ))}
         </div>
-        <button type="button" onClick={back} aria-label="Back" className="absolute left-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white shadow-sm"><ChevronLeft size={22} /></button>
-        <div className="absolute right-4 top-4 flex gap-2">
+        <button type="button" onClick={back} aria-label="Back" className="absolute start-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white shadow-sm"><ChevronLeft size={22} /></button>
+        <div className="absolute end-4 top-4 flex gap-2">
           <button type="button" onClick={share} aria-label="Share" className="grid h-10 w-10 place-items-center rounded-full bg-white shadow-sm"><Share2 size={18} /></button>
           <FavButton id={productId} active={fav} />
         </div>
-        <div className="absolute bottom-4 left-4 flex flex-col items-start gap-2">{badges}</div>
+        <div className="absolute bottom-4 start-4 flex flex-col items-start gap-2">{badges}</div>
         {pics.length > 1 && (
           <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 gap-1.5">
             {pics.map((s, k) => <span key={s + k} className={`h-1.5 rounded-full ${k === slide ? "w-5 bg-ink" : "w-1.5 bg-ink/25"}`} />)}
@@ -58,7 +58,7 @@ export function Gallery({ images, tint, name, badges, productId, fav }: { images
         <div className="relative grid aspect-[5/4] place-items-center overflow-hidden rounded-[22px]" style={{ background: tint }}>
           <div className="absolute h-[62%] w-[62%] rounded-full bg-[#FFD9B8]/70" />
           <Image src={images[i]} alt={name} width={900} height={760} priority className="relative h-[88%] w-auto object-contain" />
-          <div className="absolute left-4 top-4 flex flex-col items-start gap-2">{badges}</div>
+          <div className="absolute start-4 top-4 flex flex-col items-start gap-2">{badges}</div>
         </div>
         {images.length > 1 && (
           <div className="mt-3 grid grid-cols-4 gap-3">

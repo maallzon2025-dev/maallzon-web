@@ -69,8 +69,8 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
       <form
         onSubmit={submit}
         role="search"
-        className={`flex items-center rounded-full bg-cream pl-4 pr-1 transition-colors ${
-          big ? "h-[60px] border-2 border-ink bg-white pl-5" : compact ? "h-11 rounded-2xl border border-transparent !bg-[#F1ECE7] focus-within:border-orange" : "h-11 border border-line-2 focus-within:border-orange"
+        className={`flex items-center rounded-full bg-cream ps-4 pe-1 transition-colors ${
+          big ? "h-[60px] border-2 border-ink bg-white ps-5" : compact ? "h-11 rounded-2xl border border-transparent !bg-[#F1ECE7] focus-within:border-orange" : "h-11 border border-line-2 focus-within:border-orange"
         }`}
       >
         <Search size={big ? 22 : 16} className="shrink-0 text-muted" />
@@ -83,7 +83,7 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
           className={`min-w-0 flex-1 bg-transparent px-3 outline-none placeholder:text-muted/80 ${big ? "text-lg" : "text-[13px]"}`}
         />
         {big && q && (
-          <button type="button" aria-label="Clear" onClick={() => setQ("")} className="mr-2 grid h-10 w-10 place-items-center rounded-full bg-[#F3ECE6]">
+          <button type="button" aria-label="Clear" onClick={() => setQ("")} className="me-2 grid h-10 w-10 place-items-center rounded-full bg-[#F3ECE6]">
             <X size={18} />
           </button>
         )}
@@ -91,7 +91,7 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
       </form>
 
       {show && (
-        <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-40 grid gap-4 rounded-2xl border border-line bg-white p-4 shadow-xl sm:grid-cols-[1.6fr_1fr]">
+        <div className="absolute start-0 end-0 top-[calc(100%+8px)] z-40 grid gap-4 rounded-2xl border border-line bg-white p-4 shadow-xl sm:grid-cols-[1.6fr_1fr]">
           <div>
             <p className="eyebrow mb-2 !text-muted">Products</p>
             {res!.products.map((p) => (
@@ -109,7 +109,7 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
               </Link>
             ))}
           </div>
-          <div className="sm:border-l sm:border-line sm:pl-4">
+          <div className="sm:border-s sm:border-line sm:ps-4">
             {res!.categories.length > 0 && (
               <>
                 <p className="eyebrow mb-2 !text-muted">Categories</p>

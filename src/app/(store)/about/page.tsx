@@ -29,7 +29,7 @@ export default async function AboutPage() {
         <p className="mt-4 max-w-[460px] text-[14px] text-white/90">
           Maallzon brings energy drinks, chips, sweets and everyday snacks to your door.
         </p>
-        <Image src="/brand/logo-mark-white.png" alt="" width={202} height={253} className="absolute right-12 top-1/2 hidden w-[150px] -translate-y-1/2 md:block" />
+        <Image src="/brand/logo-mark-white.png" alt="" width={202} height={253} className="absolute end-12 top-1/2 hidden w-[150px] -translate-y-1/2 md:block" />
       </section>
 
       <section id="contact" className="mt-4 grid scroll-mt-6 grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">

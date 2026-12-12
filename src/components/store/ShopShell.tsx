@@ -37,7 +37,7 @@ export function ShopShell({
           {description && <p className="mt-2 text-[14px] text-white/90">{description}</p>}
         </div>
         {image && (
-          <Image src={image} alt="" width={523} height={206} className="absolute right-6 top-1/2 hidden h-[80%] w-auto -translate-y-1/2 object-contain lg:block" />
+          <Image src={image} alt="" width={523} height={206} className="absolute end-6 top-1/2 hidden h-[80%] w-auto -translate-y-1/2 object-contain lg:block" />
         )}
       </section>
       <div className="no-scrollbar -mx-4 my-3 flex gap-2 overflow-x-auto px-4 md:mx-0 md:my-5 md:px-0">

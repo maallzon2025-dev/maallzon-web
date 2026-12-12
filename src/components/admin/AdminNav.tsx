@@ -77,7 +77,7 @@ export function AdminDrawer({ children }: { children: React.ReactNode }) {
       <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" className="-ml-1 p-1.5 lg:hidden"><Menu size={22} /></button>
       {/* rendered into <body> so it sits above the sticky header and the bottom tab bar */}
       {open && createPortal(
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
+        <div lang="en" dir="ltr" className="admin-ltr fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
           <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-black/50" />
           {/* any link or button inside closes the drawer */}
           <div

@@ -109,7 +109,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
               <p className="text-[10px] font-bold tracking-[0.14em] text-volt uppercase">Mix &amp; save</p>
               <p className="display mt-1 text-[24px] leading-[0.95]">Build your own<br />6-pack</p>
             </div>
-            <Image src="/img/build-box.png" alt="" width={1594} height={343} className="absolute bottom-1.5 left-[53%] h-[80%] w-auto max-w-none" />
+            <Image src="/img/build-box.png" alt="" width={1594} height={343} className="absolute bottom-1.5 start-[53%] h-[80%] w-auto max-w-none" />
           </Link>
         </section>
 
@@ -130,8 +130,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       <section className="container-mz grid grid-cols-[minmax(0,1fr)] gap-3 pt-4 sm:gap-4 sm:pt-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         {hero && (
           <div className="relative overflow-hidden rounded-[24px] bg-orange text-white">
-            <div className="pointer-events-none absolute -right-24 -top-24 h-[520px] w-[520px] rounded-full bg-white/[0.07]" />
-            <div className="pointer-events-none absolute -bottom-40 right-40 h-[360px] w-[360px] rounded-full border-[40px] border-black/[0.06]" />
+            <div className="pointer-events-none absolute -end-24 -top-24 h-[520px] w-[520px] rounded-full bg-white/[0.07]" />
+            <div className="pointer-events-none absolute -bottom-40 end-40 h-[360px] w-[360px] rounded-full border-[40px] border-black/[0.06]" />
             <div className="relative grid items-center gap-4 p-6 sm:p-8 md:grid-cols-[1.05fr_1fr] md:p-9">
               <div>
                 {hero.eyebrow && <span className="tag tag-dark !px-3 !py-1.5 !text-[10px] tracking-[0.14em] uppercase">{hero.eyebrow}</span>}
@@ -142,7 +142,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
                   <Link href="/shop?deals=1" className="btn bg-white text-ink !px-5 !py-3 hover:bg-cream sm:!px-6">View deals</Link>
                 </div>
               </div>
-              <div className="pointer-events-none absolute right-3 top-16 w-[36%] max-w-[200px] min-[400px]:w-[40%] sm:right-6 sm:top-20 md:pointer-events-auto md:relative md:right-auto md:top-auto md:mx-auto md:w-full md:max-w-[420px]">
+              <div className="pointer-events-none absolute end-3 top-16 w-[36%] max-w-[200px] min-[400px]:w-[40%] sm:end-6 sm:top-20 md:pointer-events-auto md:relative md:end-auto md:top-auto md:mx-auto md:w-full md:max-w-[420px]">
                 <Image src={hero.image} alt="" width={568} height={475} priority className="h-auto w-full [mask-image:radial-gradient(ellipse_at_center,#000_62%,transparent_78%)]" />
               </div>
             </div>
@@ -156,7 +156,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
                 <h3 className="display mt-2 text-[26px] sm:text-[30px]"><Lines text={b.title} /></h3>
                 <p className={`mt-3 text-[13px] font-semibold ${b.theme === "dark" ? "text-volt" : "text-orange-deep"}`}>{b.linkLabel} →</p>
               </div>
-              <Image src={b.image} alt="" width={300} height={240} className="absolute bottom-0 right-0 h-[92%] w-auto object-contain transition-transform duration-300 group-hover:scale-105 [mask-image:linear-gradient(to_right,transparent,#000_14%)]" />
+              <Image src={b.image} alt="" width={300} height={240} className="absolute bottom-0 end-0 h-[92%] w-auto object-contain transition-transform duration-300 group-hover:scale-105 [mask-image:linear-gradient(to_right,transparent,#000_14%)]" />
             </Link>
           ))}
         </div>
@@ -247,7 +247,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       {/* INSTAGRAM + NEWSLETTER */}
       <section className="container-mz mt-14 grid gap-4 lg:grid-cols-[1fr_1.12fr]">
         <div className="relative overflow-hidden rounded-[24px] bg-orange p-8 text-white">
-          <Image src="/brand/logo-mark.png" alt="" width={160} height={200} className="absolute -bottom-6 right-6 w-[120px] rotate-[-10deg] opacity-25 mix-blend-luminosity" />
+          <Image src="/brand/logo-mark.png" alt="" width={160} height={200} className="absolute -bottom-6 end-6 w-[120px] rotate-[-10deg] opacity-25 mix-blend-luminosity" />
           <p className="eyebrow !text-ink">Instagram</p>
           <h2 className="display mt-3 text-[38px] sm:text-[44px]">Follow @{ig}</h2>
           <p className="mt-3 max-w-[320px] text-[14px] text-white/90">New flavours, drops and giveaways — see them first.</p>

@@ -24,7 +24,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   return (
     <div className="container-mz pb-16">
       {/* phones (design): back arrow + search field as the top bar */}
-      <PhoneBar back="/"><div className="min-w-0 flex-1 pr-1"><Suspense><SearchBox compact /></Suspense></div></PhoneBar>
+      <PhoneBar back="/"><div className="min-w-0 flex-1 pe-1"><Suspense><SearchBox compact /></Suspense></div></PhoneBar>
       <div className="mx-auto max-w-[740px] pt-8 max-md:hidden">
         <Suspense><SearchBox big /></Suspense>
       </div>

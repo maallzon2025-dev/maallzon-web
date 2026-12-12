@@ -32,8 +32,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
     <div className="container-mz max-w-[900px] pb-16 pt-8">
       {isNew ? (
         <section className="relative overflow-hidden rounded-[24px] bg-ink px-6 py-10 text-center text-white">
-          <Image src="/products/red-bull-24.png" alt="" width={232} height={225} className="absolute -bottom-6 -left-6 hidden w-[180px] sm:block" />
-          <Image src="/products/pofak-cheese-curls.png" alt="" width={208} height={240} className="absolute -bottom-6 -right-4 hidden w-[150px] rotate-12 sm:block" />
+          <Image src="/products/red-bull-24.png" alt="" width={232} height={225} className="absolute -bottom-6 -start-6 hidden w-[180px] sm:block" />
+          <Image src="/products/pofak-cheese-curls.png" alt="" width={208} height={240} className="absolute -bottom-6 -end-4 hidden w-[150px] rotate-12 sm:block" />
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-orange"><Check size={28} strokeWidth={3} /></span>
           <h1 className="display mt-5 text-[44px] sm:text-[56px]">Thank you!<br />Your order is in.</h1>
           <p className="mx-auto mt-3 max-w-[420px] text-[14px] text-white/85">

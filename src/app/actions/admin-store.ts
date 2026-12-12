@@ -109,6 +109,7 @@ export async function saveSettings(_: AdminState, f: FormData): Promise<AdminSta
   const currency = str(f, "currency");
   const symbols: Record<string, string> = { AED: "AED ", USD: "$", EUR: "€", TJS: "SM ", RUB: "₽" };
   const free = cents(str(f, "freeDeliveryOver"));
+  const usdRate = Number(str(f, "usdRate"));
   await db.storeSettings.upsert({
     where: { id: 1 },
     update: {},
@@ -121,6 +122,7 @@ export async function saveSettings(_: AdminState, f: FormData): Promise<AdminSta
       email, phone: str(f, "phone"), instagram: str(f, "instagram"),
       address: str(f, "address"), city: str(f, "city"), openingHours: str(f, "openingHours"),
       ...(symbols[currency] ? { currency, currencySymbol: symbols[currency] } : {}),
+      ...(usdRate > 0 && usdRate < 1000 ? { usdRate } : {}),
       isOpen: f.get("isOpen") === "on",
       freeDeliveryOver: free ?? 0,
       codEnabled: f.get("codEnabled") === "on",

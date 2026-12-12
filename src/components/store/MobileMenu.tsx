@@ -20,7 +20,7 @@ export function MobileMenu({ categories, userName, instagram }: { categories: Ca
 
   return (
     <>
-      <button className="-mr-1 p-1.5 md:hidden" aria-label="Open menu" onClick={() => setOpen(true)}>
+      <button className="-me-1 p-1.5 md:hidden" aria-label="Open menu" onClick={() => setOpen(true)}>
         <Menu size={24} />
       </button>
       {open && (

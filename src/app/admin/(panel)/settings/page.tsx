@@ -18,7 +18,7 @@ export default async function SettingsPage() {
       <PageHead title="Settings" sub="Store details, delivery, payments and staff" />
       <SettingsForm
         settings={{
-          storeName: s.storeName, email: s.email, phone: s.phone, instagram: s.instagram, currency: s.currency, address: s.address, city: s.city,
+          storeName: s.storeName, email: s.email, phone: s.phone, instagram: s.instagram, currency: s.currency, usdRate: s.usdRate, address: s.address, city: s.city,
           openingHours: s.openingHours, isOpen: s.isOpen, freeDeliveryOver: (s.freeDeliveryOver / 100).toFixed(2), codEnabled: s.codEnabled, cardOnDelivery: s.cardOnDelivery,
         }}
         zones={zones.map((z) => ({ id: z.id, name: z.name, fee: (z.feeCents / 100).toFixed(2), free: z.freeOverCents != null ? (z.freeOverCents / 100).toFixed(2) : "", time: z.time, enabled: z.enabled, isPickup: z.isPickup }))}

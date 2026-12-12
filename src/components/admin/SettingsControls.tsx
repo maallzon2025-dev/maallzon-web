@@ -6,7 +6,7 @@ import { Banknote, CreditCard, Lock, Plus, Trash2 } from "lucide-react";
 import { deleteZone, inviteStaff, removeStaff, saveSettings } from "@/app/actions/admin-store";
 
 type S = {
-  storeName: string; email: string; phone: string; instagram: string; currency: string; address: string; city: string;
+  storeName: string; email: string; phone: string; instagram: string; currency: string; usdRate: number; address: string; city: string;
   openingHours: string; isOpen: boolean; freeDeliveryOver: string; codEnabled: boolean; cardOnDelivery: boolean;
 };
 type Z = { id: string; name: string; fee: string; free: string; time: string; enabled: boolean; isPickup: boolean };
@@ -45,6 +45,11 @@ export function SettingsForm({ settings: s, zones: initialZones }: { settings: S
             <select id="st-cur" name="currency" defaultValue={s.currency} className="field">
               <option value="AED">UAE dirham (AED)</option><option value="USD">US dollar ($)</option><option value="TJS">Tajik somoni (SM)</option><option value="EUR">Euro (€)</option><option value="RUB">Russian rouble (₽)</option>
             </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="st-usd">US dollar rate (AED for 1 USD)</label>
+            <input id="st-usd" name="usdRate" type="number" step="0.0001" min="0.01" defaultValue={s.usdRate} className="field" />
+            <span className="mt-1 block text-[11px] text-muted">Shoppers who pick USD see prices at this rate. Orders are still charged in AED.</span>
           </div>
           <div><label className="label" htmlFor="st-addr">Store address</label><input id="st-addr" name="address" defaultValue={s.address} placeholder="[STORE ADDRESS]" className="field" /></div>
           <div><label className="label" htmlFor="st-city">City</label><input id="st-city" name="city" defaultValue={s.city} placeholder="[YOUR CITY]" className="field" /></div>

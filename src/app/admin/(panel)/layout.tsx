@@ -7,6 +7,7 @@ import { getSettings } from "@/lib/store";
 import { signOut } from "@/app/actions/auth";
 import { AdminDrawer, AdminNav, AdminMobileNav } from "@/components/admin/AdminNav";
 import { AdminSearch } from "@/components/admin/AdminSearch";
+import { LocaleProvider } from "@/components/LocaleProvider";
 
 export const metadata = { title: { default: "Admin", template: "%s — Maallzon admin" } };
 
@@ -39,7 +40,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   );
 
   return (
-    <div className="min-h-screen bg-admin-bg lg:grid lg:grid-cols-[240px_1fr]">
+    <LocaleProvider value={{ lang: "en", cur: "AED", rate: settings.usdRate, symbol: settings.currencySymbol }}>
+    <div lang="en" dir="ltr" className="admin-ltr min-h-screen bg-admin-bg lg:grid lg:grid-cols-[240px_1fr]">
       <aside className="sticky top-0 hidden h-screen flex-col bg-ink p-4 text-white lg:flex">
         {sidebar}
       </aside>
@@ -69,5 +71,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </div>
       <AdminMobileNav role={user.role} newOrders={newOrders} />
     </div>
+    </LocaleProvider>
   );
 }

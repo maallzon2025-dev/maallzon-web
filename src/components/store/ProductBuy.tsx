@@ -72,7 +72,7 @@ export function ProductBuy({
         {msg && (
           <p className={`mb-2 flex items-center justify-center gap-1.5 text-[12px] font-semibold ${msg.ok ? "text-success" : "text-danger"}`}>
             {msg.ok && <Check size={14} />} {msg.text}
-            {msg.ok && <a href="/cart" className="ml-1 underline">View cart</a>}
+            {msg.ok && <a href="/cart" className="ms-1 underline">View cart</a>}
           </p>
         )}
         <div className="flex items-center gap-3">
@@ -114,7 +114,7 @@ export function ProductBuy({
       {msg && (
         <p className={`mt-2 flex items-center gap-1.5 text-[13px] font-medium max-md:hidden ${msg.ok ? "text-success" : "text-danger"}`}>
           {msg.ok && <Check size={14} />} {msg.text}
-          {msg.ok && <a href="/cart" className="ml-2 underline">View cart</a>}
+          {msg.ok && <a href="/cart" className="ms-2 underline">View cart</a>}
         </p>
       )}
     </div>

@@ -53,8 +53,33 @@ body {
 }
 
 .price {
-  font-family: var(--font-display);
+  /* amounts stay in Latin digits, so they keep Barlow in both languages */
+  font-family: var(--font-barlow), var(--font-ar), sans-serif;
   font-weight: 800;
+}
+
+/* Arabic store front: Cairo for body and headings, looser line-height for Arabic glyphs */
+html[lang="ar"] {
+  --font-sans: var(--font-ar), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-ar), sans-serif;
+}
+html[lang="ar"] .display {
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+/* the admin panel always stays English, left-to-right */
+.admin-ltr {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow), "Arial Narrow", sans-serif;
+  font-family: var(--font-sans);
+}
+html[lang="ar"] .admin-ltr .display {
+  line-height: 0.95;
+  letter-spacing: 0.005em;
+}
+/* arrows and chevrons point the other way in right-to-left */
+[dir="rtl"] .flip-rtl {
+  transform: scaleX(-1);
 }
 
 /* Buttons */

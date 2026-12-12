@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser, STAFF_ROLES } from "@/lib/session";
 import { SignInForm } from "@/components/store/AuthForms";
+import { LocaleProvider } from "@/components/LocaleProvider";
 
 export const metadata = { title: "Admin sign in" };
 
@@ -10,7 +11,9 @@ export default async function AdminLogin() {
   const user = await currentUser();
   if (user && STAFF_ROLES.includes(user.role)) redirect("/admin");
   return (
-    <div className="relative grid min-h-screen place-items-center overflow-hidden bg-ink p-5">
+    // the admin always stays in English
+    <LocaleProvider value={{ lang: "en", cur: "AED", rate: 3.6725, symbol: "AED " }}>
+    <div lang="en" dir="ltr" className="admin-ltr relative grid min-h-screen place-items-center overflow-hidden bg-ink p-5">
       <div className="pointer-events-none absolute -left-40 -top-24 h-[520px] w-[520px] rounded-full bg-[#4a2610]/70" />
       <div className="pointer-events-none absolute -bottom-40 -right-24 h-[480px] w-[480px] rounded-full border-[70px] border-[#4a2610]/70" />
       <div className="relative w-full max-w-[400px] rounded-[22px] bg-white p-7 shadow-2xl">
@@ -24,5 +27,6 @@ export default async function AdminLogin() {
         <p className="mt-4 text-center"><Link href="/" className="text-[12px] font-semibold text-orange-deep">← Back to the store</Link></p>
       </div>
     </div>
+    </LocaleProvider>
   );
 }

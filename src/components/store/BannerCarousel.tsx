@@ -21,7 +21,7 @@ export function BannerCarousel({ slides }: { slides: Slide[] }) {
   // which slide is in view
   function onScroll() {
     const el = track.current;
-    if (el) setActive(Math.round(el.scrollLeft / el.clientWidth));
+    if (el) setActive(Math.round(Math.abs(el.scrollLeft) / el.clientWidth)); // scrollLeft is negative in RTL
   }
 
   // auto-advance every 5 s; pauses while the user touches the banner
@@ -35,8 +35,9 @@ export function BannerCarousel({ slides }: { slides: Slide[] }) {
     el?.addEventListener("touchend", go);
     const t = setInterval(() => {
       if (paused || !el) return;
-      const next = (Math.round(el.scrollLeft / el.clientWidth) + 1) % slides.length;
-      el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
+      const next = (Math.round(Math.abs(el.scrollLeft) / el.clientWidth) + 1) % slides.length;
+      const dir = getComputedStyle(el).direction === "rtl" ? -1 : 1;
+      el.scrollTo({ left: dir * next * el.clientWidth, behavior: "smooth" });
     }, 5000);
     return () => { clearInterval(t); el?.removeEventListener("touchstart", stop); el?.removeEventListener("touchend", go); };
   }, [slides.length]);
@@ -56,7 +57,7 @@ export function BannerCarousel({ slides }: { slides: Slide[] }) {
                 {s.linkLabel} <ArrowRight size={13} />
               </span>
             </div>
-            <Image src={s.image} alt="" width={300} height={240} priority={i === 0} className="absolute bottom-0 right-0 h-[94%] w-auto max-w-[55%] object-contain object-right-bottom" />
+            <Image src={s.image} alt="" width={300} height={240} priority={i === 0} className="absolute bottom-0 end-0 h-[94%] w-auto max-w-[55%] object-contain object-right-bottom" />
           </Link>
         ))}
       </div>

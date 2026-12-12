@@ -8,7 +8,7 @@ export function AuthShell({
   return (
     <div className="min-h-screen bg-cream lg:grid lg:grid-cols-2">
       <aside className={`relative hidden overflow-hidden p-10 text-white lg:flex lg:flex-col ${dark ? "bg-ink" : "bg-orange"}`}>
-        <div className={`pointer-events-none absolute right-[-120px] top-[110px] h-[520px] w-[520px] rounded-full ${dark ? "bg-[#3a2416]" : "bg-white/[0.12]"}`} />
+        <div className={`pointer-events-none absolute end-[-120px] top-[110px] h-[520px] w-[520px] rounded-full ${dark ? "bg-[#3a2416]" : "bg-white/[0.12]"}`} />
         <Link href="/" className="relative flex items-center gap-2.5">
           <Image src="/brand/logo-mark-white.png" alt="" width={30} height={37} />
           <span className="display text-[24px]">Maallzon</span>
@@ -27,13 +27,13 @@ export function AuthShell({
       </aside>
       {/* phones & tablets (design): orange welcome header */}
       <div className={`relative overflow-hidden rounded-b-[28px] px-5 pb-7 pt-5 text-white lg:hidden ${dark ? "bg-ink" : "bg-orange"}`}>
-        <div className={`pointer-events-none absolute -right-16 -top-10 h-[260px] w-[260px] rounded-full ${dark ? "bg-[#3a2416]" : "bg-white/[0.12]"}`} />
+        <div className={`pointer-events-none absolute -end-16 -top-10 h-[260px] w-[260px] rounded-full ${dark ? "bg-[#3a2416]" : "bg-white/[0.12]"}`} />
         <Link href="/" className="relative flex items-center gap-2">
           <Image src="/brand/logo-mark-white.png" alt="" width={24} height={30} />
           <span className="display text-[22px]">Maallzon</span>
         </Link>
         <p className={`display relative mt-4 max-w-[62%] text-[44px] leading-[0.92] ${dark ? "[&_em]:not-italic [&_em]:text-orange" : ""}`}>{side}</p>
-        <Image src="/img/hero-cans.png" alt="" width={568} height={475} className="absolute -bottom-4 -right-6 w-[46%] max-w-[230px] [mask-image:radial-gradient(ellipse_at_center,#000_60%,transparent_76%)]" />
+        <Image src="/img/hero-cans.png" alt="" width={568} height={475} className="absolute -bottom-4 -end-6 w-[46%] max-w-[230px] [mask-image:radial-gradient(ellipse_at_center,#000_60%,transparent_76%)]" />
       </div>
       <main className="flex justify-center bg-cream px-5 py-6 lg:items-center lg:py-12">
         <div className="w-full max-w-[420px]">

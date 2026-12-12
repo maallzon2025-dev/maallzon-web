@@ -43,11 +43,11 @@ export async function Header() {
           <div className="hidden min-w-0 flex-1 max-w-[700px] md:block">
             <Suspense><SearchBox /></Suspense>
           </div>
-          <div className="ml-auto flex items-center gap-2 sm:gap-4 lg:gap-5">
+          <div className="ms-auto flex items-center gap-2 sm:gap-4 lg:gap-5">
             <Link href="/favorites" className="relative hidden p-1.5 md:block" aria-label="Favorites">
               <Heart size={21} strokeWidth={2} />
               {favs.length > 0 && (
-                <span className="absolute -top-0.5 -right-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-orange px-1 text-[10px] font-bold text-white">
+                <span className="absolute -top-0.5 -end-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-orange px-1 text-[10px] font-bold text-white">
                   {favs.length}
                 </span>
               )}
@@ -74,7 +74,7 @@ export async function Header() {
               <span className="relative">
                 <ShoppingBag size={21} className="md:size-[19px]" />
                 {cart.count > 0 && (
-                  <span className="absolute -top-2 -right-2 grid h-[16px] min-w-[16px] place-items-center rounded-full bg-orange px-1 text-[9px] font-bold">
+                  <span className="absolute -top-2 -end-2 grid h-[16px] min-w-[16px] place-items-center rounded-full bg-orange px-1 text-[9px] font-bold">
                     {cart.count}
                   </span>
                 )}

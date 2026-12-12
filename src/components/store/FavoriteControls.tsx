@@ -51,7 +51,7 @@ export function AlertsToggle({ on }: { on: boolean }) {
       className="flex items-center gap-2 text-[13px] font-semibold"
     >
       <span className={`relative h-6 w-11 rounded-full transition-colors ${value ? "bg-success" : "bg-line-2"}`}>
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${value ? "left-[22px]" : "left-0.5"}`} />
+        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${value ? "start-[22px]" : "start-0.5"}`} />
       </span>
       {value ? "On" : "Off"}
     </button>

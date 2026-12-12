@@ -21,7 +21,7 @@ export function MobileTabBar({ cartCount, accountHref }: { cartCount: number; ac
         <Link key={t.label} href={t.href} className={`relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold ${t.on ? "text-orange-deep" : "text-muted"}`}>
           <t.icon size={19} />
           {t.label}
-          {!!t.badge && <span className="absolute right-[24%] top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-orange px-1 text-[9px] text-white">{t.badge}</span>}
+          {!!t.badge && <span className="absolute end-[24%] top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-orange px-1 text-[9px] text-white">{t.badge}</span>}
         </Link>
       ))}
     </nav>

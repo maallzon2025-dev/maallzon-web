@@ -108,11 +108,11 @@ export default async function ProductPage({ params }: Props) {
             <h2 className="display text-[28px]">Nutrition facts</h2>
             <table className="mt-4 w-full text-[13px]">
               <thead>
-                <tr className="border-b border-line text-left text-[11px] text-muted"><th className="py-2 font-medium">Nutrient</th><th className="py-2 text-right font-medium">Per 100 ml</th><th className="py-2 text-right font-medium">Per can</th></tr>
+                <tr className="border-b border-line text-start text-[11px] text-muted"><th className="py-2 font-medium">Nutrient</th><th className="py-2 text-end font-medium">Per 100 ml</th><th className="py-2 text-end font-medium">Per can</th></tr>
               </thead>
               <tbody>
                 {nutrition.map((n) => (
-                  <tr key={n.name} className="border-b border-line last:border-0"><td className="py-2.5">{n.name}</td><td className="py-2.5 text-right text-muted">{isBlank(n.per100) ? "—" : n.per100}</td><td className="py-2.5 text-right text-muted">{isBlank(n.perUnit) ? "—" : n.perUnit}</td></tr>
+                  <tr key={n.name} className="border-b border-line last:border-0"><td className="py-2.5">{n.name}</td><td className="py-2.5 text-end text-muted">{isBlank(n.per100) ? "—" : n.per100}</td><td className="py-2.5 text-end text-muted">{isBlank(n.perUnit) ? "—" : n.perUnit}</td></tr>
                 ))}
               </tbody>
             </table>

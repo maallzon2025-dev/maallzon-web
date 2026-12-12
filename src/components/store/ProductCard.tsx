@@ -30,9 +30,9 @@ export function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) {
             />
           </span>
         </Link>
-        <div className="absolute left-3 top-3"><Badge badge={p.badge} price={p.priceCents} old={p.oldPriceCents} /></div>
-        <div className="absolute right-3 top-3"><FavButton id={p.id} active={fav} /></div>
-        {out && <span className="tag tag-danger absolute bottom-3 left-3">Out of stock</span>}
+        <div className="absolute start-3 top-3"><Badge badge={p.badge} price={p.priceCents} old={p.oldPriceCents} /></div>
+        <div className="absolute end-3 top-3"><FavButton id={p.id} active={fav} /></div>
+        {out && <span className="tag tag-danger absolute bottom-3 start-3">Out of stock</span>}
       </div>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
         <p className="hidden text-[10px] font-semibold tracking-[0.12em] text-muted uppercase md:block">{p.category.name}</p>

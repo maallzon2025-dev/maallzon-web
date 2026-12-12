@@ -14,8 +14,8 @@ function PasswordField({ name, label, autoComplete, extra }: { name: string; lab
         {extra}
       </div>
       <div className="relative">
-        <input id={name} name={name} type={show ? "text" : "password"} required autoComplete={autoComplete} className="field pr-11" />
-        <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted">
+        <input id={name} name={name} type={show ? "text" : "password"} required autoComplete={autoComplete} className="field pe-11" />
+        <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute end-3 top-1/2 -translate-y-1/2 text-muted">
           {show ? <EyeOff size={17} /> : <Eye size={17} />}
         </button>
       </div>

@@ -11,7 +11,7 @@ export default async function CheckoutLayout({ children }: { children: React.Rea
       <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-white px-3 md:hidden">
         <Link href="/cart" aria-label="Back to cart" className="grid h-10 w-10 place-items-center"><ChevronLeft size={24} /></Link>
         <h1 className="display flex-1 text-[24px] leading-none">Checkout</h1>
-        <span className="flex items-center gap-1 pr-1 text-[12px] font-semibold text-success"><Lock size={13} /> Secure</span>
+        <span className="flex items-center gap-1 pe-1 text-[12px] font-semibold text-success"><Lock size={13} /> Secure</span>
       </header>
       <header className="border-b border-line bg-white max-md:hidden">
         <div className="container-mz flex h-[68px] items-center justify-between">

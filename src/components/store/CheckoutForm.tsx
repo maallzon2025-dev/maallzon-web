@@ -62,7 +62,7 @@ export function CheckoutForm(props: {
           <div className="grid gap-2.5 sm:grid-cols-3">
             {payOptions.map((o) => (
               <label key={o.v} className={`relative rounded-xl border-[1.5px] p-4 ${!o.on ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${pay === o.v ? "border-orange bg-[#FFF8F3]" : "border-line-2"}`}>
-                <input type="radio" name="payment" value={o.v} disabled={!o.on} checked={pay === o.v} onChange={() => setPay(o.v)} className="absolute right-4 top-4 h-4 w-4" />
+                <input type="radio" name="payment" value={o.v} disabled={!o.on} checked={pay === o.v} onChange={() => setPay(o.v)} className="absolute end-4 top-4 h-4 w-4" />
                 <o.icon size={18} className="text-orange-deep" />
                 <b className="mt-2 block text-[13px]">{o.t}</b>
                 <span className="text-[11px] text-muted">{o.s}</span>
@@ -79,7 +79,7 @@ export function CheckoutForm(props: {
             <li key={i.key} className="flex items-center gap-3">
               <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-lg" style={{ background: i.tint }}>
                 <Image src={i.image} alt="" width={44} height={44} className="h-10 w-auto object-contain" />
-                <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-ink text-[10px] font-bold text-white">{i.qty}</span>
+                <span className="absolute -end-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-ink text-[10px] font-bold text-white">{i.qty}</span>
               </span>
               <span className="flex-1 text-[12px]">{i.name}</span>
               <b className="text-[13px]">{m(i.total)}</b>

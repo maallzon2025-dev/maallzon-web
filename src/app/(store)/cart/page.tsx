@@ -76,7 +76,7 @@ export default async function CartPage() {
                   <LineActions k={i.key} productId={i.product.id} isFav={favs.includes(i.product.id)} />
                 </div>
                 <QtyStepper k={i.key} qty={i.qty} max={Math.min(i.stock, 99)} />
-                <p className="price ml-auto whitespace-nowrap text-right text-[22px] sm:ml-0 sm:w-24">{money(i.total, sym)}</p>
+                <p className="price ms-auto whitespace-nowrap text-end text-[22px] sm:ms-0 sm:w-24">{money(i.total, sym)}</p>
               </div>
             ))}
           </div>
