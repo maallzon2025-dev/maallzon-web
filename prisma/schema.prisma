@@ -19,6 +19,8 @@ model User {
   role             String     @default("CUSTOMER")
   priceDropAlerts  Boolean    @default(true)
   newsletter       Boolean    @default(false)
+  // bumped to sign the user out everywhere (password change, staff removal)
+  sessionVersion   Int        @default(0)
   createdAt        DateTime   @default(now())
   addresses        Address[]
   orders           Order[]    @relation("CustomerOrders")
@@ -277,4 +279,11 @@ model Subscriber {
   id        String   @id @default(cuid())
   email     String   @unique
   createdAt DateTime @default(now())
+}
+
+// Failed sign-in / order-tracking attempts, shared by all server instances.
+model RateLimit {
+  key     String   @id
+  count   Int      @default(0)
+  resetAt DateTime
 }

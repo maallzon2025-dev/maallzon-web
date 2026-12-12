@@ -21,9 +21,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   const url = new URL(req.url);
   let body = "";
   if (kind === "orders") {
-    const days = Math.min(365, Math.max(1, Number(url.searchParams.get("days")) || 3650));
-    const since = new Date(Date.now() - days * 86400000);
-    const orders = await db.order.findMany({ where: { createdAt: { gte: since } }, orderBy: { createdAt: "desc" }, include: { items: true } });
+    // ?days=N limits the report to the last N days; without it every order is exported
+    const days = Number(url.searchParams.get("days"));
+    const where = days > 0 ? { createdAt: { gte: new Date(Date.now() - days * 86400000) } } : {};
+    const orders = await db.order.findMany({ where, orderBy: { createdAt: "desc" }, include: { items: true } });
     body = csv([
       ["Order", "Date", "Customer", "Phone", "Email", "City", "Street", "Items", "Subtotal", "Discount", "Delivery", "Total", "Payment", "Paid", "Status", "Promo"],
       ...orders.map((o) => [

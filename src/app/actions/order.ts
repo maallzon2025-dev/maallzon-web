@@ -8,6 +8,7 @@ import { cartDetails, readPromo, writeCart, writePromo } from "@/lib/cart";
 import { computeTotals } from "@/lib/promo";
 import { currentUser } from "@/lib/session";
 import { getSettings } from "@/lib/store";
+import { clientIp, isLimited, recordFailure } from "@/lib/ratelimit";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Please enter your full name").max(100),
@@ -59,23 +60,30 @@ async function submitOrder(values: Record<string, string>): Promise<{ error: str
     freeDeliveryOver: settings.freeDeliveryOver,
   });
 
-  let created: { number: number; token: string | null };
-  try {
+  let created: { number: number; token: string | null } | null = null;
+  // two orders placed at the same moment can pick the same number: retry on that clash
+  for (let attempt = 0; !created; attempt++) try {
     created = await db.$transaction(async (tx) => {
       // re-check stock inside the transaction and reserve it
+      // each decrement only applies while enough stock is left, so parallel orders can't oversell
       for (const i of cart.items) {
         if (i.variant) {
-          const v = await tx.variant.findUnique({ where: { id: i.variant.id } });
-          if (!v || v.stock < i.qty) throw new StockError(`Only ${v?.stock ?? 0} left of ${i.product.name} (${i.variant.name}).`);
-          await tx.variant.update({ where: { id: v.id }, data: { stock: { decrement: i.qty } } });
+          const r = await tx.variant.updateMany({ where: { id: i.variant.id, stock: { gte: i.qty } }, data: { stock: { decrement: i.qty } } });
+          if (!r.count) {
+            const v = await tx.variant.findUnique({ where: { id: i.variant.id }, select: { stock: true } });
+            throw new StockError(`Only ${v?.stock ?? 0} left of ${i.product.name} (${i.variant.name}).`);
+          }
         } else {
-          const p = await tx.product.findUnique({ where: { id: i.product.id } });
-          if (!p || p.stock < i.qty) throw new StockError(`Only ${p?.stock ?? 0} left of ${i.product.name}.`);
+          const r = await tx.product.updateMany({ where: { id: i.product.id, stock: { gte: i.qty } }, data: { stock: { decrement: i.qty } } });
+          if (!r.count) {
+            const p = await tx.product.findUnique({ where: { id: i.product.id }, select: { stock: true } });
+            throw new StockError(`Only ${p?.stock ?? 0} left of ${i.product.name}.`);
+          }
         }
         // the product's own stock is the single-unit stock; pack variants keep their own count
         await tx.product.update({
           where: { id: i.product.id },
-          data: { sold: { increment: i.qty }, ...(i.variant ? {} : { stock: { decrement: i.qty } }) },
+          data: { sold: { increment: i.qty } },
         });
       }
       const last = await tx.order.findFirst({ orderBy: { number: "desc" }, select: { number: true } });
@@ -99,11 +107,21 @@ async function submitOrder(values: Record<string, string>): Promise<{ error: str
         },
         select: { number: true, token: true },
       });
-      if (totals.promoCode) await tx.promoCode.update({ where: { code: totals.promoCode }, data: { used: { increment: 1 } } });
+      if (totals.promoCode) {
+        // count the use only while the code still has uses left
+        const promo = await tx.promoCode.findUniqueOrThrow({ where: { code: totals.promoCode }, select: { usageLimit: true } });
+        const r = await tx.promoCode.updateMany({
+          where: { code: totals.promoCode, ...(promo.usageLimit != null ? { used: { lt: promo.usageLimit } } : {}) },
+          data: { used: { increment: 1 } },
+        });
+        if (!r.count) throw new StockError(`Promo code ${totals.promoCode} has just been used up. Please remove it and try again.`);
+      }
       return order;
     });
   } catch (e) {
     if (e instanceof StockError) return { error: e.message };
+    const clash = typeof e === "object" && e !== null && "code" in e && (e as { code: string }).code === "P2002";
+    if (clash && attempt < 4) continue;
     console.error("placeOrder failed", e);
     return { error: "Could not place the order. Please try again." };
   }
@@ -125,12 +143,18 @@ export async function trackOrder(_: { error: string } | null, form: FormData) {
   const contact = String(form.get("contact") ?? "").trim().toLowerCase();
   const number = parseInt(raw);
   if (!number || !contact) return { error: "Enter your order number and the phone or email you used." };
+  // stops guessing phone numbers against order numbers: 10 misses per IP per hour
+  const ip = await clientIp();
+  if (await isLimited(`track:${ip}`, 10)) return { error: "Too many attempts. Please try again in an hour." };
   const order = await db.order.findUnique({ where: { number } });
   const digits = (s: string) => s.replace(/\D/g, "");
   const match =
     order &&
-    ((order.email && order.email.toLowerCase() === contact) || (digits(contact).length >= 5 && digits(order.phone).endsWith(digits(contact))));
-  if (!order || !match) return { error: "We couldn't find an order with those details." };
+    ((order.email && order.email.toLowerCase() === contact) || (digits(contact).length >= 7 && digits(order.phone).endsWith(digits(contact))));
+  if (!order || !match) {
+    await recordFailure(`track:${ip}`, 60 * 60 * 1000);
+    return { error: "We couldn't find an order with those details." };
+  }
   let token = order.token;
   if (!token) {
     token = crypto.randomUUID();

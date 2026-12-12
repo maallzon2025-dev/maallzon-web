@@ -167,7 +167,7 @@ export async function inviteStaff(_: AdminState, f: FormData): Promise<AdminStat
   // a one-time password the owner hands over; they can change it after signing in
   const password = crypto.randomBytes(9).toString("base64url");
   const passwordHash = await bcrypt.hash(password, 10);
-  if (existing) await db.user.update({ where: { id: existing.id }, data: { role, name, passwordHash } });
+  if (existing) await db.user.update({ where: { id: existing.id }, data: { role, name, passwordHash, sessionVersion: { increment: 1 } } });
   else await db.user.create({ data: { name, email, role, passwordHash } });
   revalidatePath("/admin/settings");
   return { ok: `${name} added as ${role.toLowerCase()}.`, password };
@@ -178,6 +178,6 @@ export async function removeStaff(id: string) {
   if (id === me.id) return;
   const u = await db.user.findUnique({ where: { id } });
   if (!u || u.role === "OWNER") return;
-  await db.user.update({ where: { id }, data: { role: "CUSTOMER" } });
+  await db.user.update({ where: { id }, data: { role: "CUSTOMER", sessionVersion: { increment: 1 } } });
   revalidatePath("/admin/settings");
 }

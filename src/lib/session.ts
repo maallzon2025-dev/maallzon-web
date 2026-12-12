@@ -14,7 +14,8 @@ function key() {
 }
 
 export async function createSession(userId: string) {
-  const token = await new SignJWT({ uid: userId })
+  const { sessionVersion } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { sessionVersion: true } });
+  const token = await new SignJWT({ uid: userId, v: sessionVersion })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE}s`)
@@ -39,10 +40,13 @@ export const currentUser = cache(async () => {
   try {
     const { payload } = await jwtVerify(token, key());
     const uid = payload.uid as string;
-    return await db.user.findUnique({
+    const user = await db.user.findUnique({
       where: { id: uid },
-      select: { id: true, name: true, email: true, phone: true, role: true, priceDropAlerts: true, createdAt: true },
+      select: { id: true, name: true, email: true, phone: true, role: true, priceDropAlerts: true, createdAt: true, sessionVersion: true },
     });
+    // a token issued before the last password change / staff removal is no longer valid
+    if (!user || (payload.v ?? 0) !== user.sessionVersion) return null;
+    return { id: user.id, name: user.name, email: user.email, phone: user.phone, role: user.role, priceDropAlerts: user.priceDropAlerts, createdAt: user.createdAt };
   } catch {
     return null;
   }

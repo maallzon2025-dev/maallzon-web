@@ -7,24 +7,16 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { clearGuestFavs, readGuestFavs } from "@/lib/cart";
 import { addManyToCart } from "./cart";
+import { clearLimit, clientIp, isLimited, recordFailure } from "@/lib/ratelimit";
 import { createSession, currentUser, destroySession, STAFF_ROLES } from "@/lib/session";
 
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
 
 export type AuthState = { error?: string; ok?: string; email?: string } | null;
 
-// Very small brute-force guard (per server process).
-const attempts = new Map<string, { n: number; until: number }>();
-function limited(key: string) {
-  const a = attempts.get(key);
-  return !!a && a.n >= 5 && a.until > Date.now();
-}
-function fail(key: string) {
-  const a = attempts.get(key) ?? { n: 0, until: 0 };
-  a.n = a.until < Date.now() ? 1 : a.n + 1;
-  a.until = Date.now() + 10 * 60 * 1000;
-  attempts.set(key, a);
-}
+// Brute-force guard, stored in the database so it holds across server instances:
+// 5 wrong passwords per account, or 20 per IP, lock sign-in for 10 minutes.
+const WINDOW = 10 * 60 * 1000;
 
 async function mergeGuestFavorites(userId: string) {
   const ids = await readGuestFavs();
@@ -46,16 +38,18 @@ export async function signIn(_: AuthState, form: FormData): Promise<AuthState> {
   const password = String(form.get("password") ?? "");
   const staffOnly = form.get("staff") === "1";
   if (!email || !password) return { error: "Enter your email and password.", email };
-  if (limited(email)) return { error: "Too many attempts. Please wait 10 minutes and try again.", email };
+  const ip = await clientIp();
+  if ((await isLimited(`signin:${email}`, 5)) || (await isLimited(`signin-ip:${ip}`, 20))) return { error: "Too many attempts. Please wait 10 minutes and try again.", email };
 
   const user = await db.user.findUnique({ where: { email } });
   const ok = user ? await bcrypt.compare(password, user.passwordHash) : await bcrypt.compare(password, DUMMY_HASH);
   if (!user || !ok) {
-    fail(email);
+    await recordFailure(`signin:${email}`, WINDOW);
+    await recordFailure(`signin-ip:${ip}`, WINDOW);
     return { error: "Wrong email or password.", email };
   }
   if (staffOnly && !STAFF_ROLES.includes(user.role)) return { error: "This account doesn't have access to the admin panel.", email };
-  attempts.delete(email);
+  await clearLimit(`signin:${email}`);
   await createSession(user.id);
   if (user.role === "CUSTOMER") await mergeGuestFavorites(user.id);
   revalidatePath("/", "layout");
@@ -123,8 +117,10 @@ export async function changePassword(_: AuthState, form: FormData): Promise<Auth
   if (next.length < 8) return { error: "New password must be at least 8 characters." };
   const row = await db.user.findUniqueOrThrow({ where: { id: user.id } });
   if (!(await bcrypt.compare(current, row.passwordHash))) return { error: "Current password is wrong." };
-  await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(next, 10) } });
-  return { ok: "Password changed." };
+  // signs out every other device; this one gets a fresh session
+  await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(next, 10), sessionVersion: { increment: 1 } } });
+  await createSession(user.id);
+  return { ok: "Password changed. Other devices have been signed out." };
 }
 
 const addressSchema = z.object({
