@@ -29,7 +29,7 @@ export async function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) 
               alt={p.name}
               fill
               sizes="(min-width: 1024px) 300px, (min-width: 768px) 33vw, 50vw"
-              className="object-contain transition-transform duration-300 group-hover:scale-[1.04]"
+              className="photo-fade object-contain transition-transform duration-300 group-hover:scale-[1.04]"
             />
           </span>
         </Link>

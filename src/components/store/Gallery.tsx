@@ -38,7 +38,7 @@ export function Gallery({ images, tint, name, badges, productId, fav }: { images
           {pics.map((src, k) => (
             <div key={src + k} className="relative grid aspect-square w-full shrink-0 snap-start place-items-center">
               <div className="absolute h-[60%] w-[60%] rounded-full bg-[#FFD9B8]/70" />
-              <Image src={src} alt={k === 0 ? name : ""} width={700} height={700} priority={k === 0} className="relative h-[78%] w-auto object-contain" />
+              <Image src={src} alt={k === 0 ? name : ""} width={700} height={700} priority={k === 0} className="photo-fade relative h-[78%] w-auto object-contain" />
             </div>
           ))}
         </div>
@@ -59,7 +59,7 @@ export function Gallery({ images, tint, name, badges, productId, fav }: { images
       <div className="max-md:hidden">
         <div className="relative grid aspect-[5/4] place-items-center overflow-hidden rounded-[22px]" style={{ background: tint }}>
           <div className="absolute h-[62%] w-[62%] rounded-full bg-[#FFD9B8]/70" />
-          <Image src={images[i]} alt={name} width={900} height={760} priority className="relative h-[88%] w-auto object-contain" />
+          <Image src={images[i]} alt={name} width={900} height={760} priority className="photo-fade relative h-[88%] w-auto object-contain" />
           <div className="absolute start-4 top-4 flex flex-col items-start gap-2">{badges}</div>
         </div>
         {images.length > 1 && (
