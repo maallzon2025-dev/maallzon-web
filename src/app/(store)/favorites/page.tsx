@@ -3,16 +3,19 @@ import { Bell, Heart } from "lucide-react";
 import { db } from "@/lib/db";
 import { cardSelect, favoriteIds, visibleProducts } from "@/lib/store";
 import { currentUser } from "@/lib/session";
-import { money } from "@/lib/format";
+import { getMoney, getT } from "@/lib/i18n/server";
 import { ProductGrid } from "@/components/store/ProductCard";
 import { SectionHead } from "@/components/store/Section";
 import { AddAllButton, AlertsToggle, ShareButton } from "@/components/store/FavoriteControls";
 
-export const metadata = { title: "My favorites" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("My favorites") };
+}
 
 export default async function FavoritesPage({ searchParams }: { searchParams: Promise<{ ids?: string }> }) {
   const { ids: shared } = await searchParams;
-  const [favs, user] = await Promise.all([favoriteIds(), currentUser()]);
+  const [favs, user, t, fmt] = await Promise.all([favoriteIds(), currentUser(), getT(), getMoney()]);
   const sharedIds = shared?.split(",").filter(Boolean).slice(0, 50) ?? null;
   const showIds = sharedIds ?? favs;
   const [products, picked] = await Promise.all([
@@ -27,8 +30,8 @@ export default async function FavoritesPage({ searchParams }: { searchParams: Pr
         <div className="flex items-center gap-4">
           <span className="grid h-14 w-14 place-items-center rounded-2xl bg-orange text-white"><Heart size={24} className="fill-ink text-ink" /></span>
           <div>
-            <h1 className="display text-[44px]">{sharedIds ? "Shared list" : "My favorites"}</h1>
-            <p className="text-[12px] text-muted">{products.length} products saved · Total {money(total)}</p>
+            <h1 className="display text-[44px]">{sharedIds ? t("Shared list") : t("My favorites")}</h1>
+            <p className="text-[12px] text-muted">{t(products.length === 1 ? "1 product saved · Total {total}" : "{n} products saved · Total {total}", { n: products.length, total: fmt(total) })}</p>
           </div>
         </div>
         {products.length > 0 && (
@@ -43,9 +46,9 @@ export default async function FavoritesPage({ searchParams }: { searchParams: Pr
         <ProductGrid products={products} favs={favs} />
       ) : (
         <div className="card p-10 text-center">
-          <p className="display text-3xl">Nothing saved yet</p>
-          <p className="mt-2 text-muted">Tap the heart on any product to save it here.</p>
-          <Link href="/shop" className="btn btn-primary mt-5">Browse products</Link>
+          <p className="display text-3xl">{t("Nothing saved yet")}</p>
+          <p className="mt-2 text-muted">{t("Tap the heart on any product to save it here.")}</p>
+          <Link href="/shop" className="btn btn-primary mt-5">{t("Browse products")}</Link>
         </div>
       )}
 
@@ -53,15 +56,15 @@ export default async function FavoritesPage({ searchParams }: { searchParams: Pr
         <div className="card mt-4 flex items-center gap-4 p-5">
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-peach text-orange-deep"><Bell size={18} /></span>
           <span className="flex-1">
-            <b className="block text-[14px]">Price-drop alerts</b>
-            <span className="text-[12px] text-muted">{user ? "We'll tell you when something on this list goes on sale." : "Sign in to get an email when something on this list goes on sale."}</span>
+            <b className="block text-[14px]">{t("Price-drop alerts")}</b>
+            <span className="text-[12px] text-muted">{user ? t("We'll tell you when something on this list goes on sale.") : t("Sign in to get an email when something on this list goes on sale.")}</span>
           </span>
-          {user ? <AlertsToggle on={user.priceDropAlerts} /> : <Link href="/signin?next=/favorites" className="btn btn-outline btn-sm">Sign in</Link>}
+          {user ? <AlertsToggle on={user.priceDropAlerts} /> : <Link href="/signin?next=/favorites" className="btn btn-outline btn-sm">{t("Sign in")}</Link>}
         </div>
       )}
 
       <section className="mt-12">
-        <SectionHead title="Picked for you" link={{ href: "/shop", label: "Browse all" }} />
+        <SectionHead title={t("Picked for you")} link={{ href: "/shop", label: t("Browse all") }} />
         <ProductGrid products={picked} favs={favs} />
       </section>
     </div>

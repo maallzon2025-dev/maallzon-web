@@ -6,34 +6,38 @@ import { Catalog } from "./Catalog";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { PhoneBar } from "./PhoneChrome";
 import { Search } from "lucide-react";
+import { getLocale, getT } from "@/lib/i18n/server";
 
-export function ShopShell({
+export async function ShopShell({
   title, description, image, base, sp, fixedCat, drinks,
 }: { title: string; description: string | null; image: string | null; base: string; sp: CatalogParams; fixedCat?: string; drinks?: boolean }) {
+  const [t, { lang }] = await Promise.all([getT(), getLocale()]);
   const first = title.split(" ")[0].toLowerCase();
   const short = first === "all" ? "" : first; // "All products" page: chip reads "All", not "All all"
+  // chip "All energy" in English; in Arabic the whole (translated) title reads naturally after "All"
+  const allLabel = short ? t("All {name}", { name: lang === "ar" ? t(title) : short }) : t("All");
   const chips: [string, Record<string, string | undefined>, boolean][] = drinks
     ? [
-        [`All ${short}`.trim(), { sugar: undefined, size: undefined, deals: undefined }, !sp.sugar && !sp.size && !sp.deals],
-        ["Original", { sugar: "regular", size: undefined }, sp.sugar === "regular"],
-        ["Zero sugar", { sugar: "zero", size: undefined }, sp.sugar === "zero"],
-        ["Deals", { deals: "1", sugar: undefined, size: undefined }, !!sp.deals],
-        ["330 ml", { size: "330", sugar: undefined }, sp.size === "330"],
-        ["500 ml", { size: "500", sugar: undefined }, sp.size === "500"],
-        ["Packs & boxes", { size: "PACK", sugar: undefined }, sp.size === "PACK"],
+        [allLabel, { sugar: undefined, size: undefined, deals: undefined }, !sp.sugar && !sp.size && !sp.deals],
+        [t("Original"), { sugar: "regular", size: undefined }, sp.sugar === "regular"],
+        [t("Zero sugar"), { sugar: "zero", size: undefined }, sp.sugar === "zero"],
+        [t("Deals"), { deals: "1", sugar: undefined, size: undefined }, !!sp.deals],
+        [t("330 ml"), { size: "330", sugar: undefined }, sp.size === "330"],
+        [t("500 ml"), { size: "500", sugar: undefined }, sp.size === "500"],
+        [t("Packs & boxes"), { size: "PACK", sugar: undefined }, sp.size === "PACK"],
       ]
     : [
-        [`All ${short}`.trim(), { deals: undefined, instock: undefined }, !sp.deals && !sp.instock],
-        ["Deals", { deals: "1" }, !!sp.deals],
-        ["In stock", { instock: "1" }, !!sp.instock],
+        [allLabel, { deals: undefined, instock: undefined }, !sp.deals && !sp.instock],
+        [t("Deals"), { deals: "1" }, !!sp.deals],
+        [t("In stock"), { instock: "1" }, !!sp.instock],
       ];
   return (
     <div className="container-mz pb-16">
-      <PhoneBar title={title} back="/" right={<Link href="/search" aria-label="Search" className="grid h-10 w-10 place-items-center"><Search size={21} /></Link>} />
-      <div className="max-md:hidden"><Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Shop", href: "/shop" }, { label: title }]} /></div>
+      <PhoneBar title={t(title)} back="/" right={<Link href="/search" aria-label={t("Search")} className="grid h-10 w-10 place-items-center"><Search size={21} /></Link>} />
+      <div className="max-md:hidden"><Breadcrumbs items={[{ label: t("Home"), href: "/" }, { label: t("Shop"), href: "/shop" }, { label: t(title) }]} /></div>
       <section className="relative flex min-h-[150px] items-center overflow-hidden rounded-[22px] bg-orange px-7 py-7 text-white max-md:hidden sm:px-10">
         <div className="relative z-10 max-w-[480px]">
-          <h1 className="display text-[44px] sm:text-[56px]">{title}</h1>
+          <h1 className="display text-[44px] sm:text-[56px]">{t(title)}</h1>
           {description && <p className="mt-2 text-[14px] text-white/90">{description}</p>}
         </div>
         {image && (

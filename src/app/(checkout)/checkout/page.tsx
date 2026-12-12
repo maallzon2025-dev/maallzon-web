@@ -4,10 +4,14 @@ import { cartDetails, readPromo } from "@/lib/cart";
 import { computeTotals } from "@/lib/promo";
 import { currentUser } from "@/lib/session";
 import { getSettings } from "@/lib/store";
+import { getT } from "@/lib/i18n/server";
 import { Steps } from "@/components/store/Steps";
 import { CheckoutForm } from "@/components/store/CheckoutForm";
 
-export const metadata = { title: "Checkout" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Checkout") };
+}
 
 export default async function CheckoutPage() {
   const [cart, settings, user, promo, zone] = await Promise.all([
@@ -27,7 +31,6 @@ export default async function CheckoutPage() {
     <div className="container-mz pb-36 md:pb-16">
       <Steps current={2} />
       <CheckoutForm
-        symbol={settings.currencySymbol}
         isOpen={settings.isOpen}
         items={cart.items.map((i) => ({ key: i.key, name: i.product.name + (i.variant && i.variant.name !== "Single can" ? ` · ${i.variant.name}` : ""), image: i.product.image, tint: i.product.tint, qty: i.qty, total: i.total }))}
         subtotal={base.subtotal}
