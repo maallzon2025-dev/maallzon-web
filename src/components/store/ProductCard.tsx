@@ -16,8 +16,9 @@ export function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) {
   const out = p.stock <= 0;
   return (
     <article className="group flex flex-col overflow-hidden rounded-[18px] border border-line bg-white transition-shadow hover:shadow-[0_8px_30px_rgba(28,23,18,0.08)]">
-      <div className="relative aspect-[3/2] overflow-hidden" style={{ background: p.tint }}>
-        <Link href={`/product/${p.slug}`} className="absolute inset-0 p-3 pt-6 sm:p-4 sm:pt-6" aria-label={p.name}>
+      <div className="relative aspect-square overflow-hidden md:aspect-[4/3] lg:aspect-[3/2]" style={{ background: p.tint }}>
+        {/* square frame on phones so the (roughly square) product photos fill the card */}
+        <Link href={`/product/${p.slug}`} className="absolute inset-0 px-2 pb-2 pt-9 md:p-4 md:pt-6" aria-label={p.name}>
           {/* sized box + fill keeps tall images (e.g. Pringles) inside the frame on narrow phones */}
           <span className="relative block h-full w-full">
             <Image
