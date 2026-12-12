@@ -1,10 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Check } from "lucide-react";
+import { getT } from "@/lib/i18n/server";
 
-export function AuthShell({
+export async function AuthShell({
   side, title, subtitle, children, perks, dark = false,
 }: { side: React.ReactNode; title: string; subtitle: React.ReactNode; children: React.ReactNode; perks?: string[]; dark?: boolean }) {
+  const t = await getT();
   return (
     <div className="min-h-screen bg-cream lg:grid lg:grid-cols-2">
       <aside className={`relative hidden overflow-hidden p-10 text-white lg:flex lg:flex-col ${dark ? "bg-ink" : "bg-orange"}`}>
@@ -20,7 +22,7 @@ export function AuthShell({
               {perks.map((p) => <li key={p} className="flex items-center gap-2.5"><span className="grid h-5 w-5 place-items-center rounded-full bg-orange"><Check size={12} /></span>{p}</li>)}
             </ul>
           ) : (
-            <p className="mt-4 text-[15px] text-white/90">Sign in to track orders, reorder favourites in one tap and get member-only deals.</p>
+            <p className="mt-4 text-[15px] text-white/90">{t("Sign in to track orders, reorder favourites in one tap and get member-only deals.")}</p>
           )}
         </div>
         <Image src="/img/hero-cans.png" alt="" width={568} height={475} className="relative -mb-10 w-[420px] [mask-image:radial-gradient(ellipse_at_center,#000_60%,transparent_76%)]" />
@@ -37,7 +39,7 @@ export function AuthShell({
       </div>
       <main className="flex justify-center bg-cream px-5 py-6 lg:items-center lg:py-12">
         <div className="w-full max-w-[420px]">
-          <Link href="/" className="mb-5 inline-flex items-center gap-1.5 text-[12px] font-semibold text-orange-deep max-lg:hidden"><ArrowLeft size={13} /> Back to shop</Link>
+          <Link href="/" className="mb-5 inline-flex items-center gap-1.5 text-[12px] font-semibold text-orange-deep max-lg:hidden"><ArrowLeft size={13} className="flip-rtl" /> {t("Back to shop")}</Link>
           <h1 className="display text-[30px] lg:text-[44px]">{title}</h1>
           <p className="mt-1 mb-6 text-[13px] text-muted">{subtitle}</p>
           {children}

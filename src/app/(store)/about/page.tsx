@@ -3,31 +3,37 @@ import Link from "next/link";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { InstagramIcon } from "@/components/icons";
 import { getSettings } from "@/lib/store";
-import { isBlank, money } from "@/lib/format";
+import { isBlank } from "@/lib/format";
+import { getMoney, getT } from "@/lib/i18n/server";
 import { ContactForm } from "@/components/store/ContactForm";
 
-export const metadata = { title: "About, contact & FAQ" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("About, contact & FAQ") };
+}
 
 export default async function AboutPage() {
-  const s = await getSettings();
+  const [s, t, fmt] = await Promise.all([getSettings(), getT(), getMoney()]);
   const city = isBlank(s.city) ? "" : s.city;
   const hasAddress = !isBlank(s.address);
   const faq = [
-    ["Are your products for export?", "Yes. All products are sold and supplied for export purposes only. The buyer takes care of customs and import rules in the destination country — see our Terms & Conditions."],
-    ["How fast is delivery?", `We deliver fast${city ? ` across ${city}` : ""}. Orders over ${money(s.freeDeliveryOver, s.currencySymbol)} get free delivery.`],
-    ["Which payment methods do you accept?", "Cash on delivery and card on delivery (the courier brings a terminal). Online card payment is coming soon."],
-    ["Is there a minimum order?", "No — order a single can if you like. Delivery is free above the free-delivery amount."],
-    ["Can I return a product?", "Unopened products can be returned within 14 days. If something arrives damaged, message us and we'll replace it."],
-    ["Do you sell in bulk for shops or events?", "Yes! Send us a message with what you need and we'll reply with a price for 6, 12 and 24 packs."],
+    [t("Are your products for export?"), t("Yes. All products are sold and supplied for export purposes only. The buyer takes care of customs and import rules in the destination country — see our Terms & Conditions.")],
+    [t("How fast is delivery?"), city
+      ? t("We deliver fast across {city}. Orders over {amount} get free delivery.", { city: t(city), amount: fmt(s.freeDeliveryOver) })
+      : t("We deliver fast. Orders over {amount} get free delivery.", { amount: fmt(s.freeDeliveryOver) })],
+    [t("Which payment methods do you accept?"), t("Cash on delivery and card on delivery (the courier brings a terminal). Online card payment is coming soon.")],
+    [t("Is there a minimum order?"), t("No — order a single can if you like. Delivery is free above the free-delivery amount.")],
+    [t("Can I return a product?"), t("Unopened products can be returned within 14 days. If something arrives damaged, message us and we'll replace it.")],
+    [t("Do you sell in bulk for shops or events?"), t("Yes! Send us a message with what you need and we'll reply with a price for 6, 12 and 24 packs.")],
   ];
   const ig = s.instagram.replace(/^@/, "");
   return (
     <div className="container-mz pb-16 pt-6">
       <section className="relative overflow-hidden rounded-[24px] bg-orange p-8 text-white sm:p-12">
-        <span className="tag tag-dark !px-3 !py-1.5 !text-[10px] tracking-[0.14em] uppercase">About us</span>
-        <h1 className="display mt-5 max-w-[560px] text-[48px] sm:text-[64px]">Your shop for energy &amp; snacks.</h1>
+        <span className="tag tag-dark !px-3 !py-1.5 !text-[10px] tracking-[0.14em] uppercase">{t("About us")}</span>
+        <h1 className="display mt-5 max-w-[560px] text-[48px] sm:text-[64px]">{t("Your shop for energy & snacks.")}</h1>
         <p className="mt-4 max-w-[460px] text-[14px] text-white/90">
-          Maallzon brings energy drinks, chips, sweets and everyday snacks to your door.
+          {t("Maallzon brings energy drinks, chips, sweets and everyday snacks to your door.")}
         </p>
         <Image src="/brand/logo-mark-white.png" alt="" width={202} height={253} className="absolute end-12 top-1/2 hidden w-[150px] -translate-y-1/2 md:block" />
       </section>
@@ -43,7 +49,7 @@ export default async function AboutPage() {
           const body = (
             <>
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-peach text-orange-deep"><I size={17} /></span>
-              <p className="mt-4 text-[11px] text-muted">{label as string}</p>
+              <p className="mt-4 text-[11px] text-muted">{t(label as string)}</p>
               <p className="truncate text-[14px] font-bold">{value as string}</p>
             </>
           );
@@ -53,8 +59,8 @@ export default async function AboutPage() {
 
       <section className={`mt-4 grid gap-4 ${hasAddress ? "lg:grid-cols-[1.15fr_1fr]" : ""}`}>
         <div className="card p-6 sm:p-8">
-          <h2 className="display text-[34px]">Send us a message</h2>
-          <p className="mt-1 text-[13px] text-muted">Questions, bulk orders or a product you&apos;d like us to stock — we reply quickly.</p>
+          <h2 className="display text-[34px]">{t("Send us a message")}</h2>
+          <p className="mt-1 text-[13px] text-muted">{t("Questions, bulk orders or a product you'd like us to stock — we reply quickly.")}</p>
           <ContactForm />
         </div>
         {/* map and pick-up card only once the store address is set in Admin → Settings */}
@@ -62,22 +68,22 @@ export default async function AboutPage() {
           <div className="grid min-h-[260px] flex-1 place-items-center overflow-hidden rounded-[18px] bg-[#EFE6DC] text-[13px] text-muted">
             {s.address ? (
               <iframe
-                title="Store map"
+                title={t("Store map")}
                 className="h-full min-h-[260px] w-full border-0"
                 loading="lazy"
                 src={`https://www.google.com/maps?q=${encodeURIComponent(`${s.address}, ${s.city}`)}&output=embed`}
               />
-            ) : "Store map — add your address in Admin → Settings"}
+            ) : t("Store map — add your address in Admin → Settings")}
           </div>
           <div className="flex items-center gap-3 rounded-[18px] bg-ink p-4 text-white">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-orange"><MapPin size={18} /></span>
-            <span><b className="block text-[14px]">Visit or pick up</b><span className="text-[12px] text-white/70">{s.address}{city ? `, ${city}` : ""}</span></span>
+            <span><b className="block text-[14px]">{t("Visit or pick up")}</b><span className="text-[12px] text-white/70">{s.address}{city ? `, ${t(city)}` : ""}</span></span>
           </div>
         </div>}
       </section>
 
       <section id="faq" className="card mt-4 scroll-mt-6 p-6 sm:p-8">
-        <h2 className="display text-[34px]">FAQ</h2>
+        <h2 className="display text-[34px]">{t("FAQ")}</h2>
         <div className="mt-3 divide-y divide-line border-t border-line">
           {faq.map(([q, a], i) => (
             <details key={q} open={i === 0} className="group py-4">
@@ -92,8 +98,8 @@ export default async function AboutPage() {
       </section>
 
       <section id="terms" className="mt-4 grid scroll-mt-6 gap-4 md:grid-cols-2">
-        <Link href="/terms" className="card p-6 hover:border-orange"><h2 className="text-[16px] font-bold">Terms &amp; Conditions →</h2><p className="mt-2 text-[13px] text-muted">All products are sold for export. Ordering, payment, delivery, returns and liability.</p></Link>
-        <Link id="privacy" href="/privacy" className="card scroll-mt-6 p-6 hover:border-orange"><h2 className="text-[16px] font-bold">Privacy Policy →</h2><p className="mt-2 text-[13px] text-muted">What data we collect, how we use it for delivery and export, and your rights.</p></Link>
+        <Link href="/terms" className="card p-6 hover:border-orange"><h2 className="text-[16px] font-bold">{t("Terms & Conditions")} <span className="inline-block flip-rtl">→</span></h2><p className="mt-2 text-[13px] text-muted">{t("All products are sold for export. Ordering, payment, delivery, returns and liability.")}</p></Link>
+        <Link id="privacy" href="/privacy" className="card scroll-mt-6 p-6 hover:border-orange"><h2 className="text-[16px] font-bold">{t("Privacy Policy")} <span className="inline-block flip-rtl">→</span></h2><p className="mt-2 text-[13px] text-muted">{t("What data we collect, how we use it for delivery and export, and your rights.")}</p></Link>
       </section>
     </div>
   );

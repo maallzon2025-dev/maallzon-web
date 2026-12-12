@@ -1,13 +1,18 @@
 import Link from "next/link";
 import { getSettings } from "@/lib/store";
-import { LegalPage } from "@/components/store/LegalPage";
+import { LegalPage, type LegalSection } from "@/components/store/LegalPage";
+import { getLocale, getT } from "@/lib/i18n/server";
 
-export const metadata = { title: "Privacy Policy" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Privacy Policy") };
+}
 
 export default async function PrivacyPage() {
-  const s = await getSettings();
+  const [s, locale] = await Promise.all([getSettings(), getLocale()]);
   const name = s.storeName || "Maallzon";
   const mail = <a href={`mailto:${s.email}`} className="text-orange-deep underline">{s.email}</a>;
+  if (locale.lang === "ar") return <LegalPage title="سياسة الخصوصية" updated="12 ديسمبر 2026" intro={arIntro(name)} sections={arSections(mail)} />;
   return (
     <LegalPage
       title="Privacy Policy"
@@ -62,4 +67,58 @@ export default async function PrivacyPage() {
       ]}
     />
   );
+}
+
+function arIntro(name: string) {
+  return <p>توضح هذه السياسة البيانات الشخصية التي يجمعها {name}، وسبب جمعها، وما هي حقوقك. وهي تسري على الموقع وعلى كل طلب. اطّلع أيضًا على <Link href="/terms" className="text-orange-deep underline">الشروط والأحكام</Link>.</p>;
+}
+
+function arSections(mail: React.ReactNode): LegalSection[] {
+  return [
+    {
+      id: "collect", title: "البيانات التي نجمعها",
+      body: <ul>
+        <li><b>بيانات الطلب:</b> اسمك ورقم هاتفك والإمارة وعنوان التوصيل والمنتجات التي تطلبها وطريقة الدفع.</li>
+        <li><b>بيانات الحساب</b> (إذا أنشأت حسابًا): بريدك الإلكتروني وكلمة مرور مشفّرة بشكل آمن والعناوين المحفوظة والمفضلة.</li>
+        <li><b>الرسائل</b> التي ترسلها إلينا عبر نموذج التواصل أو نموذج طلب منتج.</li>
+        <li><b>البيانات التقنية:</b> ملفات تعريف الارتباط اللازمة لسلتك وتسجيل الدخول والأمان، وعنوان IP الخاص بك للحماية من إساءة الاستخدام.</li>
+      </ul>,
+    },
+    {
+      id: "use", title: "كيف نستخدمها",
+      body: <ul>
+        <li>لتأكيد طلباتك وتجهيزها وتوصيلها، والتواصل معك بشأنها.</li>
+        <li>لتجهيز تصدير بضائعك، بما في ذلك الفواتير ومستندات التصدير الأخرى.</li>
+        <li>لإدارة حسابك والحفاظ على أمانه ومنع الاحتيال.</li>
+        <li>لإرسال العروض، فقط إذا وافقت على ذلك. ويمكنك إلغاء الاشتراك في أي وقت.</li>
+      </ul>,
+    },
+    {
+      id: "export", title: "التصدير ومشاركة بياناتك",
+      body: <>
+        <p>بما أن جميع منتجاتنا تُباع للتصدير، فقد تتم مشاركة البيانات اللازمة للشحن والجمارك (مثل اسمك ورقم هاتفك وعنوانك والبضائع المطلوبة) مع شركات التوصيل ووكلاء الشحن ووكلاء التصدير والسلطات الجمركية، وقد يشمل ذلك جهات في بلد الوجهة.</p>
+        <p>نشارك فقط ما هو ضروري لهذا الغرض. ولا نبيع بياناتك الشخصية أبدًا.</p>
+      </>,
+    },
+    {
+      id: "cookies", title: "ملفات تعريف الارتباط",
+      body: <p>نستخدم فقط ملفات تعريف الارتباط التي يحتاجها المتجر ليعمل: سلتك، وكود الخصم، ومفضلة الزوار، وجلسة تسجيل الدخول. ولا نستخدم ملفات تعريف الارتباط الإعلانية.</p>,
+    },
+    {
+      id: "keep", title: "مدة الاحتفاظ بالبيانات",
+      body: <p>نحتفظ بسجلات الطلبات للمدة التي تتطلبها قواعد المحاسبة والضرائب والتصدير. ونحتفظ ببيانات الحساب ما دام حسابك مفتوحًا. وتُحذف الرسائل عندما لا تعود هناك حاجة إليها.</p>,
+    },
+    {
+      id: "security", title: "الأمان",
+      body: <p>تُخزَّن كلمات المرور بصيغة مشفّرة آمنة، ويستخدم الموقع اتصالات مشفّرة، ولا يطّلع على الطلبات في لوحة الإدارة إلا الموظفون المخوّلون.</p>,
+    },
+    {
+      id: "rights", title: "حقوقك",
+      body: <p>يمكنك طلب الاطلاع على بياناتك الشخصية أو تصحيحها أو حذفها، أو إيقاف استلام العروض. بعض البيانات يجب الاحتفاظ بها لأسباب قانونية أو ضريبية أو متعلقة بالتصدير. راسلنا على {mail}.</p>,
+    },
+    {
+      id: "changes", title: "التعديلات والتواصل",
+      body: <p>قد نقوم بتحديث هذه السياسة، وسنعرض تاريخ آخر تعديل في أعلى هذه الصفحة. لديك أسئلة؟ تواصل معنا على {mail} أو عبر <Link href="/about#contact" className="text-orange-deep underline">نموذج التواصل</Link>.</p>,
+    },
+  ];
 }
