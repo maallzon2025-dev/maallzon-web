@@ -58,7 +58,7 @@ export function CheckoutForm(props: {
         <section className="card p-5 sm:p-6">
           <h2 className="mb-4 flex items-center gap-3 text-[16px] font-bold">{num(2)} Delivery address</h2>
           <div className="grid gap-3 sm:grid-cols-3">
-            <div><label className="label" htmlFor="city">City</label><input id="city" name="city" required defaultValue={defaults.city} placeholder="[YOUR CITY]" autoComplete="address-level2" className="field field-cream" /></div>
+            <div><label className="label" htmlFor="city">City</label><input id="city" name="city" required defaultValue={defaults.city} placeholder="City" autoComplete="address-level2" className="field field-cream" /></div>
             <div><label className="label" htmlFor="street">Street and house</label><input id="street" name="street" required={!zone?.pickup} defaultValue={defaults.street} placeholder="Street, building number" autoComplete="street-address" className="field field-cream" /></div>
             <div><label className="label" htmlFor="apartment">Apartment / floor</label><input id="apartment" name="apartment" defaultValue={defaults.apartment} placeholder="Optional" className="field field-cream" /></div>
           </div>
@@ -74,7 +74,7 @@ export function CheckoutForm(props: {
                 <input type="radio" name="zone" value={z.id} checked={zoneId === z.id} onChange={() => setZoneId(z.id)} className="h-4 w-4" />
                 <span className="flex-1">
                   <b className="block text-[13px]">{z.name}</b>
-                  <span className="text-[11px] text-muted">{z.pickup ? props.storeAddress : `${z.time || "[DELIVERY TIME]"} · to your door`}</span>
+                  <span className="text-[11px] text-muted">{z.pickup ? props.storeAddress : (z.time && !z.time.includes("[") ? `${z.time} · to your door` : "Delivered to your door")}</span>
                 </span>
                 <b className="text-[13px]">{z.fee === 0 ? "Free" : z.freeOver != null && subtotal >= z.freeOver ? <span className="text-success">Free</span> : m(z.fee)}</b>
               </label>

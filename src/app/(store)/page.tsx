@@ -7,6 +7,7 @@ import { cardSelect, favoriteIds, getSettings, visibleProducts } from "@/lib/sto
 import { ProductGrid } from "@/components/store/ProductCard";
 import { SectionHead } from "@/components/store/Section";
 import { NewsletterForm } from "@/components/store/Forms";
+import { isBlank } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -60,17 +61,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
           <div className="relative overflow-hidden rounded-[24px] bg-orange text-white">
             <div className="pointer-events-none absolute -right-24 -top-24 h-[520px] w-[520px] rounded-full bg-white/[0.07]" />
             <div className="pointer-events-none absolute -bottom-40 right-40 h-[360px] w-[360px] rounded-full border-[40px] border-black/[0.06]" />
-            <div className="relative grid items-center gap-2 p-6 pb-0 sm:gap-4 sm:p-9 md:grid-cols-[1.05fr_1fr] md:pb-9">
+            <div className="relative grid items-center gap-4 p-6 sm:p-8 md:grid-cols-[1.05fr_1fr] md:p-9">
               <div>
                 {hero.eyebrow && <span className="tag tag-dark !px-3 !py-1.5 !text-[10px] tracking-[0.14em] uppercase">{hero.eyebrow}</span>}
-                <h1 className="display mt-4 text-[46px] sm:mt-5 sm:text-[66px]"><Lines text={hero.title} /></h1>
-                <p className="mt-3 max-w-[360px] text-[14px] leading-relaxed text-white/90 sm:mt-5">{hero.subtitle}</p>
-                <div className="mt-5 flex flex-wrap gap-2.5 sm:mt-6 sm:gap-3">
+                <h1 className="display relative z-10 mt-4 text-[42px] sm:mt-5 sm:text-[60px] md:text-[66px]"><Lines text={hero.title} /></h1>
+                <p className="relative z-10 mt-3 max-w-[56%] text-[13px] leading-relaxed text-white/90 sm:mt-5 sm:text-[14px] md:max-w-[360px]">{hero.subtitle}</p>
+                <div className="relative z-10 mt-5 flex flex-wrap gap-2.5 sm:mt-6 sm:gap-3">
                   <Link href={hero.href} className="btn btn-dark !px-5 !py-3 sm:!px-6">{hero.linkLabel} <ArrowRight size={16} /></Link>
                   <Link href="/shop?deals=1" className="btn bg-white text-ink !px-5 !py-3 hover:bg-cream sm:!px-6">View deals</Link>
                 </div>
               </div>
-              <div className="relative mx-auto w-full max-w-[250px] sm:max-w-[340px] md:max-w-[420px]">
+              <div className="pointer-events-none absolute right-3 top-16 w-[36%] max-w-[200px] min-[400px]:w-[40%] sm:right-6 sm:top-20 md:pointer-events-auto md:relative md:right-auto md:top-auto md:mx-auto md:w-full md:max-w-[420px]">
                 <Image src={hero.image} alt="" width={568} height={475} priority className="h-auto w-full [mask-image:radial-gradient(ellipse_at_center,#000_62%,transparent_78%)]" />
               </div>
             </div>
@@ -94,7 +95,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       <section className="container-mz mt-5">
         <div className="card grid grid-cols-1 gap-4 p-4 min-[420px]:grid-cols-2 sm:p-5 lg:grid-cols-4">
           {[
-            [Truck, "Fast delivery", `Across ${settings.city || "[YOUR CITY]"}`],
+            [Truck, "Fast delivery", isBlank(settings.city) ? "Straight to your door" : `Across ${settings.city}`],
             [CreditCard, "Pay your way", "Card or cash on delivery"],
             [Box, "Packs & boxes", "Better price on 6, 12 and 24"],
             [MessageCircle, "Real support", "Message us any time"],

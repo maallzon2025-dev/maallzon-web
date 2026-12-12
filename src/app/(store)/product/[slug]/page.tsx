@@ -4,7 +4,7 @@ import { Check, ShieldCheck, Star, Truck } from "lucide-react";
 import { db } from "@/lib/db";
 import { cardSelect, favoriteIds, getSettings, visibleProducts } from "@/lib/store";
 import { currentUser } from "@/lib/session";
-import { money } from "@/lib/format";
+import { isBlank, money } from "@/lib/format";
 import { Breadcrumbs } from "@/components/store/Breadcrumbs";
 import { Gallery } from "@/components/store/Gallery";
 import { ProductBuy } from "@/components/store/ProductBuy";
@@ -46,8 +46,9 @@ export default async function ProductPage({ params }: Props) {
   const gallery = parse<string[]>(p.gallery, []);
   const images = gallery.length ? gallery : [p.image];
   if (gallery.length && images.length < 4) images.push(p.image);
-  const details = parse<string[]>(p.details, []);
-  const nutrition = parse<{ name: string; per100: string; perUnit: string }[]>(p.nutrition, []);
+  const details = parse<string[]>(p.details, []).filter((d) => !isBlank(d));
+  // rows still holding template values like "[g]" are not shown; the table goes when none are left
+  const nutrition = parse<{ name: string; per100: string; perUnit: string }[]>(p.nutrition, []).filter((n) => !isBlank(n.per100) || !isBlank(n.perUnit));
   const reviewCount = p._count.reviews;
 
   return (
@@ -86,17 +87,17 @@ export default async function ProductPage({ params }: Props) {
             <p className="mt-4 max-w-[520px] text-[14px] leading-relaxed text-muted">{p.description}</p>
           </ProductBuy>
           <div className="card mt-5 divide-y divide-line text-[12px]">
-            <p className="flex items-center gap-3 p-4"><Truck size={16} className="text-orange-deep" /><span><b>Delivery</b> — [DELIVERY TIME] in {settings.city || "[YOUR CITY]"}. Free over {money(settings.freeDeliveryOver, settings.currencySymbol)}.</span></p>
+            <p className="flex items-center gap-3 p-4"><Truck size={16} className="text-orange-deep" /><span><b>Delivery</b> — fast delivery{isBlank(settings.city) ? "" : ` in ${settings.city}`}. Free over {money(settings.freeDeliveryOver, settings.currencySymbol)}.</span></p>
             <p className="flex items-center gap-3 p-4"><ShieldCheck size={16} className="text-orange-deep" /><span><b>Pay on delivery</b> — cash or card, or pay online.</span></p>
           </div>
         </div>
       </section>
 
-      <section className="mt-10 grid gap-5 lg:grid-cols-2">
+      <section className={`mt-10 grid gap-5 ${nutrition.length ? "lg:grid-cols-2" : ""}`}>
         <div className="card p-6 sm:p-7">
           <h2 className="display text-[28px]">About this product</h2>
           <p className="mt-3 text-[13px] leading-relaxed text-muted">{p.description}</p>
-          <ul className="mt-4 space-y-2 text-[13px]">
+          <ul className={`space-y-2 text-[13px] ${details.length ? "mt-4" : ""}`}>
             {details.map((d) => <li key={d} className="flex items-center gap-2"><Check size={14} className="text-orange-deep" /> {d}</li>)}
           </ul>
         </div>
@@ -109,7 +110,7 @@ export default async function ProductPage({ params }: Props) {
               </thead>
               <tbody>
                 {nutrition.map((n) => (
-                  <tr key={n.name} className="border-b border-line last:border-0"><td className="py-2.5">{n.name}</td><td className="py-2.5 text-right text-muted">{n.per100}</td><td className="py-2.5 text-right text-muted">{n.perUnit}</td></tr>
+                  <tr key={n.name} className="border-b border-line last:border-0"><td className="py-2.5">{n.name}</td><td className="py-2.5 text-right text-muted">{isBlank(n.per100) ? "—" : n.per100}</td><td className="py-2.5 text-right text-muted">{isBlank(n.perUnit) ? "—" : n.perUnit}</td></tr>
                 ))}
               </tbody>
             </table>

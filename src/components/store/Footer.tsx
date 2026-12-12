@@ -3,6 +3,7 @@ import { InstagramIcon } from "@/components/icons";
 import { Mail, Phone } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { getSettings, menuCategories } from "@/lib/store";
+import { isBlank } from "@/lib/format";
 
 export async function Footer() {
   const [s, cats] = await Promise.all([getSettings(), menuCategories()]);
@@ -23,7 +24,7 @@ export async function Footer() {
           <div className="mt-5 flex gap-3">
             <a href={`https://instagram.com/${ig}`} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 hover:bg-white/20"><InstagramIcon size={16} /></a>
             <a href={`mailto:${s.email}`} aria-label="Email" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 hover:bg-white/20"><Mail size={16} /></a>
-            <a href={s.phone ? `tel:${s.phone}` : "/about#contact"} aria-label="Phone" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 hover:bg-white/20"><Phone size={16} /></a>
+            <a href={!isBlank(s.phone) ? `tel:${s.phone}` : "/about#contact"} aria-label="Phone" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 hover:bg-white/20"><Phone size={16} /></a>
           </div>
         </div>
         {cols.map((c) => (
@@ -40,9 +41,9 @@ export async function Footer() {
           <h3 className="display mb-4 text-[17px] text-orange">Contact</h3>
           <ul className="space-y-2.5 text-[13px] text-white/80">
             <li className="break-words text-white">{s.email}</li>
-            <li>Phone: {s.phone || "[PHONE]"}</li>
-            <li>Address: {s.address || "[STORE ADDRESS]"}</li>
-            <li>Open: {s.openingHours || "[OPENING HOURS]"}</li>
+            {!isBlank(s.phone) && <li>Phone: {s.phone}</li>}
+            {!isBlank(s.address) && <li>Address: {s.address}</li>}
+            {!isBlank(s.openingHours) && <li>Open: {s.openingHours}</li>}
           </ul>
         </div>
       </div>

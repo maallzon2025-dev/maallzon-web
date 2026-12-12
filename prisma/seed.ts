@@ -58,13 +58,8 @@ const products: P[] = [
   { slug: "dadol-sour-watermelon", name: "DADDL Sour Watermelon 125 g", cat: "sweets-bars", price: 2.29, rating: 4.5, tint: LAVENDER, sku: "MZ-SW-0302", brand: "DADDL", sold: 45, stock: 0 },
 ];
 
-const nutrition = JSON.stringify([
-  { name: "Energy", per100: "[kcal]", perUnit: "[kcal]" },
-  { name: "Carbohydrates", per100: "[g]", perUnit: "[g]" },
-  { name: "of which sugars", per100: "[g]", perUnit: "[g]" },
-  { name: "Caffeine", per100: "[mg]", perUnit: "[mg]" },
-  { name: "Salt", per100: "[g]", perUnit: "[g]" },
-]);
+// filled in per product from the admin panel; empty until real values are known
+const nutrition = "[]";
 
 const customers = [
   ["Dilshod Karimov", "dilshod@example.com"], ["Madina Rahimova", "madina@example.com"],
@@ -109,7 +104,7 @@ async function main() {
         tags: [p.brand.toLowerCase(), p.size ? `${p.size} ml` : ""].filter(Boolean).join(","),
         details: JSON.stringify([
           p.size && p.size !== "PACK" ? `Volume: ${p.name.match(/\d+ ?ml/)?.[0] ?? p.size + " ml"} can` : `Pack: ${p.name}`,
-          `Brand: ${p.brand}`, "Country of origin: [COUNTRY]", "Store cool and dry. Best served chilled.",
+          `Brand: ${p.brand}`, "Store cool and dry. Best served chilled.",
         ]),
         nutrition,
         gallery: p.slug === "c4-cosmic-rainbow-473"
@@ -176,7 +171,7 @@ async function main() {
   const custIds: string[] = [];
   for (const [name, email] of customers) {
     const u = await db.user.create({ data: { name, email, role: "CUSTOMER", passwordHash: custHash, phone: "[phone]" } });
-    await db.address.create({ data: { userId: u.id, city: "[YOUR CITY]", street: "[Street, house, apartment]", isDefault: true } });
+    await db.address.create({ data: { userId: u.id, city: "Dubai", street: "Demo street 1", isDefault: true } });
     custIds.push(u.id);
   }
 
@@ -203,7 +198,7 @@ async function main() {
       await db.order.create({
         data: {
           number, userId: custIds[ci], name: customers[ci][0], email: customers[ci][1], phone: "[phone]",
-          city: "[YOUR CITY]", street: "[Street, house, apartment]", deliveryZone: "City centre",
+          city: "Dubai", street: "Demo street 1", deliveryZone: "City centre",
           deliveryCents: delivery, paymentMethod: rnd() > 0.4 ? "COD" : "CARD_ON_DELIVERY",
           paymentStatus: status === "DELIVERED" ? "PAID" : "UNPAID", status,
           subtotalCents: subtotal, totalCents: subtotal + delivery, createdAt: created,

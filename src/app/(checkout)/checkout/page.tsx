@@ -6,6 +6,7 @@ import { currentUser } from "@/lib/session";
 import { getSettings } from "@/lib/store";
 import { Steps } from "@/components/store/Steps";
 import { CheckoutForm } from "@/components/store/CheckoutForm";
+import { isBlank } from "@/lib/format";
 
 export const metadata = { title: "Checkout" };
 
@@ -39,7 +40,7 @@ export default async function CheckoutPage() {
           name: user?.name ?? "", phone: user?.phone ?? "", email: user?.email ?? "",
           city: address?.city ?? settings.city ?? "", street: address?.street ?? "", apartment: address?.apartment ?? "",
         }}
-        storeAddress={settings.address || "[STORE ADDRESS]"}
+        storeAddress={isBlank(settings.address) ? "Collect your order at our store" : settings.address}
       />
     </div>
   );

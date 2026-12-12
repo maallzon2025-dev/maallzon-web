@@ -56,3 +56,8 @@ export const PAYMENT_LABEL: Record<string, string> = {
   CARD_ON_DELIVERY: "Card on delivery",
   ONLINE: "Paid online",
 };
+
+/** Empty or a "[PLACEHOLDER]" left from the template: such text is hidden on the store. */
+export function isBlank(s?: string | null) {
+  return !s || !s.trim() || /\[[^\]]*\]/.test(s);
+}

@@ -2,16 +2,17 @@ import Image from "next/image";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { InstagramIcon } from "@/components/icons";
 import { getSettings } from "@/lib/store";
-import { money } from "@/lib/format";
+import { isBlank, money } from "@/lib/format";
 import { ContactForm } from "@/components/store/ContactForm";
 
 export const metadata = { title: "About, contact & FAQ" };
 
 export default async function AboutPage() {
   const s = await getSettings();
-  const city = s.city || "[YOUR CITY]";
+  const city = isBlank(s.city) ? "" : s.city;
+  const hasAddress = !isBlank(s.address);
   const faq = [
-    ["How fast is delivery?", `We deliver across ${city} in [DELIVERY TIME]. Orders over ${money(s.freeDeliveryOver, s.currencySymbol)} get free delivery.`],
+    ["How fast is delivery?", `We deliver fast${city ? ` across ${city}` : ""}. Orders over ${money(s.freeDeliveryOver, s.currencySymbol)} get free delivery.`],
     ["Which payment methods do you accept?", "Cash on delivery and card on delivery (the courier brings a terminal). Online card payment is coming soon."],
     ["Is there a minimum order?", "No — order a single can if you like. Delivery is free above the free-delivery amount."],
     ["Can I return a product?", "Unopened products can be returned within 14 days. If something arrives damaged, message us and we'll replace it."],
@@ -24,18 +25,18 @@ export default async function AboutPage() {
         <span className="tag tag-dark !px-3 !py-1.5 !text-[10px] tracking-[0.14em] uppercase">About us</span>
         <h1 className="display mt-5 max-w-[560px] text-[48px] sm:text-[64px]">Your shop for energy &amp; snacks.</h1>
         <p className="mt-4 max-w-[460px] text-[14px] text-white/90">
-          Maallzon brings energy drinks, chips, sweets and everyday snacks to your door. [Add a short story about how and why the shop started.]
+          Maallzon brings energy drinks, chips, sweets and everyday snacks to your door.
         </p>
         <Image src="/brand/logo-mark-white.png" alt="" width={202} height={253} className="absolute right-12 top-1/2 hidden w-[150px] -translate-y-1/2 md:block" />
       </section>
 
-      <section id="contact" className="mt-4 grid scroll-mt-6 grid-cols-2 gap-3 lg:grid-cols-4">
+      <section id="contact" className="mt-4 grid scroll-mt-6 grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
         {[
           [Mail, "Email", s.email, `mailto:${s.email}`],
           [InstagramIcon, "Instagram", s.instagram, `https://instagram.com/${ig}`],
-          [Phone, "Phone / WhatsApp", s.phone || "[PHONE]", s.phone ? `tel:${s.phone}` : undefined],
-          [Clock, "Opening hours", s.openingHours || "[OPENING HOURS]", undefined],
-        ].map(([Icon, label, value, href]) => {
+          [Phone, "Phone / WhatsApp", s.phone, `tel:${s.phone}`],
+          [Clock, "Opening hours", s.openingHours, undefined],
+        ].filter(([, , value]) => !isBlank(value as string)).map(([Icon, label, value, href]) => {
           const I = Icon as typeof Mail;
           const body = (
             <>
@@ -48,13 +49,14 @@ export default async function AboutPage() {
         })}
       </section>
 
-      <section className="mt-4 grid gap-4 lg:grid-cols-[1.15fr_1fr]">
+      <section className={`mt-4 grid gap-4 ${hasAddress ? "lg:grid-cols-[1.15fr_1fr]" : ""}`}>
         <div className="card p-6 sm:p-8">
           <h2 className="display text-[34px]">Send us a message</h2>
           <p className="mt-1 text-[13px] text-muted">Questions, bulk orders or a product you&apos;d like us to stock — we reply quickly.</p>
           <ContactForm />
         </div>
-        <div className="flex flex-col gap-3">
+        {/* map and pick-up card only once the store address is set in Admin → Settings */}
+        {hasAddress && <div className="flex flex-col gap-3">
           <div className="grid min-h-[260px] flex-1 place-items-center overflow-hidden rounded-[18px] bg-[#EFE6DC] text-[13px] text-muted">
             {s.address ? (
               <iframe
@@ -67,9 +69,9 @@ export default async function AboutPage() {
           </div>
           <div className="flex items-center gap-3 rounded-[18px] bg-ink p-4 text-white">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-orange"><MapPin size={18} /></span>
-            <span><b className="block text-[14px]">Visit or pick up</b><span className="text-[12px] text-white/70">{s.address || "[STORE ADDRESS]"}, {city}</span></span>
+            <span><b className="block text-[14px]">Visit or pick up</b><span className="text-[12px] text-white/70">{s.address}{city ? `, ${city}` : ""}</span></span>
           </div>
-        </div>
+        </div>}
       </section>
 
       <section id="faq" className="card mt-4 scroll-mt-6 p-6 sm:p-8">
@@ -88,8 +90,8 @@ export default async function AboutPage() {
       </section>
 
       <section id="terms" className="mt-4 grid scroll-mt-6 gap-4 md:grid-cols-2">
-        <div className="card p-6"><h2 className="text-[16px] font-bold">Terms</h2><p className="mt-2 text-[13px] text-muted">[Add your store terms: ordering, delivery, returns, pricing errors.]</p></div>
-        <div id="privacy" className="card scroll-mt-6 p-6"><h2 className="text-[16px] font-bold">Privacy</h2><p className="mt-2 text-[13px] text-muted">We use your name, phone, email and address only to deliver your orders and, if you opt in, to send offers. [Add your full privacy policy.]</p></div>
+        <div className="card p-6"><h2 className="text-[16px] font-bold">Terms</h2><p className="mt-2 text-[13px] text-muted">We confirm every order by phone or email before delivery. If a product runs out or a price is shown wrongly, we contact you before sending anything. Unopened products can be returned within 14 days.</p></div>
+        <div id="privacy" className="card scroll-mt-6 p-6"><h2 className="text-[16px] font-bold">Privacy</h2><p className="mt-2 text-[13px] text-muted">We use your name, phone, email and address only to deliver your orders and, if you opt in, to send offers.</p></div>
       </section>
     </div>
   );
