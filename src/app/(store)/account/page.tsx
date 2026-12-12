@@ -59,7 +59,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   );
 
   return (
-    <div className="container-mz grid gap-6 py-8 pb-16 lg:grid-cols-[250px_1fr]">
+    <div className="container-mz grid grid-cols-[minmax(0,1fr)] gap-6 py-8 pb-16 lg:grid-cols-[250px_minmax(0,1fr)]">
       <aside className="card h-fit p-4">
         <div className="flex items-center gap-3 border-b border-line px-2 pb-4">
           <span className="grid h-11 w-11 place-items-center rounded-full bg-orange text-[14px] font-bold text-white">{initials}</span>

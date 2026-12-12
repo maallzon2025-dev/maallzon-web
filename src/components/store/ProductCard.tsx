@@ -16,21 +16,24 @@ export function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) {
   const out = p.stock <= 0;
   return (
     <article className="group flex flex-col overflow-hidden rounded-[18px] border border-line bg-white transition-shadow hover:shadow-[0_8px_30px_rgba(28,23,18,0.08)]">
-      <div className="relative aspect-[3/2]" style={{ background: p.tint }}>
-        <Link href={`/product/${p.slug}`} className="absolute inset-0 grid place-items-center p-4 pt-6" aria-label={p.name}>
-          <Image
-            src={p.image}
-            alt={p.name}
-            width={260}
-            height={200}
-            className="h-full w-auto max-w-full object-contain transition-transform duration-300 group-hover:scale-[1.04]"
-          />
+      <div className="relative aspect-[3/2] overflow-hidden" style={{ background: p.tint }}>
+        <Link href={`/product/${p.slug}`} className="absolute inset-0 p-3 pt-6 sm:p-4 sm:pt-6" aria-label={p.name}>
+          {/* sized box + fill keeps tall images (e.g. Pringles) inside the frame on narrow phones */}
+          <span className="relative block h-full w-full">
+            <Image
+              src={p.image}
+              alt={p.name}
+              fill
+              sizes="(min-width: 1024px) 300px, (min-width: 768px) 33vw, 50vw"
+              className="object-contain transition-transform duration-300 group-hover:scale-[1.04]"
+            />
+          </span>
         </Link>
         <div className="absolute left-3 top-3"><Badge badge={p.badge} price={p.priceCents} old={p.oldPriceCents} /></div>
         <div className="absolute right-3 top-3"><FavButton id={p.id} active={fav} /></div>
         {out && <span className="tag tag-danger absolute bottom-3 left-3">Out of stock</span>}
       </div>
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
         <p className="text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">{p.category.name}</p>
         <Link href={`/product/${p.slug}`} className="mt-1 line-clamp-2 min-h-[2.6em] text-[13.5px] font-semibold leading-snug hover:text-orange-deep">
           {p.name}
@@ -39,14 +42,14 @@ export function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) {
           <Star size={12} className="fill-[#F5A524] text-[#F5A524]" />
           <b className="text-ink">{p.rating.toFixed(1)}</b> rating
         </p>
-        <div className="mt-auto flex items-end justify-between pt-3">
-          <p className="flex items-baseline gap-1.5">
-            <span className="price text-[24px] leading-none">{money(p.priceCents)}</span>
+        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+          <p className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-1.5">
             {p.oldPriceCents && p.oldPriceCents > p.priceCents && (
-              <span className="text-[11px] text-muted line-through">{money(p.oldPriceCents)}</span>
+              <span className="order-first whitespace-nowrap text-[11px] text-muted line-through sm:order-last">{money(p.oldPriceCents)}</span>
             )}
+            <span className="price whitespace-nowrap text-[19px] leading-none sm:text-[24px]">{money(p.priceCents)}</span>
           </p>
-          <AddButton id={p.id} disabled={out} />
+          <AddButton id={p.id} disabled={out} compact />
         </div>
       </div>
     </article>

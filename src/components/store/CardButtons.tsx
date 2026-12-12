@@ -4,7 +4,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import { Check, Heart, ShoppingBag } from "lucide-react";
 import { addToCart, toggleFavorite } from "@/app/actions/cart";
 
-export function AddButton({ id, disabled, label = "Add" }: { id: string; disabled?: boolean; label?: string }) {
+export function AddButton({ id, disabled, label = "Add", compact }: { id: string; disabled?: boolean; label?: string; compact?: boolean }) {
   const [pending, start] = useTransition();
   const [done, setDone] = useState(false);
   return (
@@ -20,11 +20,12 @@ export function AddButton({ id, disabled, label = "Add" }: { id: string; disable
           }
         })
       }
-      className="btn btn-primary btn-sm !gap-1 !px-3 !py-2 !text-[12px]"
+      className={`btn btn-primary btn-sm shrink-0 !gap-1 !py-2 !text-[12px] ${compact ? "!px-2.5 sm:!px-3" : "!px-3"}`}
       aria-label="Add to cart"
     >
       {done ? <Check size={14} /> : <ShoppingBag size={13} />}
-      {done ? "Added" : label}
+      {/* icon-only on phones in tight cards; aria-label still names the action */}
+      <span className={compact ? "hidden sm:inline" : undefined}>{done ? "Added" : label}</span>
     </button>
   );
 }

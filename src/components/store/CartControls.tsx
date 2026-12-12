@@ -22,7 +22,7 @@ export function LineActions({ k, productId, isFav }: { k: string; productId: str
       <button
         disabled={pending}
         onClick={() => start(async () => { if (!isFav) await toggleFavorite(productId); await removeFromCart(k); })}
-        className="text-orange-deep hover:underline"
+        className="whitespace-nowrap text-orange-deep hover:underline"
       >
         Save for later
       </button>

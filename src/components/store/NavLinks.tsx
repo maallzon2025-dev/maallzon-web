@@ -8,7 +8,7 @@ export function NavLinks({ links }: { links: { href: string; label: string }[] }
   const active = (href: string) =>
     href === "/" ? path === "/" : href === "/shop" ? path === "/shop" : path.startsWith(href);
   return (
-    <nav className="flex h-full items-center gap-7 overflow-x-auto no-scrollbar">
+    <nav className="flex h-full min-w-0 items-center gap-5 overflow-x-auto no-scrollbar lg:gap-7">
       {links.map((l) => (
         <Link
           key={l.href}

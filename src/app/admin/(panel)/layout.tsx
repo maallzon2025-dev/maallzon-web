@@ -54,7 +54,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </div>
           </div>
         </header>
-        <main className="p-4 pb-24 sm:p-6 lg:pb-10">{children}</main>
+        <main className="min-w-0 p-4 pb-24 sm:p-6 lg:pb-10">{children}</main>
       </div>
       <AdminMobileNav role={user.role} newOrders={newOrders} />
     </div>

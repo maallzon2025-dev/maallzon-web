@@ -14,7 +14,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
   return (
     <>
       <PageHead title="Categories" sub="Use the arrows to change the order shown in the store menu." />
-      <div className="grid items-start gap-4 xl:grid-cols-[1.4fr_1fr]">
+      <div className="grid items-start gap-4 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="overflow-x-auto rounded-[16px] border border-line bg-white px-4">
           <table className="w-full min-w-[520px]">
             <thead><tr className="border-b border-line"><th className={`${th} w-16`}>#</th><th className={th}>Category</th><th className={`${th} !text-right`}>Products</th><th className={`${th} !text-center`}>Visible in menu</th><th className={`${th} !text-right`}>Actions</th></tr></thead>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FilterPanel } from "./FilterPanel";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, LayoutGrid, List, SlidersHorizontal, Star } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, List, SlidersHorizontal, Star } from "lucide-react";
 import { db } from "@/lib/db";
 import { PAGE_SIZE, SORTS, searchCatalog, withParams, type CatalogParams } from "@/lib/catalog";
 import { favoriteIds } from "@/lib/store";
@@ -29,8 +29,8 @@ export async function Catalog({ base, params, fixedCat }: { base: string; params
     <div className="grid gap-6 lg:grid-cols-[230px_1fr]">
       {/* FILTERS */}
       <FilterPanel active={activeCount}>
-        <summary className="flex cursor-pointer list-none items-center justify-between p-5 pb-0 lg:cursor-default">
-          <span className="flex items-center gap-2 text-[15px] font-bold"><SlidersHorizontal size={16} /> Filters{activeCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-orange px-1 text-[10px] text-white">{activeCount}</span>}</span>
+        <summary className="flex cursor-pointer list-none items-center justify-between p-4 group-open:pb-0 sm:p-5 sm:group-open:pb-0 lg:cursor-default [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2 text-[15px] font-bold"><SlidersHorizontal size={16} /> Filters{activeCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-orange px-1 text-[10px] text-white">{activeCount}</span>}<ChevronDown size={16} className="text-muted transition-transform group-open:rotate-180 lg:hidden" /></span>
           <Link href={base} className="text-[12px] font-semibold text-orange-deep">Clear all</Link>
         </summary>
         <form action={base} className="p-5 pt-4 text-[13px]">

@@ -43,7 +43,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ number:
 
       <Panel><OrderProgress status={order.status} events={asc} /></Panel>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+      <div className="mt-4 grid gap-4 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="space-y-4">
           <Panel title="Items">
             <div className="overflow-x-auto">

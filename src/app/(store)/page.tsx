@@ -92,7 +92,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
 
       {/* FEATURES */}
       <section className="container-mz mt-5">
-        <div className="card grid grid-cols-2 gap-4 p-4 sm:p-5 lg:grid-cols-4">
+        <div className="card grid grid-cols-1 gap-4 p-4 min-[420px]:grid-cols-2 sm:p-5 lg:grid-cols-4">
           {[
             [Truck, "Fast delivery", `Across ${settings.city || "[YOUR CITY]"}`],
             [CreditCard, "Pay your way", "Card or cash on delivery"],

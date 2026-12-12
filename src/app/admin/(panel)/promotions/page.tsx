@@ -53,7 +53,7 @@ export default async function PromotionsPage({ searchParams }: { searchParams: P
         </div>
       )}
 
-      <div className="mt-5 grid items-start gap-4 xl:grid-cols-[1.4fr_1fr]">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section className="rounded-[16px] border border-line bg-white p-5">
           <h2 className="mb-2 text-[15px] font-bold">Discount codes</h2>
           <div className="overflow-x-auto">

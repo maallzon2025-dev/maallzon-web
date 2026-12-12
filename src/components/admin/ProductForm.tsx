@@ -90,7 +90,7 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
       {state?.error && <p role="alert" className="mb-4 rounded-xl bg-danger-soft px-4 py-3 text-[13px] font-semibold text-danger">{state.error}</p>}
       {state?.ok && !pending && <p role="status" className="mb-4 rounded-xl bg-success-soft px-4 py-3 text-[13px] font-semibold text-success">{state.ok}</p>}
 
-      <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+      <div className="grid gap-4 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="space-y-4">
           <section className={box}>
             <h2 className={h2}>Basic information</h2>

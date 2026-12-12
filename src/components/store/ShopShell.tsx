@@ -8,10 +8,11 @@ import { Breadcrumbs } from "./Breadcrumbs";
 export function ShopShell({
   title, description, image, base, sp, fixedCat, drinks,
 }: { title: string; description: string | null; image: string | null; base: string; sp: CatalogParams; fixedCat?: string; drinks?: boolean }) {
-  const short = title.split(" ")[0].toLowerCase();
+  const first = title.split(" ")[0].toLowerCase();
+  const short = first === "all" ? "" : first; // "All products" page: chip reads "All", not "All all"
   const chips: [string, Record<string, string | undefined>, boolean][] = drinks
     ? [
-        [`All ${short}`, { sugar: undefined, size: undefined, deals: undefined }, !sp.sugar && !sp.size && !sp.deals],
+        [`All ${short}`.trim(), { sugar: undefined, size: undefined, deals: undefined }, !sp.sugar && !sp.size && !sp.deals],
         ["Original", { sugar: "regular", size: undefined }, sp.sugar === "regular"],
         ["Zero sugar", { sugar: "zero", size: undefined }, sp.sugar === "zero"],
         ["Deals", { deals: "1", sugar: undefined, size: undefined }, !!sp.deals],
@@ -20,7 +21,7 @@ export function ShopShell({
         ["Packs & boxes", { size: "PACK", sugar: undefined }, sp.size === "PACK"],
       ]
     : [
-        [`All ${short}`, { deals: undefined, instock: undefined }, !sp.deals && !sp.instock],
+        [`All ${short}`.trim(), { deals: undefined, instock: undefined }, !sp.deals && !sp.instock],
         ["Deals", { deals: "1" }, !!sp.deals],
         ["In stock", { instock: "1" }, !!sp.instock],
       ];
@@ -33,7 +34,7 @@ export function ShopShell({
           {description && <p className="mt-2 text-[14px] text-white/90">{description}</p>}
         </div>
         {image && (
-          <Image src={image} alt="" width={523} height={206} className="absolute right-6 top-1/2 hidden h-[80%] w-auto -translate-y-1/2 object-contain sm:block" />
+          <Image src={image} alt="" width={523} height={206} className="absolute right-6 top-1/2 hidden h-[80%] w-auto -translate-y-1/2 object-contain lg:block" />
         )}
       </section>
       <div className="my-5 flex gap-2 overflow-x-auto no-scrollbar">

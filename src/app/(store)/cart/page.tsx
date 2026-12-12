@@ -61,18 +61,19 @@ export default async function CartPage() {
           </div>
           <div className="space-y-3">
             {cart.items.map((i) => (
-              <div key={i.key} className="card flex flex-wrap items-center gap-4 p-4 sm:flex-nowrap">
+              <div key={i.key} className="card flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap">
                 <Link href={`/product/${i.product.slug}`} className="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-xl" style={{ background: i.product.tint }}>
                   <Image src={i.product.image} alt="" width={70} height={70} className="h-[58px] w-auto object-contain" />
                 </Link>
-                <div className="min-w-0 flex-1">
+                {/* phones: details sit beside the picture; stepper and line total wrap to a second row */}
+                <div className="min-w-0 basis-[calc(100%-88px)] sm:flex-1 sm:basis-auto">
                   <p className="text-[10px] font-semibold tracking-[0.1em] text-muted uppercase">{i.product.category.name}</p>
                   <Link href={`/product/${i.product.slug}`} className="block text-[14px] font-semibold">{i.product.name}{i.variant && i.variant.name !== "Single can" ? ` · ${i.variant.name}` : ""}</Link>
                   <p className="text-[11px] text-muted">{money(i.unit, sym)} each</p>
                   <LineActions k={i.key} productId={i.product.id} isFav={favs.includes(i.product.id)} />
                 </div>
                 <QtyStepper k={i.key} qty={i.qty} max={Math.min(i.stock, 99)} />
-                <p className="price w-20 text-right text-[22px]">{money(i.total, sym)}</p>
+                <p className="price ml-auto whitespace-nowrap text-right text-[22px] sm:ml-0 sm:w-24">{money(i.total, sym)}</p>
               </div>
             ))}
           </div>

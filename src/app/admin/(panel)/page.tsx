@@ -132,7 +132,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Stat label="New customers" value={String(newCustomers)} delta={`${Math.abs(pct(newCustomers, prevCustomers)).toFixed(1)}%`} good={newCustomers >= prevCustomers} />
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1.75fr_1fr]">
+      <div className="mt-4 grid gap-4 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
         <Panel title={`Revenue per day, ${fmtDay(start)} – ${fmtDay(today0)}`} action={<span className="text-[11px] text-muted">Today so far: {money(todayTotal, sym)}</span>}>
           <div className="relative mt-8 flex h-[230px] gap-2 pl-10">
             <div className="absolute inset-y-0 left-0 flex w-9 flex-col justify-between pb-6 text-right text-[10px] text-muted">
@@ -181,7 +181,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </Panel>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1.75fr_1fr]">
+      <div className="mt-4 grid gap-4 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
         <Panel title="Recent orders" action={<Link href="/admin/orders" className="text-[12px] font-semibold text-orange-deep">View all</Link>}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[480px]">

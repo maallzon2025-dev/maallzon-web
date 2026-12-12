@@ -39,10 +39,10 @@ export async function Header() {
         <div className="container-mz flex h-[72px] items-center gap-4 lg:gap-8">
           <MobileMenu links={[{ href: "/", label: "Home" }, { href: "/shop", label: "All products" }, ...menu, { href: "/shop?deals=1", label: "Deals of the week" }]} />
           <Logo />
-          <div className="hidden md:block flex-1 max-w-[700px]">
+          <div className="hidden min-w-0 flex-1 max-w-[700px] md:block">
             <Suspense><SearchBox /></Suspense>
           </div>
-          <div className="ml-auto flex items-center gap-3 sm:gap-5">
+          <div className="ml-auto flex items-center gap-2 sm:gap-4 lg:gap-5">
             <Link href="/favorites" className="relative p-1.5" aria-label="Favorites">
               <Heart size={21} strokeWidth={2} />
               {favs.length > 0 && (
@@ -59,17 +59,17 @@ export async function Header() {
               ) : (
                 <UserRound size={22} strokeWidth={2} />
               )}
-              <span className="leading-tight">
+              <span className="hidden leading-tight lg:block">
                 <span className="block text-[11px] text-muted">{user ? `Hi, ${firstName}` : "Hello, guest"}</span>
                 <span className="block text-[13px] font-semibold">{user ? "My account" : "Sign in"}</span>
               </span>
             </Link>
             {user && user.role !== "CUSTOMER" && (
-              <Link href="/admin" className="hidden rounded-full border-[1.5px] border-orange px-3.5 py-2 text-[12px] font-bold text-orange-deep sm:inline-flex">
+              <Link href="/admin" className="hidden whitespace-nowrap rounded-full border-[1.5px] border-orange px-3.5 py-2 text-[12px] font-bold text-orange-deep lg:inline-flex">
                 Admin panel
               </Link>
             )}
-            <Link href="/cart" className="relative flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-white" aria-label="Cart">
+            <Link href="/cart" className="relative flex shrink-0 items-center gap-2 rounded-full bg-ink px-3.5 py-2.5 text-white sm:px-4" aria-label="Cart">
               <span className="relative">
                 <ShoppingBag size={19} />
                 {cart.count > 0 && (
@@ -78,7 +78,7 @@ export async function Header() {
                   </span>
                 )}
               </span>
-              <span className="text-[14px] font-bold">{money(cart.subtotal, settings.currencySymbol)}</span>
+              <span className="hidden whitespace-nowrap text-[14px] font-bold min-[400px]:inline">{money(cart.subtotal, settings.currencySymbol)}</span>
             </Link>
           </div>
         </div>
@@ -89,9 +89,9 @@ export async function Header() {
 
       {/* category nav */}
       <div className="hidden md:block border-b border-line">
-        <div className="container-mz flex h-12 items-center justify-between">
+        <div className="container-mz flex h-12 items-center justify-between gap-6">
           <NavLinks links={[{ href: "/", label: "Home" }, { href: "/shop", label: "All products" }, ...menu]} />
-          <Link href="/shop?deals=1" className="flex items-center gap-1.5 text-[13px] font-semibold text-orange-deep">
+          <Link href="/shop?deals=1" className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold text-orange-deep">
             <Tag size={14} /> Deals of the week
           </Link>
         </div>
