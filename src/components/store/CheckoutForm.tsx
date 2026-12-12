@@ -103,7 +103,7 @@ export function CheckoutForm(props: {
           </button>
         </div>
         <p className="mt-3 text-center text-[11px] text-muted max-md:hidden">
-          By placing your order you agree to our <Link href="/about#terms" className="text-orange-deep underline">Terms</Link> and <Link href="/about#privacy" className="text-orange-deep underline">Privacy policy</Link>.
+          By placing your order you agree to our <Link href="/terms" className="text-orange-deep underline">Terms</Link> and <Link href="/privacy" className="text-orange-deep underline">Privacy policy</Link>.
         </p>
       </aside>
 
@@ -114,7 +114,7 @@ export function CheckoutForm(props: {
           {pending ? "Placing order…" : `Place order · ${m(total)}`}
         </button>
         <p className="mt-2 text-center text-[10.5px] text-muted">
-          By ordering you agree to our <Link href="/about#terms" className="underline">Terms</Link> and <Link href="/about#privacy" className="underline">Privacy policy</Link>.
+          By ordering you agree to our <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy policy</Link>.
         </p>
       </div>
     </form>

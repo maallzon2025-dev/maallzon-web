@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { InstagramIcon } from "@/components/icons";
 import { getSettings } from "@/lib/store";
@@ -12,6 +13,7 @@ export default async function AboutPage() {
   const city = isBlank(s.city) ? "" : s.city;
   const hasAddress = !isBlank(s.address);
   const faq = [
+    ["Are your products for export?", "Yes. All products are sold and supplied for export purposes only. The buyer takes care of customs and import rules in the destination country — see our Terms & Conditions."],
     ["How fast is delivery?", `We deliver fast${city ? ` across ${city}` : ""}. Orders over ${money(s.freeDeliveryOver, s.currencySymbol)} get free delivery.`],
     ["Which payment methods do you accept?", "Cash on delivery and card on delivery (the courier brings a terminal). Online card payment is coming soon."],
     ["Is there a minimum order?", "No — order a single can if you like. Delivery is free above the free-delivery amount."],
@@ -90,8 +92,8 @@ export default async function AboutPage() {
       </section>
 
       <section id="terms" className="mt-4 grid scroll-mt-6 gap-4 md:grid-cols-2">
-        <div className="card p-6"><h2 className="text-[16px] font-bold">Terms</h2><p className="mt-2 text-[13px] text-muted">We confirm every order by phone or email before delivery. If a product runs out or a price is shown wrongly, we contact you before sending anything. Unopened products can be returned within 14 days.</p></div>
-        <div id="privacy" className="card scroll-mt-6 p-6"><h2 className="text-[16px] font-bold">Privacy</h2><p className="mt-2 text-[13px] text-muted">We use your name, phone, email and address only to deliver your orders and, if you opt in, to send offers.</p></div>
+        <Link href="/terms" className="card p-6 hover:border-orange"><h2 className="text-[16px] font-bold">Terms &amp; Conditions →</h2><p className="mt-2 text-[13px] text-muted">All products are sold for export. Ordering, payment, delivery, returns and liability.</p></Link>
+        <Link id="privacy" href="/privacy" className="card scroll-mt-6 p-6 hover:border-orange"><h2 className="text-[16px] font-bold">Privacy Policy →</h2><p className="mt-2 text-[13px] text-muted">What data we collect, how we use it for delivery and export, and your rights.</p></Link>
       </section>
     </div>
   );

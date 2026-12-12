@@ -56,8 +56,8 @@ export async function Footer() {
             ))}
           </div>
           <div className="flex gap-5">
-            <Link href="/about#privacy" className="hover:text-white">Privacy</Link>
-            <Link href="/about#terms" className="hover:text-white">Terms</Link>
+            <Link href="/privacy" className="hover:text-white">Privacy</Link>
+            <Link href="/terms" className="hover:text-white">Terms</Link>
           </div>
         </div>
       </div>

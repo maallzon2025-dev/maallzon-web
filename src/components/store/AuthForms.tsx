@@ -101,7 +101,7 @@ export function RegisterForm({ next }: { next?: string }) {
       </div>
       <label className="flex items-start gap-2 text-[12px]">
         <input type="checkbox" name="terms" required className="mt-0.5 h-4 w-4" />
-        <span>I agree to the <Link href="/about#terms" className="text-orange-deep underline">Terms</Link> and <Link href="/about#privacy" className="text-orange-deep underline">Privacy policy</Link></span>
+        <span>I agree to the <Link href="/terms" className="text-orange-deep underline">Terms</Link> and <Link href="/privacy" className="text-orange-deep underline">Privacy policy</Link></span>
       </label>
       <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="newsletter" className="h-4 w-4" /> Send me deals and new flavours by email</label>
       {state?.error && <p role="alert" className="rounded-lg bg-danger-soft p-3 text-[13px] text-danger">{state.error}</p>}
