@@ -14,8 +14,8 @@ export async function Footer() {
   ];
   return (
     <footer className="bg-ink text-white">
-      <div className="container-mz grid gap-10 py-12 md:grid-cols-[1.6fr_1fr_1fr_1fr_1.3fr]">
-        <div>
+      <div className="container-mz grid grid-cols-2 gap-x-6 gap-y-9 py-10 sm:py-12 md:grid-cols-[1.6fr_1fr_1fr_1fr_1.3fr] md:gap-10">
+        <div className="col-span-2 md:col-span-1">
           <Logo dark />
           <p className="mt-4 max-w-[260px] text-[13px] leading-relaxed text-white/75">
             Energy drinks, snacks and everyday treats — delivered to your door.
@@ -36,10 +36,10 @@ export async function Footer() {
             </ul>
           </div>
         ))}
-        <div>
+        <div className="min-w-0">
           <h3 className="display mb-4 text-[17px] text-orange">Contact</h3>
           <ul className="space-y-2.5 text-[13px] text-white/80">
-            <li className="text-white">{s.email}</li>
+            <li className="break-words text-white">{s.email}</li>
             <li>Phone: {s.phone || "[PHONE]"}</li>
             <li>Address: {s.address || "[STORE ADDRESS]"}</li>
             <li>Open: {s.openingHours || "[OPENING HOURS]"}</li>
@@ -49,7 +49,7 @@ export async function Footer() {
       <div className="border-t border-white/10">
         <div className="container-mz flex flex-col items-center justify-between gap-3 py-5 text-[11px] text-white/60 sm:flex-row">
           <p>© {new Date().getFullYear()} Maallzon. All rights reserved.</p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-center gap-2">
             {["Visa", "Mastercard", "Cash on delivery"].map((p) => (
               <span key={p} className="rounded-md border border-white/20 px-2.5 py-1 text-white/80">{p}</span>
             ))}

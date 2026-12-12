@@ -55,22 +55,22 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
   return (
     <div className="pb-16">
       {/* HERO */}
-      <section className="container-mz grid gap-4 pt-6 lg:grid-cols-[2fr_1fr]">
+      <section className="container-mz grid grid-cols-[minmax(0,1fr)] gap-3 pt-4 sm:gap-4 sm:pt-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         {hero && (
           <div className="relative overflow-hidden rounded-[24px] bg-orange text-white">
             <div className="pointer-events-none absolute -right-24 -top-24 h-[520px] w-[520px] rounded-full bg-white/[0.07]" />
             <div className="pointer-events-none absolute -bottom-40 right-40 h-[360px] w-[360px] rounded-full border-[40px] border-black/[0.06]" />
-            <div className="relative grid items-center gap-4 p-7 sm:p-9 md:grid-cols-[1.05fr_1fr]">
+            <div className="relative grid items-center gap-2 p-6 pb-0 sm:gap-4 sm:p-9 md:grid-cols-[1.05fr_1fr] md:pb-9">
               <div>
                 {hero.eyebrow && <span className="tag tag-dark !px-3 !py-1.5 !text-[10px] tracking-[0.14em] uppercase">{hero.eyebrow}</span>}
-                <h1 className="display mt-5 text-[54px] sm:text-[66px]"><Lines text={hero.title} /></h1>
-                <p className="mt-5 max-w-[360px] text-[14px] leading-relaxed text-white/90">{hero.subtitle}</p>
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <Link href={hero.href} className="btn btn-dark !px-6 !py-3">{hero.linkLabel} <ArrowRight size={16} /></Link>
-                  <Link href="/shop?deals=1" className="btn bg-white text-ink !px-6 !py-3 hover:bg-cream">View deals</Link>
+                <h1 className="display mt-4 text-[46px] sm:mt-5 sm:text-[66px]"><Lines text={hero.title} /></h1>
+                <p className="mt-3 max-w-[360px] text-[14px] leading-relaxed text-white/90 sm:mt-5">{hero.subtitle}</p>
+                <div className="mt-5 flex flex-wrap gap-2.5 sm:mt-6 sm:gap-3">
+                  <Link href={hero.href} className="btn btn-dark !px-5 !py-3 sm:!px-6">{hero.linkLabel} <ArrowRight size={16} /></Link>
+                  <Link href="/shop?deals=1" className="btn bg-white text-ink !px-5 !py-3 hover:bg-cream sm:!px-6">View deals</Link>
                 </div>
               </div>
-              <div className="relative mx-auto w-full max-w-[420px]">
+              <div className="relative mx-auto w-full max-w-[250px] sm:max-w-[340px] md:max-w-[420px]">
                 <Image src={hero.image} alt="" width={568} height={475} priority className="h-auto w-full [mask-image:radial-gradient(ellipse_at_center,#000_62%,transparent_78%)]" />
               </div>
             </div>
@@ -78,10 +78,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         )}
         <div className="grid gap-4">
           {side.map((b) => (
-            <Link key={b.id} href={b.href} className={`group relative flex min-h-[170px] items-center overflow-hidden rounded-[24px] p-6 ${THEME[b.theme] ?? THEME.orange}`}>
+            <Link key={b.id} href={b.href} className={`group relative flex min-h-[140px] items-center overflow-hidden rounded-[24px] p-5 sm:min-h-[170px] sm:p-6 ${THEME[b.theme] ?? THEME.orange}`}>
               <div className="relative z-10 max-w-[56%]">
                 <p className={`eyebrow ${b.theme === "dark" ? "!text-volt" : ""}`}>{b.eyebrow}</p>
-                <h3 className="display mt-2 text-[30px]"><Lines text={b.title} /></h3>
+                <h3 className="display mt-2 text-[26px] sm:text-[30px]"><Lines text={b.title} /></h3>
                 <p className={`mt-3 text-[13px] font-semibold ${b.theme === "dark" ? "text-volt" : "text-orange-deep"}`}>{b.linkLabel} →</p>
               </div>
               <Image src={b.image} alt="" width={300} height={240} className="absolute bottom-0 right-0 h-[92%] w-auto object-contain transition-transform duration-300 group-hover:scale-105 [mask-image:linear-gradient(to_right,transparent,#000_14%)]" />
