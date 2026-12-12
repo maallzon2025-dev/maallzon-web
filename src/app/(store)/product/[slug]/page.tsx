@@ -47,7 +47,8 @@ export default async function ProductPage({ params }: Props) {
   ]);
   const gallery = parse<string[]>(p.gallery, []);
   const images = gallery.length ? gallery : [p.image];
-  if (gallery.length && images.length < 4) images.push(p.image);
+  // galleries saved from the admin already start with the main photo; older ones don't include it
+  if (gallery.length && !images.includes(p.image) && images.length < 4) images.push(p.image);
   const details = parse<string[]>(p.details, []).filter((d) => !isBlank(d));
   // rows still holding template values like "[g]" are not shown; the table goes when none are left
   const nutrition = parse<{ name: string; per100: string; perUnit: string }[]>(p.nutrition, []).filter((n) => !isBlank(n.per100) || !isBlank(n.perUnit));

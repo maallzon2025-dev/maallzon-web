@@ -30,6 +30,7 @@ type P = {
   slug: string; name: string; cat: string; price: number; old?: number; rating: number;
   badge?: string; size?: string; tint: string; sku: string; brand: string; stock?: number;
   best?: boolean; isNew?: boolean; home?: boolean; sugarFree?: boolean; sold?: number; desc?: string;
+  gallery?: string[];
 };
 
 const PEACH = "#FDE7DA", GREEN = "#EEF2DD", YELLOW = "#FFF2D6", PINK = "#FBE4EE", BLUE = "#E2EDFA",
@@ -56,6 +57,26 @@ const products: P[] = [
   { slug: "tiffany-bugles-cheese", name: "Tiffany Bugles Cheese 75 g", cat: "snacks-chips", price: 1.29, rating: 4.5, badge: "New", tint: GREY, sku: "MZ-SN-0202", brand: "Tiffany", isNew: true, sold: 35, stock: 4 },
   { slug: "asf-tortilla-salted", name: "ASF Tortilla Chips Salted", cat: "snacks-chips", price: 2.49, old: 2.99, rating: 4.6, badge: "SALE", tint: GREY, sku: "MZ-SN-0203", brand: "ASF", isNew: true, sold: 28, stock: 6 },
   { slug: "dadol-sour-watermelon", name: "DADDL Sour Watermelon 125 g", cat: "sweets-bars", price: 2.29, rating: 4.5, tint: LAVENDER, sku: "MZ-SW-0302", brand: "DADDL", sold: 45, stock: 0 },
+  // Monster range (same rows as migration 20261212180000_monster_range)
+  { slug: "monster-original-500", name: "Monster Energy Original 500 ml", cat: "energy-drinks", price: 2.49, rating: 4.5, badge: "New", size: "500", tint: GREEN, sku: "MZ-EN-0510", brand: "Monster Energy", isNew: true,
+    gallery: ["/products/monster-original-500.png", "/products/monster-trio.webp", "/products/monster-original-24.png"],
+    desc: "The original Monster Energy with taurine and ginseng — the classic green claw. Best served ice-cold." },
+  { slug: "monster-ultra-white-500", name: "Monster Energy Ultra Zero Sugar 500 ml", cat: "energy-drinks", price: 2.49, rating: 4.5, badge: "Zero sugar", size: "500", tint: GREY, sku: "MZ-EN-0511", brand: "Monster Energy", isNew: true, sugarFree: true,
+    gallery: ["/products/monster-ultra-white-500.png", "/products/monster-trio.webp", "/products/monster-ultra-white-24.png"],
+    desc: "Monster Ultra — the white can: light, crisp citrus taste with zero sugar. Best served ice-cold." },
+  { slug: "monster-ultra-blue-hawaiian", name: "Monster Energy Ultra Blue Hawaiian 473 ml", cat: "energy-drinks", price: 2.49, rating: 4.5, badge: "Zero sugar", size: "500", tint: BLUE, sku: "MZ-EN-0512", brand: "Monster Energy", isNew: true, sugarFree: true,
+    gallery: ["/products/monster-ultra-blue-hawaiian.png", "/products/monster-mix-12.png"],
+    desc: "Monster Ultra Blue Hawaiian — tropical fruit flavour with zero sugar. Best served ice-cold." },
+  { slug: "monster-original-24", name: "Monster Energy Original 24 × 500 ml", cat: "packs-deals", price: 54.99, rating: 4.5, badge: "New", size: "PACK", tint: GREEN, sku: "MZ-PK-0603", brand: "Monster Energy", isNew: true,
+    gallery: ["/products/monster-original-24.png", "/products/monster-original-500.png"],
+    desc: "A tray of 24 original Monster Energy cans (500 ml each) — better value for the office, gym or shop." },
+  { slug: "monster-ultra-white-24", name: "Monster Energy Ultra Zero Sugar 24 × 500 ml", cat: "packs-deals", price: 54.99, rating: 4.5, badge: "Zero sugar", size: "PACK", tint: GREY, sku: "MZ-PK-0604", brand: "Monster Energy", isNew: true, sugarFree: true,
+    gallery: ["/products/monster-ultra-white-24.png", "/products/monster-ultra-white-500.png"],
+    desc: "A tray of 24 Monster Ultra zero-sugar cans (500 ml each)." },
+  { slug: "monster-rio-punch-12", name: "Monster Energy Rio Punch 12 × 500 ml", cat: "packs-deals", price: 27.99, rating: 4.5, badge: "New", size: "PACK", tint: GREEN, sku: "MZ-PK-0605", brand: "Monster Energy", isNew: true,
+    desc: "Juiced Monster Rio Punch — energy with a tropical fruit-punch taste. A tray of 12 cans (500 ml each)." },
+  { slug: "monster-mix-12", name: "Monster Energy Mix — 12 flavours (473 ml)", cat: "packs-deals", price: 27.99, rating: 4.5, badge: "New", size: "PACK", tint: LAVENDER, sku: "MZ-PK-0606", brand: "Monster Energy", isNew: true,
+    desc: "Twelve different Monster flavours in one box — try them all and find your favourite." },
 ];
 
 // filled in per product from the admin panel; empty until real values are known
@@ -109,7 +130,9 @@ async function main() {
         nutrition,
         gallery: p.slug === "c4-cosmic-rainbow-473"
           ? JSON.stringify(["/products/c4-cosmic-rainbow-473-large.png", "/products/c4-cosmic-rainbow-12.png"])
-          : "[]",
+          : p.slug === "monster-zero-500"
+            ? JSON.stringify(["/products/monster-zero-500.png", "/products/monster-trio.webp"])
+            : JSON.stringify(p.gallery ?? []),
       },
     });
     prodIds[p.slug] = row.id;
