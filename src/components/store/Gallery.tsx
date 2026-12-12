@@ -38,9 +38,8 @@ export function Gallery({ images, tint, name, badges, productId, fav }: { images
           {pics.map((src, k) => (
             <div key={src + k} className="relative aspect-square w-full shrink-0 snap-start">
               <div className="absolute inset-0 m-auto h-[60%] w-[60%] rounded-full bg-[#FFD9B8]/70" />
-              {/* flush with the top edge, so photos cropped at the top don't show a cut */}
-              <div className="absolute inset-x-[6%] bottom-[7%] top-0">
-                <Image src={src} alt={k === 0 ? name : ""} fill sizes="100vw" priority={k === 0} className="object-contain object-top" />
+              <div className="absolute inset-[9%]">
+                <Image src={src} alt={k === 0 ? name : ""} fill sizes="100vw" priority={k === 0} className="object-contain" />
               </div>
             </div>
           ))}
@@ -62,8 +61,8 @@ export function Gallery({ images, tint, name, badges, productId, fav }: { images
       <div className="max-md:hidden">
         <div className="relative aspect-[5/4] overflow-hidden rounded-[22px]" style={{ background: tint }}>
           <div className="absolute inset-0 m-auto h-[62%] w-[62%] rounded-full bg-[#FFD9B8]/70" />
-          <div className="absolute inset-x-[8%] bottom-[5%] top-0">
-            <Image src={images[i]} alt={name} fill sizes="(min-width: 1024px) 600px, 60vw" priority className="object-contain object-top" />
+          <div className="absolute inset-[8%]">
+            <Image src={images[i]} alt={name} fill sizes="(min-width: 1024px) 600px, 60vw" priority className="object-contain" />
           </div>
           <div className="absolute start-4 top-4 flex flex-col items-start gap-2">{badges}</div>
         </div>
