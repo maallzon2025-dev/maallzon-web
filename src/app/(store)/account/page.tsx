@@ -107,7 +107,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                   </div>
                   <Link href={`/order/${active.number}`} className="btn bg-white text-ink btn-sm">{t("Order details")}</Link>
                 </div>
-                <div className="mt-4 [&_.text-muted]:text-white/50 [&_.text-ink]:text-white"><OrderProgress status={active.status} events={active.events} compact /></div>
+                <div className="mt-4 [&_.text-muted]:text-white/50 [&_.text-ink]:text-white"><OrderProgress t={t} status={active.status} events={active.events} compact /></div>
               </div>
             )}
             <section className="card mt-4 p-5 sm:p-6">

@@ -31,7 +31,7 @@ function Lines({ text }: { text: string }) {
   return (
     <>
       {text.split("\n").map((l, i) => (
-        <span key={i} className="block">{l}</span>
+        <bdi key={i} className="block">{l}</bdi>
       ))}
     </>
   );
@@ -136,11 +136,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             <div className="pointer-events-none absolute -bottom-40 end-40 h-[360px] w-[360px] rounded-full border-[40px] border-black/[0.06]" />
             <div className="relative grid items-center gap-4 p-6 sm:p-8 md:grid-cols-[1.05fr_1fr] md:p-9">
               <div>
-                {hero.eyebrow && <span className="tag tag-dark !px-3 !py-1.5 !text-[10px] tracking-[0.14em] uppercase">{hero.eyebrow}</span>}
+                {hero.eyebrow && <span className="tag tag-dark !px-3 !py-1.5 !text-[10px] tracking-[0.14em] uppercase"><bdi>{hero.eyebrow}</bdi></span>}
                 <h1 className="display relative z-10 mt-4 text-[42px] sm:mt-5 sm:text-[60px] md:text-[66px]"><Lines text={hero.title} /></h1>
-                <p className="relative z-10 mt-3 max-w-[56%] text-[13px] leading-relaxed text-white/90 sm:mt-5 sm:text-[14px] md:max-w-[360px]">{hero.subtitle}</p>
+                <p className="relative z-10 mt-3 max-w-[56%] text-[13px] leading-relaxed text-white/90 sm:mt-5 sm:text-[14px] md:max-w-[360px]"><bdi>{hero.subtitle}</bdi></p>
                 <div className="relative z-10 mt-5 flex flex-wrap gap-2.5 sm:mt-6 sm:gap-3">
-                  <Link href={hero.href} className="btn btn-dark !px-5 !py-3 sm:!px-6">{hero.linkLabel} <ArrowRight size={16} className="flip-rtl" /></Link>
+                  <Link href={hero.href} className="btn btn-dark !px-5 !py-3 sm:!px-6"><bdi>{hero.linkLabel}</bdi> <ArrowRight size={16} className="flip-rtl" /></Link>
                   <Link href="/shop?deals=1" className="btn bg-white text-ink !px-5 !py-3 hover:bg-cream sm:!px-6">{t("View deals")}</Link>
                 </div>
               </div>
@@ -154,9 +154,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
           {side.map((b) => (
             <Link key={b.id} href={b.href} className={`group relative flex min-h-[140px] items-center overflow-hidden rounded-[24px] p-5 sm:min-h-[170px] sm:p-6 ${THEME[b.theme] ?? THEME.orange}`}>
               <div className="relative z-10 max-w-[56%]">
-                <p className={`eyebrow ${b.theme === "dark" ? "!text-volt" : ""}`}>{b.eyebrow}</p>
+                <p className={`eyebrow ${b.theme === "dark" ? "!text-volt" : ""}`}><bdi>{b.eyebrow}</bdi></p>
                 <h3 className="display mt-2 text-[26px] sm:text-[30px]"><Lines text={b.title} /></h3>
-                <p className={`mt-3 text-[13px] font-semibold ${b.theme === "dark" ? "text-volt" : "text-orange-deep"}`}>{b.linkLabel} <span className="inline-block flip-rtl">→</span></p>
+                <p className={`mt-3 text-[13px] font-semibold ${b.theme === "dark" ? "text-volt" : "text-orange-deep"}`}><bdi>{b.linkLabel}</bdi> <span className="inline-block flip-rtl">→</span></p>
               </div>
               <Image src={b.image} alt="" width={300} height={240} className="absolute bottom-0 end-0 h-[92%] w-auto object-contain transition-transform duration-300 group-hover:scale-105 [mask-image:linear-gradient(to_right,transparent,#000_14%)]" />
             </Link>

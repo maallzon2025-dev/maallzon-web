@@ -49,12 +49,12 @@ export function BannerCarousel({ slides }: { slides: Slide[] }) {
         {slides.map((s, i) => (
           <Link key={s.id} href={s.href} className={`relative flex h-[160px] w-full shrink-0 snap-start items-center overflow-hidden px-4 ${THEME[s.theme] ?? THEME.orange}`}>
             <div className="relative z-10 max-w-[58%]">
-              {s.eyebrow && <p className={`text-[10px] font-bold tracking-[0.14em] uppercase ${s.theme === "dark" ? "text-volt" : s.theme === "peach" ? "text-orange-deep" : "text-white/85"}`}>{s.eyebrow}</p>}
+              {s.eyebrow && <p className={`text-[10px] font-bold tracking-[0.14em] uppercase ${s.theme === "dark" ? "text-volt" : s.theme === "peach" ? "text-orange-deep" : "text-white/85"}`}><bdi>{s.eyebrow}</bdi></p>}
               <p className="display mt-1 text-[25px] leading-[0.95]">
-                {s.title.split("\n").map((l, k) => <span key={k} className="block">{l}</span>)}
+                {s.title.split("\n").map((l, k) => <bdi key={k} className="block">{l}</bdi>)}
               </p>
               <span className={`mt-3 inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[12px] font-semibold ${s.theme === "dark" ? "bg-orange text-white" : "bg-ink text-white"}`}>
-                {s.linkLabel} <ArrowRight size={13} className="flip-rtl" />
+                <bdi>{s.linkLabel}</bdi> <ArrowRight size={13} className="flip-rtl" />
               </span>
             </div>
             <Image src={s.image} alt="" width={300} height={240} priority={i === 0} className="absolute bottom-0 end-0 h-[94%] w-auto max-w-[55%] object-contain object-right-bottom" />

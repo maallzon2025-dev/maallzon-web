@@ -12,7 +12,8 @@ export function percentOff(price: number, old?: number | null) {
 }
 
 export function orderNo(n: number) {
-  return `#MZ-${n}`;
+  // left-to-right isolate keeps "#MZ-10482" in order inside Arabic text
+  return `\u2066#MZ-${n}\u2069`;
 }
 
 export function shortDate(d: Date) {

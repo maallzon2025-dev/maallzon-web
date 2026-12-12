@@ -27,6 +27,8 @@ export function makeT(lang: Lang): T {
 }
 
 /** Formats store amounts (stored in AED cents) in the shopper's chosen currency. */
-export function makeMoney(l: Pick<Locale, "cur" | "rate" | "symbol">) {
-  return (cents: number) => (l.cur === "USD" ? money(Math.round(cents / (l.rate || 3.6725)), "$") : money(cents, l.symbol));
+export function makeMoney(l: Pick<Locale, "cur" | "rate" | "symbol"> & { lang?: Lang }) {
+  const fmt = (cents: number) => (l.cur === "USD" ? money(Math.round(cents / (l.rate || 3.6725)), "$") : money(cents, l.symbol));
+  // in Arabic text, isolate the amount so "$6.81" doesn't get reordered to "6.81$"
+  return l.lang === "ar" ? (cents: number) => `\u2066${fmt(cents)}\u2069` : fmt;
 }

@@ -59,7 +59,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
 
       <section id="status" className="card mt-4 scroll-mt-6 p-6">
         <h2 className="mb-4 text-[15px] font-bold">{t("Delivery status")}</h2>
-        <OrderProgress status={order.status} events={order.events} />
+        <OrderProgress t={t} status={order.status} events={order.events} />
         {order.status === "PLACED" && <p className="mt-3 text-[12px] text-muted">{t("We've received your order and will confirm it shortly.")}</p>}
       </section>
 

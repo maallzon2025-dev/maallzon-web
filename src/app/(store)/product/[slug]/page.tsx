@@ -87,7 +87,7 @@ export default async function ProductPage({ params }: Props) {
             fav={favs.includes(p.id)}
             variants={p.variants.map((v) => ({ id: v.id, group: v.group, name: v.name, priceCents: v.priceCents, stock: v.stock }))}
           >
-            <p className="mt-4 max-w-[520px] text-[14px] leading-relaxed text-muted">{p.description}</p>
+            <p className="mt-4 max-w-[520px] text-[14px] leading-relaxed text-muted"><bdi>{p.description}</bdi></p>
           </ProductBuy>
           <div className="card mt-5 divide-y divide-line text-[12px]">
             <p className="flex items-center gap-3 p-4"><Truck size={16} className="text-orange-deep" /><span><b>{t("Delivery")}</b> — {isBlank(settings.city) ? t("fast delivery.") : t("fast delivery in {city}.", { city: settings.city })} {t("Free over {amount}.", { amount: fmt(settings.freeDeliveryOver) })}</span></p>
@@ -99,7 +99,7 @@ export default async function ProductPage({ params }: Props) {
       <section className={`mt-10 grid gap-5 ${nutrition.length ? "lg:grid-cols-2" : ""}`}>
         <div className="card p-6 sm:p-7">
           <h2 className="display text-[28px]">{t("About this product")}</h2>
-          <p className="mt-3 text-[13px] leading-relaxed text-muted">{p.description}</p>
+          <p className="mt-3 text-[13px] leading-relaxed text-muted"><bdi>{p.description}</bdi></p>
           <ul className={`space-y-2 text-[13px] ${details.length ? "mt-4" : ""}`}>
             {details.map((d) => <li key={d} className="flex items-center gap-2"><Check size={14} className="text-orange-deep" /> {d}</li>)}
           </ul>
