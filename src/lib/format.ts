@@ -61,3 +61,6 @@ export const PAYMENT_LABEL: Record<string, string> = {
 export function isBlank(s?: string | null) {
   return !s || !s.trim() || /\[[^\]]*\]/.test(s);
 }
+
+/** The seven emirates, offered as the delivery area at checkout. */
+export const EMIRATES = ["Abu Dhabi", "Dubai", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah"] as const;

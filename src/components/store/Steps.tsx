@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 
 export function Steps({ current }: { current: 1 | 2 | 3 }) {
-  const steps = ["Cart", "Delivery & payment", "Confirmation"];
+  const steps = ["Cart", "Details & payment", "Confirmation"];
   return (
     <>
     {/* phones (design): three progress bars */}

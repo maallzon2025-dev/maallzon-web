@@ -1,12 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { EMIRATES } from "@/lib/format";
 import Image from "next/image";
 import Link from "next/link";
 import { Banknote, CreditCard, Lock } from "lucide-react";
 import { placeOrder } from "@/app/actions/order";
-
-type Zone = { id: string; name: string; time: string; fee: number; freeOver: number | null; pickup: boolean };
 
 export function CheckoutForm(props: {
   symbol: string;
@@ -16,19 +15,16 @@ export function CheckoutForm(props: {
   discount: number;
   promoLabel: string | null;
   freeShipPromo: boolean;
-  zones: Zone[];
+  delivery: { fee: number; freeOver: number | null };
   payments: { cod: boolean; card: boolean; online: boolean };
-  defaults: { name: string; phone: string; email: string; city: string; street: string; apartment: string };
-  storeAddress: string;
+  defaults: { name: string; phone: string; city: string; street: string };
 }) {
-  const { symbol, items, subtotal, discount, zones, payments } = props;
+  const { symbol, items, subtotal, discount, delivery, payments } = props;
   const [state, action, pending] = useActionState(placeOrder, null);
-  const defaults = { ...props.defaults, note: "", ...(state?.values ?? {}) };
-  const [zoneId, setZoneId] = useState(zones[0]?.id ?? "");
+  const defaults = { ...props.defaults, ...(state?.values ?? {}) };
   const firstPay = payments.cod ? "COD" : payments.card ? "CARD_ON_DELIVERY" : "ONLINE";
   const [pay, setPay] = useState(firstPay);
-  const zone = zones.find((z) => z.id === zoneId);
-  const fee = !zone || props.freeShipPromo || (zone.freeOver != null && subtotal >= zone.freeOver) ? 0 : zone.fee;
+  const fee = props.freeShipPromo || (delivery.freeOver != null && subtotal >= delivery.freeOver) ? 0 : delivery.fee;
   const total = Math.max(0, subtotal - discount + fee);
   const m = (c: number) => `${symbol}${(c / 100).toFixed(2)}`;
 
@@ -47,43 +43,22 @@ export function CheckoutForm(props: {
         {!props.isOpen && <p className="rounded-xl bg-danger-soft p-4 text-[13px] font-semibold text-danger">We&apos;re closed for orders right now — back soon!</p>}
 
         <section className="card p-5 sm:p-6">
-          <h2 className="mb-4 flex items-center gap-3 text-[16px] font-bold">{num(1)} Contact details</h2>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div><label className="label" htmlFor="name">Full name</label><input id="name" name="name" required defaultValue={defaults.name} autoComplete="name" className="field field-cream" /></div>
-            <div><label className="label" htmlFor="phone">Phone</label><input id="phone" name="phone" required type="tel" defaultValue={defaults.phone} autoComplete="tel" placeholder="+___ __ ___ ____" className="field field-cream" /></div>
-            <div><label className="label" htmlFor="email">Email (for the receipt)</label><input id="email" name="email" type="email" defaultValue={defaults.email} autoComplete="email" className="field field-cream" /></div>
+          <h2 className="mb-4 flex items-center gap-3 text-[16px] font-bold">{num(1)} Your details</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className="label" htmlFor="name">Name</label><input id="name" name="name" required defaultValue={defaults.name} autoComplete="name" placeholder="Your name" className="field field-cream" /></div>
+            <div><label className="label" htmlFor="phone">Phone number</label><input id="phone" name="phone" required type="tel" defaultValue={defaults.phone} autoComplete="tel" placeholder="+971 __ ___ ____" className="field field-cream" /></div>
           </div>
+          <label className="label mt-3" htmlFor="city">Emirate</label>
+          <select id="city" name="city" required defaultValue={(EMIRATES as readonly string[]).includes(defaults.city) ? defaults.city : ""} className="field field-cream">
+            <option value="" disabled>Choose your emirate</option>
+            {EMIRATES.map((e) => <option key={e} value={e}>{e}</option>)}
+          </select>
+          <label className="label mt-3" htmlFor="street">Address</label>
+          <textarea id="street" name="street" required rows={3} defaultValue={defaults.street} autoComplete="street-address" placeholder="Area, street, building, flat number, landmark..." className="field field-cream" />
         </section>
 
         <section className="card p-5 sm:p-6">
-          <h2 className="mb-4 flex items-center gap-3 text-[16px] font-bold">{num(2)} Delivery address</h2>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div><label className="label" htmlFor="city">City</label><input id="city" name="city" required defaultValue={defaults.city} placeholder="City" autoComplete="address-level2" className="field field-cream" /></div>
-            <div><label className="label" htmlFor="street">Street and house</label><input id="street" name="street" required={!zone?.pickup} defaultValue={defaults.street} placeholder="Street, building number" autoComplete="street-address" className="field field-cream" /></div>
-            <div><label className="label" htmlFor="apartment">Apartment / floor</label><input id="apartment" name="apartment" defaultValue={defaults.apartment} placeholder="Optional" className="field field-cream" /></div>
-          </div>
-          <label className="label mt-3" htmlFor="note">Note for the courier</label>
-          <textarea id="note" name="note" rows={3} defaultValue={defaults.note} placeholder="Entrance code, landmark, best time to call..." className="field field-cream" />
-        </section>
-
-        <section className="card p-5 sm:p-6">
-          <h2 className="mb-4 flex items-center gap-3 text-[16px] font-bold">{num(3)} Delivery method</h2>
-          <div className="space-y-2.5">
-            {zones.map((z) => (
-              <label key={z.id} className={`flex cursor-pointer items-center gap-4 rounded-xl border-[1.5px] p-4 ${zoneId === z.id ? "border-orange bg-[#FFF8F3]" : "border-line-2"}`}>
-                <input type="radio" name="zone" value={z.id} checked={zoneId === z.id} onChange={() => setZoneId(z.id)} className="h-4 w-4" />
-                <span className="flex-1">
-                  <b className="block text-[13px]">{z.name}</b>
-                  <span className="text-[11px] text-muted">{z.pickup ? props.storeAddress : (z.time && !z.time.includes("[") ? `${z.time} · to your door` : "Delivered to your door")}</span>
-                </span>
-                <b className="text-[13px]">{z.fee === 0 ? "Free" : z.freeOver != null && subtotal >= z.freeOver ? <span className="text-success">Free</span> : m(z.fee)}</b>
-              </label>
-            ))}
-          </div>
-        </section>
-
-        <section className="card p-5 sm:p-6">
-          <h2 className="mb-4 flex items-center gap-3 text-[16px] font-bold">{num(4)} Payment</h2>
+          <h2 className="mb-4 flex items-center gap-3 text-[16px] font-bold">{num(2)} Payment</h2>
           <div className="grid gap-2.5 sm:grid-cols-3">
             {payOptions.map((o) => (
               <label key={o.v} className={`relative rounded-xl border-[1.5px] p-4 ${!o.on ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${pay === o.v ? "border-orange bg-[#FFF8F3]" : "border-line-2"}`}>

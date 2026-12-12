@@ -8,17 +8,15 @@ import { cartDetails, readPromo, writeCart, writePromo } from "@/lib/cart";
 import { computeTotals } from "@/lib/promo";
 import { currentUser } from "@/lib/session";
 import { getSettings } from "@/lib/store";
+import { EMIRATES } from "@/lib/format";
 import { clientIp, isLimited, recordFailure } from "@/lib/ratelimit";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Please enter your full name").max(100),
   phone: z.string().trim().min(5, "Please enter your phone number").max(30),
   email: z.union([z.literal(""), z.string().trim().email("Please enter a valid email")]).optional(),
-  city: z.string().trim().min(1, "Please choose a city").max(80),
-  street: z.string().trim().max(200).optional().default(""),
-  apartment: z.string().trim().max(80).optional(),
-  note: z.string().trim().max(500).optional(),
-  zone: z.string().min(1, "Please choose a delivery method"),
+  city: z.enum(EMIRATES, { message: "Please choose your emirate" }),
+  street: z.string().trim().min(3, "Please enter your address").max(300),
   payment: z.enum(["COD", "CARD_ON_DELIVERY", "ONLINE"]),
 });
 
@@ -43,9 +41,9 @@ async function submitOrder(values: Record<string, string>): Promise<{ error: str
   if (f.payment === "CARD_ON_DELIVERY" && !settings.cardOnDelivery) return { error: "Card on delivery is not available." };
   if (f.payment === "ONLINE" && !settings.onlinePayments) return { error: "Online payment is not available yet. Please choose pay on delivery." };
 
-  const zone = await db.deliveryZone.findFirst({ where: { id: f.zone, enabled: true } });
-  if (!zone) return { error: "Please choose a delivery method." };
-  if (!zone.isPickup && !f.street) return { error: "Please enter your street and house number." };
+  // checkout has no delivery-method step: every order is delivered at the first door-delivery zone's rate
+  const found = await db.deliveryZone.findFirst({ where: { enabled: true, isPickup: false }, orderBy: { sortOrder: "asc" } });
+  const zone = found ?? { name: "Delivery", feeCents: 0, freeOverCents: null };
 
   const cart = await cartDetails();
   if (!cart.items.length) return { error: "Your cart is empty." };
@@ -92,7 +90,7 @@ async function submitOrder(values: Record<string, string>): Promise<{ error: str
           number: (last?.number ?? 10000) + 1,
           userId: user?.id,
           name: f.name, phone: f.phone, email: f.email || user?.email || null,
-          city: f.city, street: zone.isPickup ? f.street || "Pick up" : f.street, apartment: f.apartment || null, note: f.note || null,
+          city: f.city, street: f.street, apartment: null, note: null,
           deliveryZone: zone.name, deliveryCents: totals.delivery,
           paymentMethod: f.payment,
           subtotalCents: totals.subtotal, discountCents: totals.discount, totalCents: totals.total,
@@ -127,9 +125,9 @@ async function submitOrder(values: Record<string, string>): Promise<{ error: str
   }
 
   // remember the address for next time
-  if (user && !zone.isPickup) {
+  if (user) {
     const has = await db.address.count({ where: { userId: user.id } });
-    if (!has) await db.address.create({ data: { userId: user.id, city: f.city, street: f.street, apartment: f.apartment, isDefault: true } });
+    if (!has) await db.address.create({ data: { userId: user.id, city: f.city, street: f.street, isDefault: true } });
   }
 
   await writeCart([]);

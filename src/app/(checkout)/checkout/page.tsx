@@ -6,14 +6,14 @@ import { currentUser } from "@/lib/session";
 import { getSettings } from "@/lib/store";
 import { Steps } from "@/components/store/Steps";
 import { CheckoutForm } from "@/components/store/CheckoutForm";
-import { isBlank } from "@/lib/format";
 
 export const metadata = { title: "Checkout" };
 
 export default async function CheckoutPage() {
-  const [cart, settings, user, promo, zones] = await Promise.all([
+  const [cart, settings, user, promo, zone] = await Promise.all([
     cartDetails(), getSettings(), currentUser(), readPromo(),
-    db.deliveryZone.findMany({ where: { enabled: true }, orderBy: { sortOrder: "asc" } }),
+    // one delivery rate for every order: the first enabled door-delivery zone
+    db.deliveryZone.findFirst({ where: { enabled: true }, orderBy: [{ isPickup: "asc" }, { sortOrder: "asc" }] }),
   ]);
   if (!cart.items.length) redirect("/cart");
   const base = await computeTotals({
@@ -34,13 +34,12 @@ export default async function CheckoutPage() {
         discount={base.discount}
         promoLabel={base.promoLabel}
         freeShipPromo={freeShipPromo}
-        zones={zones.map((z) => ({ id: z.id, name: z.name, time: z.time, fee: z.feeCents, freeOver: z.freeOverCents, pickup: z.isPickup }))}
+        delivery={zone && !zone.isPickup ? { fee: zone.feeCents, freeOver: zone.freeOverCents } : { fee: 0, freeOver: null }}
         payments={{ cod: settings.codEnabled, card: settings.cardOnDelivery, online: settings.onlinePayments }}
         defaults={{
-          name: user?.name ?? "", phone: user?.phone ?? "", email: user?.email ?? "",
-          city: address?.city ?? settings.city ?? "", street: address?.street ?? "", apartment: address?.apartment ?? "",
+          name: user?.name ?? "", phone: user?.phone ?? "",
+          city: address?.city ?? settings.city ?? "", street: [address?.street, address?.apartment].filter(Boolean).join(", "),
         }}
-        storeAddress={isBlank(settings.address) ? "Collect your order at our store" : settings.address}
       />
     </div>
   );
