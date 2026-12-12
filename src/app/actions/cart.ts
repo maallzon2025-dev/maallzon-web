@@ -89,3 +89,9 @@ export async function addAllFavoritesToCart() {
     : await readGuestFavs();
   await addManyToCart(ids.map((productId) => ({ productId, qty: 1 })));
 }
+
+export async function clearCart() {
+  await writeCart([]);
+  await writePromo(null);
+  revalidatePath("/", "layout");
+}

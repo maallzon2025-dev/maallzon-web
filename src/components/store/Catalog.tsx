@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FilterPanel } from "./FilterPanel";
 import Image from "next/image";
-import { ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, List, SlidersHorizontal, Star } from "lucide-react";
+import { ChevronLeft, ChevronRight, LayoutGrid, List, SlidersHorizontal, Star } from "lucide-react";
 import { db } from "@/lib/db";
 import { PAGE_SIZE, SORTS, searchCatalog, withParams, type CatalogParams } from "@/lib/catalog";
 import { favoriteIds } from "@/lib/store";
@@ -9,6 +9,7 @@ import { money } from "@/lib/format";
 import { ProductGrid, Badge } from "./ProductCard";
 import { AddButton } from "./CardButtons";
 import { SortSelect } from "./SortSelect";
+import { FilterButton } from "./PhoneChrome";
 
 const arr = (v?: string | string[]) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 
@@ -27,11 +28,19 @@ export async function Catalog({ base, params, fixedCat }: { base: string; params
 
   return (
     <div className="grid gap-6 lg:grid-cols-[230px_1fr]">
+      {/* phones & tablets (design): Filters button + sort side by side */}
+      <div className="-mb-3 flex items-center gap-2 lg:hidden">
+        <FilterButton count={activeCount} />
+        <div className="flex-1 [&_label]:block [&_label]:text-[0px] [&_select]:!h-11 [&_select]:!w-full [&_select]:!rounded-xl"><SortSelect value={params.sort ?? "popular"} options={SORTS.map(([v, l]) => ({ v, l }))} /></div>
+      </div>
       {/* FILTERS */}
       <FilterPanel active={activeCount}>
         <summary className="flex cursor-pointer list-none items-center justify-between p-4 group-open:pb-0 sm:p-5 sm:group-open:pb-0 lg:cursor-default [&::-webkit-details-marker]:hidden">
-          <span className="flex items-center gap-2 text-[15px] font-bold"><SlidersHorizontal size={16} /> Filters{activeCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-orange px-1 text-[10px] text-white">{activeCount}</span>}<ChevronDown size={16} className="text-muted transition-transform group-open:rotate-180 lg:hidden" /></span>
-          <Link href={base} className="text-[12px] font-semibold text-orange-deep">Clear all</Link>
+          <span className="flex items-center gap-2 text-[15px] font-bold"><SlidersHorizontal size={16} /> Filters{activeCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-orange px-1 text-[10px] text-white">{activeCount}</span>}</span>
+          <span className="flex items-center gap-4">
+            <Link href={base} className="text-[12px] font-semibold text-orange-deep">Clear all</Link>
+            <span aria-hidden className="grid h-9 w-9 place-items-center rounded-full bg-[#F1ECE7] text-[18px] leading-none lg:hidden">×</span>
+          </span>
         </summary>
         <form action={base} className="p-5 pt-4 text-[13px]">
           {params.q && <input type="hidden" name="q" value={params.q} />}
@@ -94,7 +103,8 @@ export async function Catalog({ base, params, fixedCat }: { base: string; params
 
       {/* RESULTS */}
       <div>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="mb-3 text-[12px] text-muted lg:hidden">{total} products</p>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 max-lg:hidden">
           <p className="text-[13px] text-muted">
             Showing <b className="text-ink">{from}{total > from ? `–${Math.min(total, page * PAGE_SIZE)}` : ""}</b> of {total} products
           </p>

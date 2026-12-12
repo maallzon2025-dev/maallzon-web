@@ -2,7 +2,7 @@
 
 import { useActionState, useTransition } from "react";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { addToCart, applyPromo, removeFromCart, removePromo, setCartQty, toggleFavorite } from "@/app/actions/cart";
+import { addToCart, applyPromo, clearCart, removeFromCart, removePromo, setCartQty, toggleFavorite } from "@/app/actions/cart";
 
 export function QtyStepper({ k, qty, max }: { k: string; qty: number; max: number }) {
   const [pending, start] = useTransition();
@@ -66,6 +66,15 @@ export function QuickAdd({ id }: { id: string }) {
       className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-deep text-white hover:bg-[#a93f00]"
     >
       <Plus size={16} />
+    </button>
+  );
+}
+
+export function ClearCartButton() {
+  const [pending, start] = useTransition();
+  return (
+    <button type="button" disabled={pending} onClick={() => { if (confirm("Remove everything from your cart?")) start(() => clearCart()); }} className="px-2 text-[14px] font-semibold text-orange-deep">
+      Clear
     </button>
   );
 }

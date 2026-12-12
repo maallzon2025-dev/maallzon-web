@@ -3,7 +3,20 @@ import { Check } from "lucide-react";
 export function Steps({ current }: { current: 1 | 2 | 3 }) {
   const steps = ["Cart", "Delivery & payment", "Confirmation"];
   return (
-    <ol className="flex flex-wrap items-center gap-3 py-5 text-[12px]">
+    <>
+    {/* phones (design): three progress bars */}
+    <ol className="grid grid-cols-3 gap-2 py-3 text-center text-[11px] md:hidden">
+      {["Cart", "Details", "Done"].map((s, i) => {
+        const n = i + 1;
+        return (
+          <li key={s}>
+            <span className={`block h-1 rounded-full ${n < current ? "bg-success" : n === current ? "bg-orange" : "bg-line-2"}`} />
+            <span className={`mt-1.5 block ${n < current ? "font-semibold text-success" : n === current ? "font-semibold" : "text-muted"}`}>{s}</span>
+          </li>
+        );
+      })}
+    </ol>
+    <ol className="flex flex-wrap items-center gap-3 py-5 text-[12px] max-md:hidden">
       {steps.map((s, i) => {
         const n = i + 1;
         const done = n < current;
@@ -21,5 +34,6 @@ export function Steps({ current }: { current: 1 | 2 | 3 }) {
         );
       })}
     </ol>
+    </>
   );
 }

@@ -9,6 +9,7 @@ import { money } from "@/lib/format";
 import { NavLinks } from "./NavLinks";
 import { SearchBox } from "./SearchBox";
 import { MobileMenu } from "./MobileMenu";
+import { HeaderGate } from "./PhoneChrome";
 
 export async function Header() {
   const [cart, user, favs, settings, cats] = await Promise.all([
@@ -18,6 +19,7 @@ export async function Header() {
   const firstName = user?.name.split(" ")[0];
 
   return (
+    <HeaderGate>
     <header className="bg-white">
       {/* top bar */}
       <div className="bg-ink text-white text-[12px]">
@@ -101,5 +103,6 @@ export async function Header() {
         </div>
       </div>
     </header>
+    </HeaderGate>
   );
 }

@@ -24,7 +24,7 @@ export default async function CheckoutPage() {
   const freeShipPromo = !!base.promoLabel?.includes("free delivery");
 
   return (
-    <div className="container-mz pb-16">
+    <div className="container-mz pb-36 md:pb-16">
       <Steps current={2} />
       <CheckoutForm
         symbol={settings.currencySymbol}

@@ -8,7 +8,8 @@ import { currentUser } from "@/lib/session";
 import { favoriteIds, getSettings, visibleProducts } from "@/lib/store";
 import { money } from "@/lib/format";
 import { Steps } from "@/components/store/Steps";
-import { LineActions, PromoForm, QtyStepper, QuickAdd } from "@/components/store/CartControls";
+import { ClearCartButton, LineActions, PromoForm, QtyStepper, QuickAdd } from "@/components/store/CartControls";
+import { PhoneBar } from "@/components/store/PhoneChrome";
 
 export const metadata = { title: "Your cart" };
 
@@ -30,7 +31,8 @@ export default async function CartPage() {
   if (!cart.items.length) {
     return (
       <div className="container-mz pb-20">
-        <Steps current={1} />
+        <PhoneBar title="Cart" back="/shop" />
+        <div className="max-md:hidden"><Steps current={1} /></div>
         <div className="card mx-auto mt-6 max-w-[560px] p-10 text-center">
           <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-peach text-orange-deep"><ShoppingBag size={28} /></span>
           <h1 className="display mt-5 text-[40px]">Your cart is empty</h1>
@@ -42,11 +44,12 @@ export default async function CartPage() {
   }
 
   return (
-    <div className="container-mz pb-16">
-      <Steps current={1} />
+    <div className="container-mz pb-40 md:pb-16">
+      <PhoneBar title={<>Cart <span className="text-muted">({cart.count})</span></>} back="/shop" right={<ClearCartButton />} />
+      <div className="max-md:hidden"><Steps current={1} /></div>
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div>
-          <div className="mb-4 flex items-end justify-between">
+          <div className="mb-4 flex items-end justify-between max-md:hidden">
             <h1 className="display text-[44px]">Your cart</h1>
             <p className="text-[12px] text-muted">{cart.count} items</p>
           </div>
@@ -108,14 +111,23 @@ export default async function CartPage() {
             {totals.promoLabel && totals.discount === 0 && <div className="flex justify-between text-success"><dt>{totals.promoLabel}</dt><dd /></div>}
             <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd className="text-muted">Calculated at checkout</dd></div>
           </dl>
-          <div className="flex items-center justify-between py-4">
+          <div className="flex items-center justify-between py-4 max-md:hidden">
             <span className="font-bold">Total</span>
             <span className="price text-[36px]">{money(totals.subtotal - totals.discount, sym)}</span>
           </div>
           <PromoForm current={totals.promoCode ?? promo} error={totals.promoError} />
-          <Link href="/checkout" className="btn btn-primary mt-5 h-12 w-full text-[15px]">Go to checkout <ArrowRight size={16} /></Link>
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-muted"><Lock size={12} /> Secure checkout · Card or cash on delivery</p>
+          <div className="max-md:hidden"><Link href="/checkout" className="btn btn-primary mt-5 h-12 w-full text-[15px]">Go to checkout <ArrowRight size={16} /></Link></div>
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-muted max-md:hidden"><Lock size={12} /> Secure checkout · Card or cash on delivery</p>
         </aside>
+
+        {/* phones (design): total + checkout fixed above the tab bar */}
+        <div className="fixed inset-x-0 bottom-[calc(59px+env(safe-area-inset-bottom))] z-30 flex items-center gap-4 border-t border-line bg-white px-4 py-3 md:hidden">
+          <div className="leading-none">
+            <p className="text-[11px] text-muted">Total</p>
+            <p className="price mt-1 text-[26px]">{money(totals.subtotal - totals.discount, sym)}</p>
+          </div>
+          <Link href="/checkout" className="btn btn-primary h-12 flex-1 text-[15px]">Checkout</Link>
+        </div>
       </div>
     </div>
   );

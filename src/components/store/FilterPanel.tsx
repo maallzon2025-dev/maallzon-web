@@ -13,7 +13,7 @@ export function FilterPanel({ children, active }: { children: React.ReactNode; a
     return () => mq.removeEventListener("change", sync);
   }, []);
   return (
-    <details ref={ref} className="card group self-start" data-active={active} open>
+    <details ref={ref} id="filters" className="card group self-start max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:h-dvh max-lg:overflow-y-auto max-lg:!rounded-none max-lg:!border-0 max-lg:[&:not([open])]:hidden" data-active={active} open>
       {children}
     </details>
   );

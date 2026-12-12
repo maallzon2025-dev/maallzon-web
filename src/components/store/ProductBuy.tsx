@@ -67,7 +67,27 @@ export function ProductBuy({
           </div>
         </div>
       )}
-      <div className="mt-5 flex flex-wrap items-center gap-3">
+      {/* phones (design): quantity + "Add to cart · price" fixed at the bottom */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 md:hidden">
+        {msg && (
+          <p className={`mb-2 flex items-center justify-center gap-1.5 text-[12px] font-semibold ${msg.ok ? "text-success" : "text-danger"}`}>
+            {msg.ok && <Check size={14} />} {msg.text}
+            {msg.ok && <a href="/cart" className="ml-1 underline">View cart</a>}
+          </p>
+        )}
+        <div className="flex items-center gap-3">
+          <div className="flex h-12 items-center rounded-full border border-line-2 bg-white">
+            <button type="button" aria-label="Less" onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid h-12 w-10 place-items-center"><Minus size={15} /></button>
+            <span className="w-6 text-center text-[14px] font-semibold">{qty}</span>
+            <button type="button" aria-label="More" onClick={() => setQty((q) => Math.min(Math.max(left, 1), 99, q + 1))} className="grid h-12 w-10 place-items-center"><Plus size={15} /></button>
+          </div>
+          <button disabled={pending || left <= 0} onClick={() => add(false)} className="btn btn-primary h-12 flex-1 whitespace-nowrap !px-4 text-[14px]">
+            {left <= 0 ? "Out of stock" : <>Add to cart · {fmt(price * qty)}</>}
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center gap-3 max-md:hidden">
         <div className="flex h-12 items-center rounded-full border border-line-2 bg-white">
           <button type="button" aria-label="Less" onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid h-12 w-11 place-items-center"><Minus size={15} /></button>
           <span className="w-8 text-center text-[14px] font-semibold" aria-live="polite">{qty}</span>
@@ -92,7 +112,7 @@ export function ProductBuy({
         {left > 10 ? "In stock — ready to ship" : left > 0 ? `Only ${left} left` : "Out of stock"}
       </p>
       {msg && (
-        <p className={`mt-2 flex items-center gap-1.5 text-[13px] font-medium ${msg.ok ? "text-success" : "text-danger"}`}>
+        <p className={`mt-2 flex items-center gap-1.5 text-[13px] font-medium max-md:hidden ${msg.ok ? "text-success" : "text-danger"}`}>
           {msg.ok && <Check size={14} />} {msg.text}
           {msg.ok && <a href="/cart" className="ml-2 underline">View cart</a>}
         </p>

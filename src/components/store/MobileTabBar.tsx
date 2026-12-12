@@ -6,6 +6,8 @@ import { Home, LayoutGrid, Search, ShoppingBag, User } from "lucide-react";
 
 export function MobileTabBar({ cartCount, accountHref }: { cartCount: number; accountHref: string }) {
   const path = usePathname();
+  // the product page has its own bottom bar (quantity + add to cart)
+  if (path.startsWith("/product/")) return null;
   const tabs = [
     { href: "/", label: "Home", icon: Home, on: path === "/" },
     { href: "/shop", label: "Shop", icon: LayoutGrid, on: path.startsWith("/shop") || path.startsWith("/product") },

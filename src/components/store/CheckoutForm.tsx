@@ -43,7 +43,7 @@ export function CheckoutForm(props: {
   return (
     <form key={JSON.stringify(state?.values ?? {})} action={action} className="grid gap-6 lg:grid-cols-[1fr_380px]">
       <div className="space-y-4">
-        <h1 className="display text-[44px]">Checkout</h1>
+        <h1 className="display text-[44px] max-md:hidden">Checkout</h1>
         {!props.isOpen && <p className="rounded-xl bg-danger-soft p-4 text-[13px] font-semibold text-danger">We&apos;re closed for orders right now — back soon!</p>}
 
         <section className="card p-5 sm:p-6">
@@ -120,14 +120,28 @@ export function CheckoutForm(props: {
           <span className="font-bold">Total</span>
           <span className="price text-[36px]">{m(total)}</span>
         </div>
-        {state?.error && <p role="alert" className="mb-3 rounded-lg bg-danger-soft p-3 text-[12px] font-medium text-danger">{state.error}</p>}
-        <button disabled={pending || !props.isOpen} className="btn btn-primary h-12 w-full text-[15px]">
-          {pending ? "Placing order…" : `Place order · ${m(total)}`}
-        </button>
-        <p className="mt-3 text-center text-[11px] text-muted">
+        {state?.error && <p role="alert" className="mb-3 rounded-lg bg-danger-soft p-3 text-[12px] font-medium text-danger max-md:hidden">{state.error}</p>}
+        {/* .btn sets display, so the phone-hiding class goes on a wrapper */}
+        <div className="max-md:hidden">
+          <button disabled={pending || !props.isOpen} className="btn btn-primary h-12 w-full text-[15px]">
+            {pending ? "Placing order…" : `Place order · ${m(total)}`}
+          </button>
+        </div>
+        <p className="mt-3 text-center text-[11px] text-muted max-md:hidden">
           By placing your order you agree to our <Link href="/about#terms" className="text-orange-deep underline">Terms</Link> and <Link href="/about#privacy" className="text-orange-deep underline">Privacy policy</Link>.
         </p>
       </aside>
+
+      {/* phones (design): place-order button fixed at the bottom */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white px-4 pb-[calc(10px+env(safe-area-inset-bottom))] pt-3 md:hidden">
+        {state?.error && <p role="alert" className="mb-2 rounded-lg bg-danger-soft p-2.5 text-[12px] font-medium text-danger">{state.error}</p>}
+        <button disabled={pending || !props.isOpen} className="btn btn-primary h-12 w-full text-[15px]">
+          {pending ? "Placing order…" : `Place order · ${m(total)}`}
+        </button>
+        <p className="mt-2 text-center text-[10.5px] text-muted">
+          By ordering you agree to our <Link href="/about#terms" className="underline">Terms</Link> and <Link href="/about#privacy" className="underline">Privacy policy</Link>.
+        </p>
+      </div>
     </form>
   );
 }

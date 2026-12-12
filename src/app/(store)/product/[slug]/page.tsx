@@ -52,14 +52,16 @@ export default async function ProductPage({ params }: Props) {
   const reviewCount = p._count.reviews;
 
   return (
-    <div className="container-mz pb-16">
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: p.category.name, href: `/shop/${p.category.slug}` }, { label: p.name }]} />
+    <div className="container-mz pb-28 md:pb-16">
+      <div className="max-md:hidden"><Breadcrumbs items={[{ label: "Home", href: "/" }, { label: p.category.name, href: `/shop/${p.category.slug}` }, { label: p.name }]} /></div>
 
-      <section className="grid gap-8 lg:grid-cols-2">
+      <section className="grid gap-5 md:gap-8 lg:grid-cols-2">
         <Gallery
           images={images}
           tint={p.tint}
           name={p.name}
+          productId={p.id}
+          fav={favs.includes(p.id)}
           badges={<>
             <Badge badge={p.badge === "SALE" ? "SALE" : null} price={p.priceCents} old={p.oldPriceCents} />
             {p.bestSeller && <span className="tag tag-dark">Bestseller</span>}
@@ -68,7 +70,7 @@ export default async function ProductPage({ params }: Props) {
         />
         <div>
           <Link href={`/shop/${p.category.slug}`} className="tag tag-peach !text-[10px] tracking-[0.1em] uppercase">{p.category.name}</Link>
-          <h1 className="display mt-3 text-[40px] sm:text-[48px]">{p.name}</h1>
+          <h1 className="display mt-3 text-[32px] leading-[0.95] sm:text-[48px]">{p.name}</h1>
           <p className="mt-3 flex flex-wrap items-center gap-2 text-[12px]">
             <span className="flex">{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={13} className={n <= Math.round(p.rating) ? "fill-[#F5A524] text-[#F5A524]" : "text-line-2"} />)}</span>
             <b>{p.rating.toFixed(1)}</b>

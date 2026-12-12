@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { withParams, type CatalogParams } from "@/lib/catalog";
 import { Catalog } from "./Catalog";
 import { Breadcrumbs } from "./Breadcrumbs";
+import { PhoneBar } from "./PhoneChrome";
+import { Search } from "lucide-react";
 
 export function ShopShell({
   title, description, image, base, sp, fixedCat, drinks,
@@ -27,8 +29,9 @@ export function ShopShell({
       ];
   return (
     <div className="container-mz pb-16">
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Shop", href: "/shop" }, { label: title }]} />
-      <section className="relative flex min-h-[150px] items-center overflow-hidden rounded-[22px] bg-orange px-7 py-7 text-white sm:px-10">
+      <PhoneBar title={title} back="/" right={<Link href="/search" aria-label="Search" className="grid h-10 w-10 place-items-center"><Search size={21} /></Link>} />
+      <div className="max-md:hidden"><Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Shop", href: "/shop" }, { label: title }]} /></div>
+      <section className="relative flex min-h-[150px] items-center overflow-hidden rounded-[22px] bg-orange px-7 py-7 text-white max-md:hidden sm:px-10">
         <div className="relative z-10 max-w-[480px]">
           <h1 className="display text-[44px] sm:text-[56px]">{title}</h1>
           {description && <p className="mt-2 text-[14px] text-white/90">{description}</p>}
@@ -37,7 +40,7 @@ export function ShopShell({
           <Image src={image} alt="" width={523} height={206} className="absolute right-6 top-1/2 hidden h-[80%] w-auto -translate-y-1/2 object-contain lg:block" />
         )}
       </section>
-      <div className="my-5 flex gap-2 overflow-x-auto no-scrollbar">
+      <div className="no-scrollbar -mx-4 my-3 flex gap-2 overflow-x-auto px-4 md:mx-0 md:my-5 md:px-0">
         {chips.map(([label, patch, active]) => (
           <Link
             key={label}

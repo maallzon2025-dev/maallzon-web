@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { MessageCircle } from "lucide-react";
@@ -8,23 +9,42 @@ import { Catalog } from "@/components/store/Catalog";
 import { SearchBox } from "@/components/store/SearchBox";
 import { ProductGrid } from "@/components/store/ProductCard";
 import { RequestProductForm } from "@/components/store/Forms";
+import { PhoneBar } from "@/components/store/PhoneChrome";
 
 export const metadata = { title: "Search" };
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<CatalogParams> }) {
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
-  const [favs, recent] = await Promise.all([
+  const [favs, recent, cats] = await Promise.all([
     favoriteIds(),
     db.product.findMany({ where: visibleProducts, select: cardSelect, orderBy: { rating: "desc" }, take: 4 }),
+    db.category.findMany({ where: { visible: true, showInMenu: true }, orderBy: { sortOrder: "asc" } }),
   ]);
   return (
     <div className="container-mz pb-16">
-      <div className="mx-auto max-w-[740px] pt-8">
+      {/* phones (design): back arrow + search field as the top bar */}
+      <PhoneBar back="/"><div className="min-w-0 flex-1 pr-1"><Suspense><SearchBox compact /></Suspense></div></PhoneBar>
+      <div className="mx-auto max-w-[740px] pt-8 max-md:hidden">
         <Suspense><SearchBox big /></Suspense>
       </div>
-      <h1 className="display mt-10 text-[40px] sm:text-[48px]">{q ? <>Results for “{q}”</> : "All products"}</h1>
-      <div className="mt-5">
+
+      {!q && (
+        <section className="md:hidden">
+          <p className="mb-2 mt-2 text-[11px] font-bold tracking-[0.14em] text-muted uppercase">Browse categories</p>
+          <div className="grid grid-cols-2 gap-2.5">
+            {cats.map((c) => (
+              <Link key={c.id} href={`/shop/${c.slug}`} className="flex items-center gap-2.5 rounded-2xl px-3 py-3 text-[13.5px] font-semibold" style={{ background: c.tint }}>
+                {c.image && <Image src={c.image} alt="" width={36} height={36} className="h-9 w-9 object-contain" />}
+                {c.name}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <h1 className={`display mt-4 text-[28px] md:mt-10 md:text-[48px] ${q ? "" : "max-md:hidden"}`}>{q ? <>Results for “{q}”</> : "All products"}</h1>
+      <div className={`mt-3 md:mt-5 ${q ? "" : "max-md:hidden"}`}>
         <Suspense><Catalog base="/search" params={sp} /></Suspense>
       </div>
 
@@ -40,7 +60,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       </div>
 
       <section className="mt-12">
-        <h2 className="display mb-5 text-[34px]">Popular right now</h2>
+        <h2 className="display mb-4 text-[26px] md:mb-5 md:text-[34px]">Popular right now</h2>
         <ProductGrid products={recent} favs={favs} />
         <p className="mt-6 text-center"><Link href="/shop" className="btn btn-outline">Browse all products</Link></p>
       </section>
