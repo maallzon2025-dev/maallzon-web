@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Eye, ImageUp, Plus, Trash2, X } from "lucide-react";
 import { deleteProduct, saveProduct } from "@/app/actions/admin-catalog";
 import { money } from "@/lib/format";
 import { StatusPill } from "./StatusPill";
+import { shrinkImage } from "@/lib/shrink-image";
 
 type Variant = { id?: string; group: "Pack" | "Size"; name: string; price: string; stock: number | string; sku: string };
 export type ProductData = {
@@ -35,19 +36,13 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
   const [files, setFiles] = useState<File[]>([]);
   const [variants, setVariants] = useState<Variant[]>(p?.variants ?? []);
   const [tint, setTint] = useState(p?.tint ?? TINTS[0]);
+  const [busy, setBusy] = useState(false);
+  const [localError, setLocalError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-  const formRef = useRef<HTMLFormElement>(null);
 
   const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
 
-  // keep the <input type=file> in sync with the files list so they are sent with the form
-  useEffect(() => {
-    if (!fileRef.current) return;
-    const dt = new DataTransfer();
-    files.forEach((f) => dt.items.add(f));
-    fileRef.current.files = dt.files;
-  }, [files]);
 
   const num = (s: string) => parseFloat(s.replace(/[^\d.]/g, "")) || 0;
   const profit = num(price) - num(cost);
@@ -56,10 +51,30 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
   const autoSlug = slugify(name);
   const pageUrl = slug || autoSlug;
 
-  const addFiles = (list: FileList | null) => {
-    if (!list) return;
-    const ok = [...list].filter((f) => ["image/png", "image/jpeg", "image/webp"].includes(f.type) && f.size <= 5 * 1024 * 1024);
+  // photos are made smaller in the browser right away, so the form never sends more than the server accepts
+  const addFiles = async (list: FileList | null) => {
+    if (!list?.length) return;
+    setLocalError("");
+    setBusy(true);
+    const ok: File[] = [];
+    for (const f of [...list]) {
+      if (!f.type.startsWith("image/") && !/\.(heic|heif)$/i.test(f.name)) { setLocalError(`“${f.name}” is not a photo.`); continue; }
+      try { ok.push(await shrinkImage(f)); } catch (e) { setLocalError(e instanceof Error ? e.message : "This photo can't be read."); }
+    }
     setFiles((cur) => [...cur, ...ok].slice(0, 8 - gallery.length));
+    setBusy(false);
+    if (fileRef.current) fileRef.current.value = "";
+  };
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    // sent by hand (not <form action>) so a failed save keeps everything that was typed and picked
+    e.preventDefault();
+    if (busy) return;
+    if (!gallery.length && !files.length) { setLocalError("Add at least one image."); return; }
+    if (files.reduce((n, f) => n + f.size, 0) > 3.5 * 1024 * 1024) { setLocalError("These photos are too big to send together. Save with fewer new photos, then add the rest."); return; }
+    setLocalError("");
+    const fd = new FormData(e.currentTarget);
+    files.forEach((f) => fd.append("newImages", f));
+    startTransition(() => action(fd));
   };
   const addTag = () => {
     const t = tagInput.trim().toLowerCase().replace(/,/g, "");
@@ -68,13 +83,13 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
   };
 
   return (
-    <form ref={formRef} action={action}>
+    <form onSubmit={submit}>
       {p && <input type="hidden" name="id" value={p.id} />}
       <input type="hidden" name="gallery" value={JSON.stringify(gallery)} />
       <input type="hidden" name="variants" value={JSON.stringify(variants)} />
       <input type="hidden" name="tags" value={tags.join(",")} />
       <input type="hidden" name="tint" value={tint} />
-      <input ref={fileRef} type="file" name="newImages" multiple accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { addFiles(e.target.files); }} />
+      <input ref={fileRef} type="file" multiple accept="image/*" className="hidden" onChange={(e) => { addFiles(e.target.files); }} />
 
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -84,10 +99,10 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
         <div className="flex gap-2">
           {p && <Link href={`/product/${p.slug}`} target="_blank" className="btn btn-ghost btn-sm !rounded-lg"><Eye size={14} /> Preview</Link>}
           <Link href="/admin/products" className="btn btn-ghost btn-sm !rounded-lg">Discard</Link>
-          <button disabled={pending} className="btn btn-primary btn-sm !rounded-lg">{pending ? "Saving…" : p ? "Save changes" : "Create product"}</button>
+          <button disabled={pending || busy} className="btn btn-primary btn-sm !rounded-lg">{pending ? "Saving…" : busy ? "Preparing photos…" : p ? "Save changes" : "Create product"}</button>
         </div>
       </div>
-      {state?.error && <p role="alert" className="mb-4 rounded-xl bg-danger-soft px-4 py-3 text-[13px] font-semibold text-danger">{state.error}</p>}
+      {(localError || (state?.error && !pending)) && <p role="alert" className="mb-4 rounded-xl bg-danger-soft px-4 py-3 text-[13px] font-semibold text-danger">{localError || state?.error}</p>}
       {state?.ok && !pending && <p role="status" className="mb-4 rounded-xl bg-success-soft px-4 py-3 text-[13px] font-semibold text-success">{state.ok}</p>}
 
       <div className="grid gap-4 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -118,9 +133,9 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={src} alt="" className="h-full w-full object-contain p-2" />
                   {i === 0 ? <span className="absolute bottom-2 left-2 rounded-md bg-ink px-2 py-0.5 text-[10px] font-bold text-white">Main</span> : (
-                    <button type="button" onClick={() => setGallery([src, ...gallery.filter((g) => g !== src)])} className="absolute bottom-2 left-2 rounded-md bg-white/90 px-2 py-0.5 text-[10px] font-semibold opacity-0 group-hover:opacity-100">Make main</button>
+                    <button type="button" onClick={() => setGallery([src, ...gallery.filter((g) => g !== src)])} className="absolute bottom-2 left-2 rounded-md bg-white/90 px-2 py-0.5 text-[10px] font-semibold [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100">Make main</button>
                   )}
-                  <button type="button" aria-label="Remove image" onClick={() => setGallery(gallery.filter((g) => g !== src))} className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-white/90 opacity-0 group-hover:opacity-100"><X size={12} /></button>
+                  <button type="button" aria-label="Remove image" onClick={() => setGallery(gallery.filter((g) => g !== src))} className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-white/90 shadow-sm [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"><X size={13} /></button>
                 </div>
               ))}
               {previews.map((src, i) => (
@@ -139,7 +154,7 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
                   onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}
                   className="col-span-2 grid aspect-[2/1] place-items-center rounded-xl border-2 border-dashed border-orange/40 bg-cream text-center sm:aspect-auto"
                 >
-                  <span><ImageUp size={20} className="mx-auto text-orange" /><b className="mt-2 block text-[13px]">Drop images or browse</b><span className="text-[11px] text-muted">PNG, JPG or WebP, up to 5 MB</span></span>
+                  <span><ImageUp size={20} className="mx-auto text-orange" /><b className="mt-2 block text-[13px]">Drop images or browse</b><span className="text-[11px] text-muted">{busy ? "Preparing photos…" : "JPG, PNG or WebP — big photos are made smaller automatically"}</span></span>
                 </button>
               )}
             </div>
@@ -274,6 +289,9 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
           )}
         </div>
       </div>
+      {/* on phones the form is long: a second save button at the end, so nobody has to scroll back up */}
+      {(localError || (state?.error && !pending)) && <p role="alert" className="mt-4 rounded-xl bg-danger-soft px-4 py-3 text-[13px] font-semibold text-danger xl:hidden">{localError || state?.error}</p>}
+      <button disabled={pending || busy} className="btn btn-primary mt-4 w-full !rounded-xl xl:hidden">{pending ? "Saving…" : busy ? "Preparing photos…" : p ? "Save changes" : "Create product"}</button>
     </form>
   );
 }

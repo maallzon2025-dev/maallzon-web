@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { startTransition, useActionState, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp, ImageUp } from "lucide-react";
 import { deleteCategory, moveCategory, saveCategory, toggleCategoryMenu } from "@/app/actions/admin-catalog";
+import { shrinkFormImages } from "@/lib/shrink-image";
 
 const TINTS = ["#FFE1CC", "#FDE3E7", "#F3E6DA", "#F6E7D8", "#E3EEFC", "#FFF1C9"];
 
@@ -39,12 +40,13 @@ type Cat = { id: string; name: string; description: string; tint: string; image:
 
 export function CategoryForm({ category }: { category?: Cat }) {
   const [state, action, pending] = useActionState(saveCategory, null);
+  const [imgErr, setImgErr] = useState("");
   const [tint, setTint] = useState(category?.tint ?? TINTS[0]);
   const [preview, setPreview] = useState<string | null>(category?.image ?? null);
   const [delMsg, setDelMsg] = useState("");
   const router = useRouter();
   return (
-    <form action={action} className="rounded-[16px] border border-line bg-white p-5">
+    <form action={async (fd) => { setImgErr(""); try { const small = await shrinkFormImages(fd); startTransition(() => action(small)); } catch (e) { setImgErr(e instanceof Error ? e.message : "This photo can't be read."); } }} className="rounded-[16px] border border-line bg-white p-5">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-[15px] font-bold">{category ? `Edit “${category.name}”` : "Add category"}</h2>
         {category && <Link href="/admin/categories" className="text-[12px] font-semibold text-orange-deep">+ New instead</Link>}
@@ -66,9 +68,10 @@ export function CategoryForm({ category }: { category?: Cat }) {
         ) : (
           <span><ImageUp size={20} className="mx-auto text-orange" /><b className="mt-1 block text-[13px]">Upload category image</b><span className="text-[11px] text-muted">Shown on the homepage tile</span></span>
         )}
-        <input type="file" name="image" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) setPreview(URL.createObjectURL(f)); }} />
+        <input type="file" name="image" accept="image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) setPreview(URL.createObjectURL(f)); }} />
       </label>
       <label className="mt-4 flex items-center justify-between text-[13px]">Show in store menu <input type="checkbox" name="showInMenu" defaultChecked={category?.showInMenu ?? true} className="h-[18px] w-[18px] accent-orange" /></label>
+      {imgErr && <p className="mt-3 text-[13px] text-danger">{imgErr}</p>}
       {state?.error && <p className="mt-3 text-[13px] text-danger">{state.error}</p>}
       {state?.ok && <p className="mt-3 text-[13px] text-success">{state.ok}</p>}
       {delMsg && <p className="mt-3 text-[13px] text-danger">{delMsg}</p>}

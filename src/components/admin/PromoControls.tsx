@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { startTransition, useActionState, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { createPromo, deleteBanner, deletePromo, saveBanner, toggleBanner } from "@/app/actions/admin-store";
+import { shrinkFormImages } from "@/lib/shrink-image";
 
 export function BannerLive({ id, on }: { id: string; on: boolean }) {
   const [value, setValue] = useState(on);
@@ -65,9 +66,10 @@ type B = { id: string; slot: string; eyebrow: string; title: string; subtitle: s
 
 export function BannerForm({ banner }: { banner?: B }) {
   const [state, action, pending] = useActionState(saveBanner, null);
+  const [imgErr, setImgErr] = useState("");
   const router = useRouter();
   return (
-    <form action={action} className="rounded-[16px] border border-orange/40 bg-white p-5">
+    <form action={async (fd) => { setImgErr(""); try { const small = await shrinkFormImages(fd); startTransition(() => action(small)); } catch (e) { setImgErr(e instanceof Error ? e.message : "This photo can't be read."); } }} className="rounded-[16px] border border-orange/40 bg-white p-5">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-[15px] font-bold">{banner ? "Edit banner" : "New banner"}</h2>
         <Link href="/admin/promotions" className="text-[12px] font-semibold text-muted">Close</Link>
@@ -82,8 +84,9 @@ export function BannerForm({ banner }: { banner?: B }) {
         <div className="md:col-span-3"><label className="label" htmlFor="bn-sub">Subtitle</label><input id="bn-sub" name="subtitle" defaultValue={banner?.subtitle} className="field" /></div>
         <div><label className="label" htmlFor="bn-ll">Button text</label><input id="bn-ll" name="linkLabel" defaultValue={banner?.linkLabel ?? "Shop now"} className="field" /></div>
         <div><label className="label" htmlFor="bn-href">Links to</label><input id="bn-href" name="href" defaultValue={banner?.href ?? "/shop"} className="field" /></div>
-        <div><label className="label" htmlFor="bn-img">Image {banner ? "(leave empty to keep)" : ""}</label><input id="bn-img" type="file" name="image" accept="image/png,image/jpeg,image/webp" className="field !py-2 text-[12px]" /></div>
+        <div><label className="label" htmlFor="bn-img">Image {banner ? "(leave empty to keep)" : ""}</label><input id="bn-img" type="file" name="image" accept="image/*" className="field !py-2 text-[12px]" /></div>
       </div>
+      {imgErr && <p className="mt-3 text-[13px] text-danger">{imgErr}</p>}
       {state?.error && <p className="mt-3 text-[13px] text-danger">{state.error}</p>}
       {state?.ok && <p className="mt-3 text-[13px] text-success">{state.ok}</p>}
       <div className="mt-4 flex gap-2">

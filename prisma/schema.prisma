@@ -289,3 +289,12 @@ model RateLimit {
   count   Int      @default(0)
   resetAt DateTime
 }
+
+// Photos uploaded from the admin when Vercel Blob is not set up; served by /uploads/[file]
+model Upload {
+  id        String   @id
+  mime      String
+  data      Bytes
+  size      Int
+  createdAt DateTime @default(now())
+}

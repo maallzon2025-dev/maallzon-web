@@ -1,19 +1,19 @@
 import "server-only";
-import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { put } from "@vercel/blob";
+import { db } from "@/lib/db";
 
 export const UPLOAD_DIR = path.join(process.cwd(), "uploads");
 const TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
-const MAX = 5 * 1024 * 1024;
+const MAX = 4 * 1024 * 1024; // the admin shrinks photos before sending, so real uploads are far smaller
 
 /** Saves an uploaded image and returns its public URL, or null if no file was sent. Throws on a bad file. */
 export async function saveImage(file: FormDataEntryValue | null): Promise<string | null> {
   if (!file || typeof file === "string" || file.size === 0) return null;
   const ext = TYPES[file.type];
   if (!ext) throw new Error("Images must be PNG, JPG or WebP.");
-  if (file.size > MAX) throw new Error("Images must be 5 MB or smaller.");
+  if (file.size > MAX) throw new Error("Images must be 4 MB or smaller.");
   const buf = Buffer.from(await file.arrayBuffer());
   // check the file really is the type it claims (magic bytes)
   const sig = buf.subarray(0, 12);
@@ -23,12 +23,15 @@ export async function saveImage(file: FormDataEntryValue | null): Promise<string
     (ext === "webp" && sig.subarray(0, 4).toString() === "RIFF" && sig.subarray(8, 12).toString() === "WEBP");
   if (!ok) throw new Error("This file is not a valid image.");
   const name = `${crypto.randomUUID()}.${ext}`;
-  // On Vercel the disk is read-only, so images go to Vercel Blob when a token is configured.
+  // Vercel Blob when it is set up; otherwise the database (the disk on Vercel is read-only).
   if (process.env.BLOB_READ_WRITE_TOKEN) {
-    const blob = await put(`uploads/${name}`, buf, { access: "public", contentType: file.type, addRandomSuffix: false });
-    return blob.url;
+    try {
+      const blob = await put(`uploads/${name}`, buf, { access: "public", contentType: file.type, addRandomSuffix: false });
+      return blob.url;
+    } catch (e) {
+      console.error("Vercel Blob upload failed, keeping the photo in the database instead", e);
+    }
   }
-  await mkdir(UPLOAD_DIR, { recursive: true });
-  await writeFile(path.join(UPLOAD_DIR, name), buf);
+  await db.upload.create({ data: { id: name, mime: file.type, data: buf, size: buf.length } });
   return `/uploads/${name}`;
 }
