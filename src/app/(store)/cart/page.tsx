@@ -77,7 +77,7 @@ export default async function CartPage() {
           <div className="space-y-3">
             {cart.items.map((i) => (
               <div key={i.key} className="card flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap">
-                <Link href={`/product/${i.product.slug}`} className="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-xl" style={{ background: i.product.tint }}>
+                <Link href={`/product/${i.product.slug}`} className="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-xl border border-line bg-white">
                   <Image src={i.product.image} alt="" width={70} height={70} className="h-[58px] w-auto object-contain" />
                 </Link>
                 {/* phones: details sit beside the picture; stepper and line total wrap to a second row */}
@@ -100,7 +100,7 @@ export default async function CartPage() {
               <div className="grid gap-3 sm:grid-cols-3">
                 {extras.map((e) => (
                   <div key={e.id} className="card flex items-center gap-3 p-3">
-                    <Link href={`/product/${e.slug}`} className="grid h-14 w-14 shrink-0 place-items-center rounded-lg" style={{ background: e.tint }}>
+                    <Link href={`/product/${e.slug}`} className="grid h-14 w-14 shrink-0 place-items-center rounded-lg border border-line bg-white">
                       <Image src={e.image} alt="" width={50} height={50} className="h-11 w-auto object-contain" />
                     </Link>
                     <div className="min-w-0 flex-1">

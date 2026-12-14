@@ -103,7 +103,7 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
                 onClick={() => setOpen(false)}
                 className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-cream"
               >
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg" style={{ background: p.tint }}>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-line bg-white">
                   <Image src={p.image} alt="" width={40} height={40} className="h-9 w-9 object-contain" />
                 </span>
                 <span className="flex-1 text-[14px]">{highlight(p.name, q.trim())}</span>

@@ -22,7 +22,7 @@ export async function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) 
   const off = percentOff(p.priceCents, p.oldPriceCents);
   return (
     <article className="group flex flex-col overflow-hidden rounded-[18px] border border-line bg-white transition-shadow hover:shadow-[0_8px_30px_rgba(28,23,18,0.08)]">
-      <div className="relative aspect-square overflow-hidden md:aspect-[4/3] lg:aspect-[3/2]" style={{ background: p.tint }}>
+      <div className="relative aspect-square overflow-hidden bg-white md:aspect-[4/3] lg:aspect-[3/2]">
         {/* square frame on phones so the (roughly square) product photos fill the card */}
         <Link href={`/product/${p.slug}`} className="absolute inset-0 p-3 md:p-4" aria-label={p.name}>
           {/* sized box + fill keeps tall images (e.g. Pringles) inside the frame on narrow phones; photos are centred */}

@@ -98,7 +98,7 @@ export function CheckoutForm(props: {
         <ul className="mt-4 space-y-3 border-b border-line pb-4">
           {items.map((i) => (
             <li key={i.key} className="flex items-center gap-3">
-              <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-lg" style={{ background: i.tint }}>
+              <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-line bg-white">
                 <Image src={i.image} alt="" width={44} height={44} className="h-10 w-auto object-contain" />
                 <span className="absolute -end-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-ink text-[10px] font-bold text-white">{i.qty}</span>
               </span>

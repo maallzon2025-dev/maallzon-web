@@ -61,7 +61,6 @@ export default async function ProductPage({ params }: Props) {
       <section className="grid gap-5 md:gap-8 lg:grid-cols-2">
         <Gallery
           images={images}
-          tint={p.tint}
           name={p.name}
           productId={p.id}
           fav={favs.includes(p.id)}

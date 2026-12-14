@@ -69,7 +69,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
           <ul className="space-y-3 border-b border-line pb-4">
             {order.items.map((i) => (
               <li key={i.id} className="flex items-center gap-3 text-[13px]">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-cream"><Image src={i.image} alt="" width={36} height={36} className="h-8 w-auto object-contain" /></span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-line bg-white"><Image src={i.image} alt="" width={36} height={36} className="h-8 w-auto object-contain" /></span>
                 <span className="flex-1">{i.name}{i.variant && i.variant !== "Single can" ? ` · ${t(i.variant)}` : ""} <span className="text-muted">× {i.qty}</span></span>
                 <b>{fmt(i.priceCents * i.qty)}</b>
               </li>

@@ -35,7 +35,7 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
   const [gallery, setGallery] = useState<string[]>(p?.gallery ?? []);
   const [files, setFiles] = useState<File[]>([]);
   const [variants, setVariants] = useState<Variant[]>(p?.variants ?? []);
-  const [tint, setTint] = useState(p?.tint ?? TINTS[0]);
+  const tint = p?.tint ?? TINTS[0]; // product photos are shown on white now; the stored colour is kept as is
   const [busy, setBusy] = useState(false);
   const [localError, setLocalError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -129,7 +129,7 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
             <h2 className={h2}>Images</h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {gallery.map((src, i) => (
-                <div key={src} className={`group relative aspect-square overflow-hidden rounded-xl border-2 ${i === 0 ? "border-orange" : "border-transparent"}`} style={{ background: tint }}>
+                <div key={src} className={`group relative aspect-square overflow-hidden rounded-xl border-2 bg-white ${i === 0 ? "border-orange" : "border-line"}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={src} alt="" className="h-full w-full object-contain p-2" />
                   {i === 0 ? <span className="absolute bottom-2 left-2 rounded-md bg-ink px-2 py-0.5 text-[10px] font-bold text-white">Main</span> : (
@@ -139,7 +139,7 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
                 </div>
               ))}
               {previews.map((src, i) => (
-                <div key={src} className="relative aspect-square overflow-hidden rounded-xl border-2 border-dashed border-orange/50" style={{ background: tint }}>
+                <div key={src} className="relative aspect-square overflow-hidden rounded-xl border-2 border-dashed border-orange/50 bg-white">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={src} alt="" className="h-full w-full object-contain p-2" />
                   <span className="absolute bottom-2 left-2 rounded-md bg-orange px-2 py-0.5 text-[10px] font-bold text-white">{!gallery.length && i === 0 ? "Main · new" : "New"}</span>
@@ -157,10 +157,6 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
                   <span><ImageUp size={20} className="mx-auto text-orange" /><b className="mt-2 block text-[13px]">Drop images or browse</b><span className="text-[11px] text-muted">{busy ? "Preparing photos…" : "JPG, PNG or WebP — big photos are made smaller automatically"}</span></span>
                 </button>
               )}
-            </div>
-            <p className="label mt-4">Card colour</p>
-            <div className="flex gap-2">
-              {TINTS.map((c) => <button type="button" key={c} aria-label={`Colour ${c}`} onClick={() => setTint(c)} className={`h-8 w-8 rounded-lg border-2 ${tint === c ? "border-ink" : "border-line"}`} style={{ background: c }} />)}
             </div>
           </section>
 

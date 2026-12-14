@@ -7,12 +7,12 @@ import { ChevronLeft, Share2 } from "lucide-react";
 import { FavButton } from "./CardButtons";
 import { useT } from "@/components/LocaleProvider";
 
-export function Gallery({ images, tint, name, badges, productId, fav }: { images: string[]; tint: string; name: string; badges: React.ReactNode; productId: string; fav: boolean }) {
+// photos are shown as they are, on plain white (no coloured backdrop)
+export function Gallery({ images, name, badges, productId, fav }: { images: string[]; name: string; badges: React.ReactNode; productId: string; fav: boolean }) {
   const t = useT();
   const [i, setI] = useState(0);
   const [slide, setSlide] = useState(0);
   const router = useRouter();
-  const thumbsBg = [tint, "#FFFFFF", tint, "#1C1712"];
   const pics = images.slice(0, 4);
 
   function back() {
@@ -30,14 +30,13 @@ export function Gallery({ images, tint, name, badges, productId, fav }: { images
   return (
     <div>
       {/* phones (design): full-width swipeable photos with back / share / favourite on top */}
-      <div className="relative -mx-4 md:hidden" style={{ background: tint }}>
+      <div className="relative -mx-4 border-b border-line bg-white md:hidden">
         <div
           className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto"
           onScroll={(e) => setSlide(Math.round(Math.abs(e.currentTarget.scrollLeft) / e.currentTarget.clientWidth))}
         >
           {pics.map((src, k) => (
             <div key={src + k} className="relative aspect-square w-full shrink-0 snap-start">
-              <div className="absolute inset-0 m-auto h-[60%] w-[60%] rounded-full bg-[#FFD9B8]/70" />
               <div className="absolute inset-[9%]">
                 <Image src={src} alt={k === 0 ? name : ""} fill sizes="100vw" priority={k === 0} className="object-contain" />
               </div>
@@ -59,8 +58,7 @@ export function Gallery({ images, tint, name, badges, productId, fav }: { images
 
       {/* tablet & desktop */}
       <div className="max-md:hidden">
-        <div className="relative aspect-[5/4] overflow-hidden rounded-[22px]" style={{ background: tint }}>
-          <div className="absolute inset-0 m-auto h-[62%] w-[62%] rounded-full bg-[#FFD9B8]/70" />
+        <div className="relative aspect-[5/4] overflow-hidden rounded-[22px] border border-line bg-white">
           <div className="absolute inset-[8%]">
             <Image src={images[i]} alt={name} fill sizes="(min-width: 1024px) 600px, 60vw" priority className="object-contain" />
           </div>
@@ -74,8 +72,7 @@ export function Gallery({ images, tint, name, badges, productId, fav }: { images
                 type="button"
                 onClick={() => setI(k)}
                 aria-label={t("Photo {n}", { n: k + 1 })}
-                className={`grid aspect-[4/3] place-items-center rounded-xl border-2 ${k === i ? "border-orange" : "border-transparent"}`}
-                style={{ background: thumbsBg[k % 4] }}
+                className={`grid aspect-[4/3] place-items-center rounded-xl border-2 bg-white ${k === i ? "border-orange" : "border-line"}`}
               >
                 <Image src={src} alt="" width={160} height={120} className="h-[80%] w-auto object-contain" />
               </button>

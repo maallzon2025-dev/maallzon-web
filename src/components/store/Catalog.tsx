@@ -133,7 +133,7 @@ export async function Catalog({ base, params, fixedCat }: { base: string; params
           <div className="space-y-3">
             {products.map((pr) => (
               <div key={pr.id} className="card flex items-center gap-4 p-3">
-                <Link href={`/product/${pr.slug}`} className="relative grid h-24 w-28 shrink-0 place-items-center rounded-xl" style={{ background: pr.tint }}>
+                <Link href={`/product/${pr.slug}`} className="relative grid h-24 w-28 shrink-0 place-items-center rounded-xl border border-line bg-white">
                   <Image src={pr.image} alt={pr.name} width={110} height={90} className="max-h-20 w-auto object-contain" />
                 </Link>
                 <div className="min-w-0 flex-1">
