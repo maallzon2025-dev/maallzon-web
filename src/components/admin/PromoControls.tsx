@@ -3,8 +3,8 @@
 import { startTransition, useActionState, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Trash2 } from "lucide-react";
-import { createPromo, deleteBanner, deletePromo, saveBanner, toggleBanner } from "@/app/actions/admin-store";
+import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import { createPromo, deleteBanner, deletePromo, moveBanner, saveBanner, toggleBanner } from "@/app/actions/admin-store";
 import { shrinkFormImages } from "@/lib/shrink-image";
 
 export function BannerLive({ id, on }: { id: string; on: boolean }) {
@@ -64,12 +64,41 @@ export function PromoForm() {
 
 type B = { id: string; slot: string; eyebrow: string; title: string; subtitle: string; linkLabel: string; href: string; theme: string; image: string; startsAt: string };
 
-export function BannerForm({ banner }: { banner?: B }) {
+export function BannerOrder({ id, first, last }: { id: string; first: boolean; last: boolean }) {
+  const [pending, start] = useTransition();
+  const btn = "grid h-8 w-8 place-items-center rounded-lg border border-line text-muted hover:text-ink disabled:opacity-30";
+  return (
+    <span className="flex gap-1">
+      <button type="button" aria-label="Move earlier" disabled={first || pending} onClick={() => start(() => moveBanner(id, -1))} className={btn}><ChevronLeft size={16} /></button>
+      <button type="button" aria-label="Move later" disabled={last || pending} onClick={() => start(() => moveBanner(id, 1))} className={btn}><ChevronRight size={16} /></button>
+    </span>
+  );
+}
+
+export function BannerForm({ banner, links }: { banner?: B; links: { href: string; label: string }[] }) {
   const [state, action, pending] = useActionState(saveBanner, null);
   const [imgErr, setImgErr] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [deleting, startDelete] = useTransition();
   const router = useRouter();
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setImgErr("");
+    const fd = new FormData(e.currentTarget);
+    setBusy(true);
+    try {
+      const small = await shrinkFormImages(fd);
+      startTransition(() => action(small));
+    } catch (err) {
+      setImgErr(err instanceof Error ? err.message : "This photo can't be read.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const shown = preview ?? banner?.image;
   return (
-    <form action={async (fd) => { setImgErr(""); try { const small = await shrinkFormImages(fd); startTransition(() => action(small)); } catch (e) { setImgErr(e instanceof Error ? e.message : "This photo can't be read."); } }} className="rounded-[16px] border border-orange/40 bg-white p-5">
+    <form onSubmit={submit} className="rounded-[16px] border border-orange/40 bg-white p-5">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-[15px] font-bold">{banner ? "Edit banner" : "New banner"}</h2>
         <Link href="/admin/promotions" className="text-[12px] font-semibold text-muted">Close</Link>
@@ -83,16 +112,43 @@ export function BannerForm({ banner }: { banner?: B }) {
         <div className="md:col-span-2"><label className="label" htmlFor="bn-title">Headline (Enter = new line)</label><textarea id="bn-title" name="title" rows={2} required defaultValue={banner?.title} placeholder={"Fuel up.\nSnack up."} className="field" /></div>
         <div className="md:col-span-3"><label className="label" htmlFor="bn-sub">Subtitle</label><input id="bn-sub" name="subtitle" defaultValue={banner?.subtitle} className="field" /></div>
         <div><label className="label" htmlFor="bn-ll">Button text</label><input id="bn-ll" name="linkLabel" defaultValue={banner?.linkLabel ?? "Shop now"} className="field" /></div>
-        <div><label className="label" htmlFor="bn-href">Links to</label><input id="bn-href" name="href" defaultValue={banner?.href ?? "/shop"} className="field" /></div>
-        <div><label className="label" htmlFor="bn-img">Image {banner ? "(leave empty to keep)" : ""}</label><input id="bn-img" type="file" name="image" accept="image/*" className="field !py-2 text-[12px]" /></div>
+        <div className="md:col-span-2">
+          <label className="label" htmlFor="bn-href">Links to</label>
+          <input id="bn-href" name="href" list="bn-links" defaultValue={banner?.href ?? "/shop"} placeholder="/shop" className="field" />
+          <datalist id="bn-links">{links.map((l) => <option key={l.href} value={l.href}>{l.label}</option>)}</datalist>
+          <p className="mt-1 text-[11px] text-muted">Pick a page from the list, or paste a link from this store.</p>
+        </div>
+        <div className="md:col-span-3">
+          <label className="label" htmlFor="bn-img">Image {banner ? "(leave empty to keep the current one)" : ""}</label>
+          <div className="flex items-center gap-3">
+            {shown && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={shown} alt="" className="h-[72px] w-[72px] shrink-0 rounded-xl border border-line bg-white object-contain p-1" />
+            )}
+            <input
+              id="bn-img" type="file" name="image" accept="image/*" required={!banner}
+              onChange={(e) => { const f = e.target.files?.[0]; setPreview((old) => { if (old) URL.revokeObjectURL(old); return f ? URL.createObjectURL(f) : null; }); }}
+              className="field !py-2 text-[12px]"
+            />
+          </div>
+          <p className="mt-1 text-[11px] text-muted">Best: a product photo with a clear or white background. Big phone photos are made smaller automatically.</p>
+        </div>
       </div>
+      <p className="mt-4 rounded-xl bg-[#F7F3EF] p-3 text-[12px] text-muted">
+        <b className="text-ink">Where it shows:</b> on phones every live banner is a slide on the homepage, in the order of the list.
+        On a computer the first live <b>Main hero</b> is the big banner and the first two live <b>Side banners</b> sit next to it.
+      </p>
       {imgErr && <p className="mt-3 text-[13px] text-danger">{imgErr}</p>}
       {state?.error && <p className="mt-3 text-[13px] text-danger">{state.error}</p>}
       {state?.ok && <p className="mt-3 text-[13px] text-success">{state.ok}</p>}
       <div className="mt-4 flex gap-2">
-        <button disabled={pending} className="btn btn-primary !rounded-xl">{pending ? "Saving…" : "Save banner"}</button>
+        <button disabled={pending || busy} className="btn btn-primary !rounded-xl">{busy ? "Preparing photo…" : pending ? "Saving…" : banner ? "Save banner" : "Add banner"}</button>
         {banner && (
-          <button type="button" onClick={async () => { if (confirm("Delete this banner?")) { await deleteBanner(banner.id); router.push("/admin/promotions"); } }} className="btn btn-ghost !rounded-xl text-danger">Delete</button>
+          <button
+            type="button" disabled={deleting}
+            onClick={() => { if (confirm("Delete this banner?")) startDelete(async () => { await deleteBanner(banner.id); router.push("/admin/promotions?saved=deleted"); }); }}
+            className="btn btn-ghost !rounded-xl text-danger"
+          >{deleting ? "Deleting…" : "Delete"}</button>
         )}
       </div>
     </form>

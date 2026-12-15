@@ -3,20 +3,25 @@
 import { useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { bulkProducts } from "@/app/actions/admin-catalog";
+import { bulkProducts, moveProducts } from "@/app/actions/admin-catalog";
 import { money } from "@/lib/format";
 import { StatusPill } from "./StatusPill";
 import { Pager, th, td } from "./ui";
 
 type Row = { id: string; name: string; sku: string; image: string; tint: string; category: string; price: number; onSale: boolean; stock: number; low: boolean; status: string };
 
-export function ProductTable({ rows, page, pages, total, pageHrefs }: { rows: Row[]; page: number; pages: number; total: number; pageHrefs: string[] }) {
+export function ProductTable({ rows, page, pages, total, pageHrefs, categories }: { rows: Row[]; page: number; pages: number; total: number; pageHrefs: string[]; categories: { id: string; name: string }[] }) {
   const [sel, setSel] = useState<string[]>([]);
   const [pending, start] = useTransition();
   const all = rows.length > 0 && sel.length === rows.length;
   const run = (a: "restock" | "draft" | "activate" | "delete") => {
     if (a === "delete" && !confirm(`Delete ${sel.length} products? Products with past orders are hidden instead.`)) return;
     start(async () => { await bulkProducts(sel, a); setSel([]); });
+  };
+  const move = (categoryId: string) => {
+    const to = categories.find((c) => c.id === categoryId);
+    if (!to || !confirm(`Move ${sel.length} products to ${to.name}?`)) return;
+    start(async () => { await moveProducts(sel, categoryId); setSel([]); });
   };
   return (
     <div className="overflow-hidden rounded-[16px] border border-line bg-white">
@@ -26,6 +31,14 @@ export function ProductTable({ rows, page, pages, total, pageHrefs }: { rows: Ro
           <button disabled={pending} onClick={() => run("restock")} className="btn btn-ghost btn-sm !rounded-lg !py-1.5">Restock</button>
           <button disabled={pending} onClick={() => run("draft")} className="btn btn-ghost btn-sm !rounded-lg !py-1.5">Set as draft</button>
           <button disabled={pending} onClick={() => run("activate")} className="btn btn-ghost btn-sm !rounded-lg !py-1.5">Activate</button>
+          <select
+            aria-label="Move to category" disabled={pending} value=""
+            onChange={(e) => move(e.target.value)}
+            className="h-8 rounded-lg border border-line bg-white px-2 text-[12px] font-semibold"
+          >
+            <option value="">Move to category…</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
           <button disabled={pending} onClick={() => run("delete")} className="btn btn-sm !rounded-lg border border-danger/40 bg-white !py-1.5 text-danger">Delete</button>
         </div>
       )}
@@ -45,7 +58,7 @@ export function ProductTable({ rows, page, pages, total, pageHrefs }: { rows: Ro
                   <td className={td}><input type="checkbox" aria-label={`Select ${r.name}`} checked={on} onChange={() => setSel(on ? sel.filter((x) => x !== r.id) : [...sel, r.id])} className="h-4 w-4" /></td>
                   <td className={td}>
                     <Link href={`/admin/products/${r.id}`} className="flex items-center gap-3">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg" style={{ background: r.tint }}><Image src={r.image} alt="" width={36} height={36} className="h-8 w-auto object-contain" /></span>
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-line bg-white"><Image src={r.image} alt="" width={36} height={36} className="h-8 w-auto object-contain" /></span>
                       <span><b className="block">{r.name}</b><span className="text-[11px] text-muted">SKU {r.sku}{r.onSale ? " · On sale" : ""}</span></span>
                     </Link>
                   </td>

@@ -24,6 +24,10 @@ export default async function SettingsPage() {
         zones={zones.map((z) => ({ id: z.id, name: z.name, fee: (z.feeCents / 100).toFixed(2), free: z.freeOverCents != null ? (z.freeOverCents / 100).toFixed(2) : "", time: z.time, enabled: z.enabled, isPickup: z.isPickup }))}
       />
       <StaffPanel staff={staff} meId={me.id} />
+      <section className="mt-4 flex flex-wrap items-center gap-3 rounded-[16px] border border-line bg-white p-5">
+        <span className="min-w-0 flex-1"><b className="block text-[15px]">Your login</b><span className="break-all text-[13px] text-muted">{me.email}</span></span>
+        <a href="/admin/password" className="btn btn-ghost btn-sm !rounded-lg">Change password</a>
+      </section>
     </>
   );
 }

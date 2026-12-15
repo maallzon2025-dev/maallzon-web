@@ -125,6 +125,14 @@ export async function deleteProduct(id: string) {
   redirect("/admin/products");
 }
 
+export async function moveProducts(ids: string[], categoryId: string) {
+  await requireStaff();
+  if (!Array.isArray(ids) || !ids.length || typeof categoryId !== "string") return;
+  if (!(await db.category.findUnique({ where: { id: categoryId } }))) return;
+  await db.product.updateMany({ where: { id: { in: ids } }, data: { categoryId } });
+  revalidatePath("/", "layout");
+}
+
 export async function bulkProducts(ids: string[], action: "restock" | "draft" | "activate" | "delete") {
   await requireStaff();
   if (!ids.length) return;
@@ -162,15 +170,27 @@ export async function saveCategory(_: SaveState, form: FormData): Promise<SaveSt
     name, tint,
     description: String(form.get("description") ?? "").trim() || null,
     showInMenu: form.get("showInMenu") === "on",
-    ...(image ? { image } : {}),
+    ...(image ? { image } : form.get("removeImage") === "1" ? { image: null } : {}),
   };
-  if (id) await db.category.update({ where: { id }, data: { ...data, slug } });
-  else {
-    const last = await db.category.findFirst({ orderBy: { sortOrder: "desc" } });
-    await db.category.create({ data: { ...data, slug, sortOrder: (last?.sortOrder ?? 0) + 1 } });
+  if (id) {
+    const old = await db.category.findUnique({ where: { id } });
+    if (!old) return { error: "This category was deleted." };
+    await db.category.update({ where: { id }, data: { ...data, slug } });
+    // renamed: banners that pointed at the old category page follow it
+    if (old.slug !== slug) {
+      const from = `/shop/${old.slug}`;
+      const banners = await db.banner.findMany({ where: { href: { startsWith: from } } });
+      for (const b of banners) {
+        if (b.href === from || b.href.startsWith(`${from}?`)) await db.banner.update({ where: { id: b.id }, data: { href: `/shop/${slug}${b.href.slice(from.length)}` } });
+      }
+    }
+    revalidatePath("/", "layout");
+    return { ok: "Category saved." };
   }
+  const last = await db.category.findFirst({ orderBy: { sortOrder: "desc" } });
+  const made = await db.category.create({ data: { ...data, slug, sortOrder: (last?.sortOrder ?? 0) + 1 } });
   revalidatePath("/", "layout");
-  return { ok: id ? "Category saved." : "Category created." };
+  redirect(`/admin/categories?created=${made.id}`);
 }
 
 export async function toggleCategoryMenu(id: string, on: boolean) {
@@ -190,10 +210,26 @@ export async function moveCategory(id: string, dir: -1 | 1) {
   revalidatePath("/", "layout");
 }
 
-export async function deleteCategory(id: string) {
+/** Deletes a category. Its products (and discount codes limited to it) go to `moveTo` first. */
+export async function deleteCategory(id: string, moveTo?: string) {
   await requireStaff();
+  if (typeof id !== "string") return { error: "Category not found." };
+  const me = await db.category.findUnique({ where: { id } });
+  if (!me) return { ok: true };
   const n = await db.product.count({ where: { categoryId: id } });
-  if (n) return { error: `Move its ${n} products to another category first.` };
+  const target = typeof moveTo === "string" && moveTo !== id ? await db.category.findUnique({ where: { id: moveTo } }) : null;
+  if (n) {
+    if (!target) return { error: `Choose where its ${n} products should go.` };
+    await db.product.updateMany({ where: { categoryId: id }, data: { categoryId: target.id } });
+  }
+  // a code only for this category must not turn into a code for the whole store
+  if (target) await db.promoCode.updateMany({ where: { categoryId: id }, data: { categoryId: target.id } });
+  else await db.promoCode.updateMany({ where: { categoryId: id }, data: { categoryId: null, endsAt: new Date() } });
+  // banners that opened this category now open the new one (or the whole shop)
+  const from = `/shop/${me.slug}`;
+  for (const b of await db.banner.findMany({ where: { href: { startsWith: from } } })) {
+    if (b.href === from || b.href.startsWith(`${from}?`)) await db.banner.update({ where: { id: b.id }, data: { href: target ? `/shop/${target.slug}` : "/shop" } });
+  }
   await db.category.delete({ where: { id } });
   revalidatePath("/", "layout");
   return { ok: true };

@@ -131,14 +131,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       {/* HERO */}
       <section className="container-mz grid grid-cols-[minmax(0,1fr)] gap-3 pt-4 sm:gap-4 sm:pt-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         {hero && (
-          <div className="relative overflow-hidden rounded-[24px] bg-orange text-white">
+          <div className={`relative overflow-hidden rounded-[24px] ${THEME[hero.theme] ?? THEME.orange}`}>
             <div className="pointer-events-none absolute -end-24 -top-24 h-[520px] w-[520px] rounded-full bg-white/[0.07]" />
             <div className="pointer-events-none absolute -bottom-40 end-40 h-[360px] w-[360px] rounded-full border-[40px] border-black/[0.06]" />
             <div className="relative grid items-center gap-4 p-6 sm:p-8 md:grid-cols-[1.05fr_1fr] md:p-9">
               <div>
                 {hero.eyebrow && <span className="tag tag-dark !px-3 !py-1.5 !text-[10px] tracking-[0.14em] uppercase"><bdi>{hero.eyebrow}</bdi></span>}
                 <h1 className="display relative z-10 mt-4 text-[42px] sm:mt-5 sm:text-[60px] md:text-[66px]"><Lines text={hero.title} /></h1>
-                <p className="relative z-10 mt-3 max-w-[56%] text-[13px] leading-relaxed text-white/90 sm:mt-5 sm:text-[14px] md:max-w-[360px]"><bdi>{hero.subtitle}</bdi></p>
+                <p className={`relative z-10 mt-3 max-w-[56%] text-[13px] leading-relaxed sm:mt-5 sm:text-[14px] md:max-w-[360px] ${hero.theme === "peach" ? "text-ink/75" : "opacity-90"}`}><bdi>{hero.subtitle}</bdi></p>
                 <div className="relative z-10 mt-5 flex flex-wrap gap-2.5 sm:mt-6 sm:gap-3">
                   <Link href={hero.href} className="btn btn-dark !px-5 !py-3 sm:!px-6"><bdi>{hero.linkLabel}</bdi> <ArrowRight size={16} className="flip-rtl" /></Link>
                   <Link href="/shop?deals=1" className="btn bg-white text-ink !px-5 !py-3 hover:bg-cream sm:!px-6">{t("View deals")}</Link>

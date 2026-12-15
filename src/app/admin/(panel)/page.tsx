@@ -208,7 +208,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 if (!p) return null;
                 return (
                   <li key={id} className="flex items-center gap-3 text-[13px]">
-                    <span className="grid h-9 w-9 place-items-center rounded-lg" style={{ background: p.tint }}><Image src={p.image} alt="" width={32} height={32} className="h-7 w-auto object-contain" /></span>
+                    <span className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-white"><Image src={p.image} alt="" width={32} height={32} className="h-7 w-auto object-contain" /></span>
                     <span className="flex-1">{p.name}</span><b>{n} sold</b>
                   </li>
                 );

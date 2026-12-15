@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState, useTransition } from "react";
+import { startTransition, useActionState, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp, ImageUp } from "lucide-react";
@@ -14,8 +14,8 @@ export function CategoryRowActions({ id, index, last }: { id: string; index: num
   return (
     <span className="flex items-center gap-1">
       <span className="flex flex-col">
-        <button type="button" aria-label="Move up" disabled={pending || index === 0} onClick={() => start(() => moveCategory(id, -1))} className="text-muted hover:text-ink disabled:opacity-30"><ChevronUp size={14} /></button>
-        <button type="button" aria-label="Move down" disabled={pending || last} onClick={() => start(() => moveCategory(id, 1))} className="text-muted hover:text-ink disabled:opacity-30"><ChevronDown size={14} /></button>
+        <button type="button" aria-label="Move up" disabled={pending || index === 0} onClick={() => start(() => moveCategory(id, -1))} className="grid h-6 w-7 place-items-center rounded-md text-muted hover:bg-cream hover:text-ink disabled:opacity-30"><ChevronUp size={16} /></button>
+        <button type="button" aria-label="Move down" disabled={pending || last} onClick={() => start(() => moveCategory(id, 1))} className="grid h-6 w-7 place-items-center rounded-md text-muted hover:bg-cream hover:text-ink disabled:opacity-30"><ChevronDown size={16} /></button>
       </span>
       {index + 1}
     </span>
@@ -38,21 +38,49 @@ export function MenuToggle({ id, on }: { id: string; on: boolean }) {
 
 type Cat = { id: string; name: string; description: string; tint: string; image: string | null; showInMenu: boolean; count: number };
 
-export function CategoryForm({ category }: { category?: Cat }) {
+export function CategoryForm({ category, others }: { category?: Cat; others: { id: string; name: string }[] }) {
   const [state, action, pending] = useActionState(saveCategory, null);
   const [imgErr, setImgErr] = useState("");
   const [tint, setTint] = useState(category?.tint ?? TINTS[0]);
   const [preview, setPreview] = useState<string | null>(category?.image ?? null);
+  const [removeImage, setRemoveImage] = useState(false);
   const [delMsg, setDelMsg] = useState("");
+  const [moveTo, setMoveTo] = useState("");
+  const [deleting, startDelete] = useTransition();
+  const fileRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
+
+  // sent by hand (not <form action>) so a failed save keeps what was typed
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setImgErr("");
+    const fd = new FormData(e.currentTarget);
+    try {
+      const small = await shrinkFormImages(fd);
+      startTransition(() => action(small));
+    } catch (err) {
+      setImgErr(err instanceof Error ? err.message : "This photo can't be read.");
+    }
+  };
+  const remove = () => {
+    if (!category) return;
+    if (category.count && !moveTo) { setDelMsg(`Choose where its ${category.count} products should go.`); return; }
+    if (!confirm(category.count ? `Move ${category.count} products and delete “${category.name}”?` : `Delete “${category.name}”?`)) return;
+    startDelete(async () => {
+      const r = await deleteCategory(category.id, moveTo || undefined);
+      if (r?.error) setDelMsg(r.error);
+      else router.push("/admin/categories?deleted=1");
+    });
+  };
   return (
-    <form action={async (fd) => { setImgErr(""); try { const small = await shrinkFormImages(fd); startTransition(() => action(small)); } catch (e) { setImgErr(e instanceof Error ? e.message : "This photo can't be read."); } }} className="rounded-[16px] border border-line bg-white p-5">
+    <form id="category-form" onSubmit={submit} className="scroll-mt-24 rounded-[16px] border border-line bg-white p-5">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-[15px] font-bold">{category ? `Edit “${category.name}”` : "Add category"}</h2>
         {category && <Link href="/admin/categories" className="text-[12px] font-semibold text-orange-deep">+ New instead</Link>}
       </div>
       {category && <input type="hidden" name="id" value={category.id} />}
       <input type="hidden" name="tint" value={tint} />
+      <input type="hidden" name="removeImage" value={removeImage ? "1" : ""} />
       <label className="label" htmlFor="cf-name">Name</label>
       <input id="cf-name" name="name" required defaultValue={category?.name} placeholder="e.g. Ice cream" className="field" />
       <label className="label mt-4" htmlFor="cf-desc">Short description</label>
@@ -68,8 +96,13 @@ export function CategoryForm({ category }: { category?: Cat }) {
         ) : (
           <span><ImageUp size={20} className="mx-auto text-orange" /><b className="mt-1 block text-[13px]">Upload category image</b><span className="text-[11px] text-muted">Shown on the homepage tile</span></span>
         )}
-        <input type="file" name="image" accept="image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) setPreview(URL.createObjectURL(f)); }} />
+        <input ref={fileRef} type="file" name="image" accept="image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPreview(URL.createObjectURL(f)); setRemoveImage(false); } }} />
       </label>
+      {preview && (
+        <button type="button" onClick={() => { setPreview(null); setRemoveImage(true); if (fileRef.current) fileRef.current.value = ""; }} className="mt-1.5 text-[12px] font-semibold text-muted underline">
+          Remove image
+        </button>
+      )}
       <label className="mt-4 flex items-center justify-between text-[13px]">Show in store menu <input type="checkbox" name="showInMenu" defaultChecked={category?.showInMenu ?? true} className="h-[18px] w-[18px] accent-orange" /></label>
       {imgErr && <p className="mt-3 text-[13px] text-danger">{imgErr}</p>}
       {state?.error && <p className="mt-3 text-[13px] text-danger">{state.error}</p>}
@@ -77,18 +110,21 @@ export function CategoryForm({ category }: { category?: Cat }) {
       {delMsg && <p className="mt-3 text-[13px] text-danger">{delMsg}</p>}
       <button disabled={pending} className="btn btn-primary mt-4 w-full !rounded-xl">{pending ? "Saving…" : category ? "Save category" : "Create category"}</button>
       {category && (
-        <button
-          type="button"
-          onClick={async () => {
-            if (!confirm(`Delete “${category.name}”?`)) return;
-            const r = await deleteCategory(category.id);
-            if (r?.error) setDelMsg(r.error);
-            else router.push("/admin/categories");
-          }}
-          className="mt-2 w-full py-2 text-[12px] font-semibold text-danger"
-        >
-          Delete category
-        </button>
+        <div className="mt-5 border-t border-line pt-4">
+          <p className="text-[13px] font-bold">Delete this category</p>
+          {category.count > 0 ? (
+            <>
+              <label className="label mt-2" htmlFor="cf-move">Its {category.count} products will be moved to</label>
+              <select id="cf-move" value={moveTo} onChange={(e) => { setMoveTo(e.target.value); setDelMsg(""); }} className="field">
+                <option value="">Choose a category…</option>
+                {others.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+              </select>
+            </>
+          ) : <p className="mt-1 text-[12px] text-muted">It has no products.</p>}
+          <button type="button" disabled={deleting} onClick={remove} className="btn mt-3 w-full !rounded-xl border border-danger/40 bg-white text-danger hover:bg-danger-soft">
+            {deleting ? "Deleting…" : category.count > 0 ? "Move products and delete" : "Delete category"}
+          </button>
+        </div>
       )}
     </form>
   );

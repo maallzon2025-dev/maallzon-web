@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ExternalLink, LogOut } from "lucide-react";
+import { ExternalLink, KeyRound, LogOut } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/admin";
 import { getSettings } from "@/lib/store";
@@ -33,7 +33,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </span>
       <Link href="/" target="_blank" className="mt-2 block text-[11px] font-semibold text-orange">View store →</Link>
     </div>
-    <form action={signOut} className="mt-3">
+    <Link href="/admin/password" className="mt-3 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] text-white/80 hover:bg-white/10"><KeyRound size={16} /> Change password</Link>
+    <form action={signOut}>
       <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] text-white/80 hover:bg-white/10"><LogOut size={16} /> Sign out</button>
     </form>
     </>

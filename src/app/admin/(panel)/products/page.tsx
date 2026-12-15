@@ -55,6 +55,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         <ParamSelect name="stock" value={sp.stock ?? ""} options={[["", "Any stock"], ["in", "In stock"], ["low", "Low stock"], ["out", "Out of stock"]]} />
       </div>
       <ProductTable
+        categories={cats.map((c) => ({ id: c.id, name: c.name }))}
         rows={rows.map((p) => ({ id: p.id, name: p.name, sku: p.sku, image: p.image, tint: p.tint, category: p.category.name, price: p.priceCents, onSale: !!p.oldPriceCents, stock: p.stock, low: p.stock <= p.lowStockAt, status: p.status }))}
         page={page}
         pages={Math.ceil(total / PER)}

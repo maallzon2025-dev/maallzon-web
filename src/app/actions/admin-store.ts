@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import { db } from "@/lib/db";
@@ -73,8 +75,16 @@ export async function saveBanner(_: AdminState, f: FormData): Promise<AdminState
   const id = str(f, "id") || null;
   const title = String(f.get("title") ?? "").trim().slice(0, 80);
   if (!title) return { error: "Enter a headline." };
-  const href = str(f, "href") || "/shop";
-  if (!href.startsWith("/")) return { error: "Link must be a page on this site, e.g. /shop/energy-drinks" };
+  let href = str(f, "href") || "/shop";
+  // a full link to this store (copied from the browser) becomes a path
+  if (/^https?:\/\//i.test(href)) {
+    try {
+      const u = new URL(href);
+      const host = (await headers()).get("host");
+      if (u.host === host) href = u.pathname + u.search;
+    } catch { /* not a link */ }
+  }
+  if (!href.startsWith("/") || href.startsWith("//")) return { error: "Link must be a page on this site, e.g. /shop/energy-drinks" };
   let image: string | null = null;
   try { image = await saveImage(f.get("image")); } catch (e) { return { error: e instanceof Error ? e.message : "Upload failed." }; }
   if (!id && !image) return { error: "Upload a banner image." };
@@ -88,10 +98,34 @@ export async function saveBanner(_: AdminState, f: FormData): Promise<AdminState
     startsAt: date(str(f, "startsAt")),
     ...(image ? { image } : {}),
   };
-  if (id) await db.banner.update({ where: { id }, data });
-  else await db.banner.create({ data: { ...data, image: image!, live: true } });
+  if (id) {
+    await db.banner.update({ where: { id }, data });
+    revalidatePath("/", "layout");
+    return { ok: "Banner saved." };
+  }
+  // new banners go to the end of the list
+  const last = await db.banner.findFirst({ orderBy: { sortOrder: "desc" } });
+  await db.banner.create({ data: { ...data, image: image!, live: true, sortOrder: (last?.sortOrder ?? 0) + 1 } });
   revalidatePath("/", "layout");
-  return { ok: "Banner saved." };
+  redirect("/admin/promotions?saved=banner");
+}
+
+/** Moves a banner one place up or down among the banners of the same position (main / side). */
+export async function moveBanner(id: string, dir: -1 | 1) {
+  await requireStaff();
+  if (typeof id !== "string" || (dir !== -1 && dir !== 1)) return;
+  const me = await db.banner.findUnique({ where: { id } });
+  if (!me) return;
+  const all = await db.banner.findMany({ where: { slot: me.slot }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
+  const i = all.findIndex((b) => b.id === id);
+  const j = i + dir;
+  if (j < 0 || j >= all.length) return;
+  const orders = all.map((b) => b.sortOrder).sort((a, b) => a - b);
+  // keep the slot's own sort values (so the two positions stay interleaved as before), but make them distinct
+  for (let k = 1; k < orders.length; k++) if (orders[k] <= orders[k - 1]) orders[k] = orders[k - 1] + 1;
+  [all[i], all[j]] = [all[j], all[i]];
+  for (const [k, b] of all.entries()) await db.banner.update({ where: { id: b.id }, data: { sortOrder: orders[k] } });
+  revalidatePath("/", "layout");
 }
 
 export async function deleteBanner(id: string) {
