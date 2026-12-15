@@ -141,7 +141,7 @@ export async function Catalog({ base, params, fixedCat }: { base: string; params
                 <div className="min-w-0 flex-1">
                   <div className="mb-1"><Badge badge={pr.badge} price={pr.priceCents} old={pr.oldPriceCents} /></div>
                   <Link href={`/product/${pr.slug}`} className="font-semibold after:absolute after:inset-0 after:content-[''] hover:text-orange-deep">{pr.name}<LinkPending /></Link>
-                  <p className="mt-1 flex items-center gap-1 text-[11px] text-muted"><Star size={12} className="fill-[#F5A524] text-[#F5A524]" /> {pr.rating.toFixed(1)} · {t(pr.category.name)}</p>
+                  <p className="mt-1 flex items-center gap-1 text-[11px] text-muted">{pr._count.reviews > 0 && <><Star size={12} className="fill-[#F5A524] text-[#F5A524]" /> {pr.rating.toFixed(1)} · </>}{t(pr.category.name)}</p>
                 </div>
                 <p className="price text-2xl">{fmt(pr.priceCents)}</p>
                 <div className="relative z-10"><AddButton id={pr.id} disabled={pr.stock <= 0} /></div>

@@ -34,7 +34,7 @@ export default async function CartPage() {
   });
   const inCart = cart.items.map((i) => i.product.id);
   const extras = await db.product.findMany({
-    where: { AND: [visibleProducts, { id: { notIn: inCart } }, { priceCents: { lt: 300 } }] },
+    where: { AND: [visibleProducts, { id: { notIn: inCart } }, { priceCents: { lt: 300 } }, { stock: { gt: 0 } }] },
     orderBy: { sold: "desc" }, take: 3,
     select: { id: true, slug: true, name: true, priceCents: true, image: true, tint: true },
   });

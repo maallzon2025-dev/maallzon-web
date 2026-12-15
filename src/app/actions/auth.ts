@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { EMIRATES } from "@/lib/format";
 import { clearGuestFavs, readGuestFavs } from "@/lib/cart";
 import { addManyToCart } from "./cart";
 import { clearLimit, clientIp, isLimited, recordFailure } from "@/lib/ratelimit";
@@ -126,7 +127,7 @@ export async function changePassword(_: AuthState, form: FormData): Promise<Auth
 const addressSchema = z.object({
   id: z.string().optional(),
   label: z.string().trim().min(1).max(40).default("Home"),
-  city: z.string().trim().min(1, "City is required").max(80),
+  city: z.enum(EMIRATES, { message: "Please choose your emirate" }),
   street: z.string().trim().min(1, "Street is required").max(200),
   apartment: z.string().trim().max(80).optional(),
   note: z.string().trim().max(300).optional(),

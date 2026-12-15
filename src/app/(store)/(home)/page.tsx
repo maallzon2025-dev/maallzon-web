@@ -3,7 +3,7 @@ import Link from "next/link";
 import { InstagramIcon } from "@/components/icons";
 import { ArrowRight, BadgeCheck, Box, CreditCard, MessageCircle, Truck, Wallet } from "lucide-react";
 import { db } from "@/lib/db";
-import { cardSelect, favoriteIds, getSettings, menuCategories, visibleProducts } from "@/lib/store";
+import { cardSelect, favoriteIds, getSettings, menuCategories, visibleProducts, soldOutLast } from "@/lib/store";
 import { ProductGrid } from "@/components/store/ProductCard";
 import { SectionHead } from "@/components/store/Section";
 import { BannerCarousel } from "@/components/store/BannerCarousel";
@@ -56,6 +56,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
     db.product.findMany({ where: { AND: [visibleProducts, { category: { slug: { in: ["energy-drinks", "packs-deals"] } } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 6 }),
     db.product.findMany({ where: { AND: [visibleProducts, { category: { slug: { in: ["snacks-chips", "sweets-bars", "nuts-healthy"] } } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 6 }),
   ]);
+  // sold-out products (shown when "hide when out of stock" is off) go to the end of each row
+  for (const list of [bestSellers, newArrivals, phoneEnergy, phoneSnacks]) list.splice(0, list.length, ...soldOutLast(list));
   const slides = [...banners.filter((b) => b.slot === "HERO"), ...banners.filter((b) => b.slot === "SIDE")]
     .map((b) => ({ id: b.id, eyebrow: b.eyebrow, title: b.title, href: b.href, linkLabel: b.linkLabel, image: b.image, theme: b.theme }));
   const hero = banners.find((b) => b.slot === "HERO");

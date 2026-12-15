@@ -53,13 +53,21 @@ export async function searchCatalog(p: CatalogParams) {
     : p.sort === "rating" ? { rating: "desc" }
     : { sold: "desc" };
 
-  const where = { AND: and };
+  // in-stock products first, sold-out ones after them (each part keeps the chosen order), across pages
+  const inWhere = { AND: [...and, { stock: { gt: 0 } }] };
+  const outWhere = { AND: [...and, { stock: { lte: 0 } }] };
   const page = Math.max(1, parseInt(p.page ?? "1") || 1);
-  const [total, products] = await Promise.all([
-    db.product.count({ where }),
-    db.product.findMany({ where, select: cardSelect, orderBy, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
+  const [inCount, outCount] = await Promise.all([db.product.count({ where: inWhere }), db.product.count({ where: outWhere })]);
+  const skip = (page - 1) * PAGE_SIZE;
+  const inTake = Math.max(0, Math.min(PAGE_SIZE, inCount - skip));
+  const [inStock, soldOut] = await Promise.all([
+    inTake > 0 ? db.product.findMany({ where: inWhere, select: cardSelect, orderBy, skip, take: inTake }) : [],
+    inTake < PAGE_SIZE && outCount > 0
+      ? db.product.findMany({ where: outWhere, select: cardSelect, orderBy, skip: Math.max(0, skip - inCount), take: PAGE_SIZE - inTake })
+      : [],
   ]);
-  return { total, products, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+  const total = inCount + outCount;
+  return { total, products: [...inStock, ...soldOut], page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }
 
 /** Build a URL keeping current filters, with some keys replaced. */

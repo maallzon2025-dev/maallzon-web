@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Bell, Heart } from "lucide-react";
 import { db } from "@/lib/db";
-import { cardSelect, favoriteIds, visibleProducts } from "@/lib/store";
+import { cardSelect, favoriteIds, visibleProducts, soldOutLast } from "@/lib/store";
 import { currentUser } from "@/lib/session";
 import { getMoney, getT } from "@/lib/i18n/server";
 import { ProductGrid } from "@/components/store/ProductCard";
@@ -18,10 +18,11 @@ export default async function FavoritesPage({ searchParams }: { searchParams: Pr
   const [favs, user, t, fmt] = await Promise.all([favoriteIds(), currentUser(), getT(), getMoney()]);
   const sharedIds = shared?.split(",").filter(Boolean).slice(0, 50) ?? null;
   const showIds = sharedIds ?? favs;
-  const [products, picked] = await Promise.all([
+  const [saved, picked] = await Promise.all([
     db.product.findMany({ where: { AND: [visibleProducts, { id: { in: showIds } }] }, select: cardSelect }),
-    db.product.findMany({ where: { AND: [visibleProducts, { id: { notIn: favs } }] }, select: cardSelect, orderBy: [{ isNew: "desc" }, { sold: "desc" }], take: 4 }),
+    db.product.findMany({ where: { AND: [visibleProducts, { id: { notIn: favs } }, { stock: { gt: 0 } }] }, select: cardSelect, orderBy: [{ isNew: "desc" }, { sold: "desc" }], take: 4 }),
   ]);
+  const products = soldOutLast(saved);
   const total = products.reduce((s, p) => s + p.priceCents, 0);
 
   return (

@@ -5,10 +5,14 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/admin";
-import { saveImage } from "@/lib/uploads";
+import { deleteImagesIfUnused, saveImage } from "@/lib/uploads";
 import { slugify } from "@/lib/format";
 
 export type SaveState = { error?: string; ok?: string } | null;
+
+const galleryOf = (json: string | null) => {
+  try { const g = JSON.parse(json || "[]"); return Array.isArray(g) ? g.filter((x): x is string => typeof x === "string") : []; } catch { return []; }
+};
 
 const cents = (v: FormDataEntryValue | null) => {
   const s = String(v ?? "").replace(/[^\d.]/g, "");
@@ -97,7 +101,10 @@ export async function saveProduct(_: SaveState, form: FormData): Promise<SaveSta
     seoDesc: String(form.get("seoDesc") ?? "").trim() || null,
   };
 
+  const before = id ? await db.product.findUnique({ where: { id }, select: { image: true, gallery: true } }) : null;
   const product = id ? await db.product.update({ where: { id }, data }) : await db.product.create({ data: { ...data, rating: 0 } });
+  // photos taken off this product (and used nowhere else) are deleted from storage
+  if (before) await deleteImagesIfUnused([before.image, ...galleryOf(before.gallery)]);
 
   // replace variants
   const keep = variants.filter((v) => v.id).map((v) => v.id!);
@@ -119,7 +126,8 @@ export async function deleteProduct(id: string) {
     // keep order history intact: hide instead of deleting
     await db.product.update({ where: { id }, data: { status: "HIDDEN" } });
   } else {
-    await db.product.delete({ where: { id } });
+    const p = await db.product.delete({ where: { id } });
+    await deleteImagesIfUnused([p.image, ...galleryOf(p.gallery)]);
   }
   revalidatePath("/", "layout");
   redirect("/admin/products");
@@ -144,7 +152,9 @@ export async function bulkProducts(ids: string[], action: "restock" | "draft" | 
   } else if (action === "delete") {
     const used = new Set((await db.orderItem.findMany({ where: { productId: { in: ids } }, select: { productId: true } })).map((r) => r.productId));
     await db.product.updateMany({ where: { id: { in: ids.filter((i) => used.has(i)) } }, data: { status: "HIDDEN" } });
-    await db.product.deleteMany({ where: { id: { in: ids.filter((i) => !used.has(i)) } } });
+    const gone = await db.product.findMany({ where: { id: { in: ids.filter((i) => !used.has(i)) } }, select: { id: true, image: true, gallery: true } });
+    await db.product.deleteMany({ where: { id: { in: gone.map((p) => p.id) } } });
+    await deleteImagesIfUnused(gone.flatMap((p) => [p.image, ...galleryOf(p.gallery)]));
   }
   revalidatePath("/", "layout");
 }
@@ -176,6 +186,7 @@ export async function saveCategory(_: SaveState, form: FormData): Promise<SaveSt
     const old = await db.category.findUnique({ where: { id } });
     if (!old) return { error: "This category was deleted." };
     await db.category.update({ where: { id }, data: { ...data, slug } });
+    if (old.image && "image" in data && data.image !== old.image) await deleteImagesIfUnused([old.image]);
     // renamed: banners that pointed at the old category page follow it
     if (old.slug !== slug) {
       const from = `/shop/${old.slug}`;
@@ -231,6 +242,7 @@ export async function deleteCategory(id: string, moveTo?: string) {
     if (b.href === from || b.href.startsWith(`${from}?`)) await db.banner.update({ where: { id: b.id }, data: { href: target ? `/shop/${target.slug}` : "/shop" } });
   }
   await db.category.delete({ where: { id } });
+  await deleteImagesIfUnused([me.image]);
   revalidatePath("/", "layout");
   return { ok: true };
 }

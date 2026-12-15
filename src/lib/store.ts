@@ -39,7 +39,12 @@ export const visibleProducts: Prisma.ProductWhereInput = {
 export const cardSelect = {
   id: true, slug: true, name: true, priceCents: true, oldPriceCents: true, rating: true, badge: true,
   tint: true, image: true, stock: true, category: { select: { name: true, slug: true } },
-  _count: { select: { variants: true } },
+  _count: { select: { variants: true, reviews: { where: { approved: true } } } },
 } satisfies Prisma.ProductSelect;
 
 export type CardProduct = Prisma.ProductGetPayload<{ select: typeof cardSelect }>;
+
+/** Same list with sold-out products moved to the end (order is otherwise kept). */
+export function soldOutLast<T extends { stock: number }>(list: T[]): T[] {
+  return [...list.filter((p) => p.stock > 0), ...list.filter((p) => p.stock <= 0)];
+}

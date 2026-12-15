@@ -3,7 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import Image from "next/image";
 import { Banknote, CreditCard, Lock, Plus, Trash2 } from "lucide-react";
-import { deleteZone, inviteStaff, removeStaff, saveSettings } from "@/app/actions/admin-store";
+import { deleteUnusedImages, deleteZone, inviteStaff, removeStaff, saveSettings, scanUnusedImages } from "@/app/actions/admin-store";
 
 type S = {
   storeName: string; email: string; phone: string; instagram: string; currency: string; usdRate: number; address: string; city: string;
@@ -157,6 +157,62 @@ export function StaffPanel({ staff, meId }: { staff: Staff[]; meId: string }) {
           </tbody>
         </table>
       </div>
+    </section>
+  );
+}
+
+type Unused = { url: string; size: number; uploadedAt: string };
+const mb = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
+
+/** Finds uploaded photos nothing uses any more (old banners, deleted categories and products) and deletes them. */
+export function UnusedImagesPanel() {
+  const [list, setList] = useState<Unused[] | null>(null);
+  const [msg, setMsg] = useState<{ ok?: string; error?: string } | null>(null);
+  const [pending, start] = useTransition();
+  const scan = () => start(async () => {
+    setMsg(null);
+    const r = await scanUnusedImages();
+    if ("error" in r) { setMsg({ error: r.error }); return; }
+    setList(r.images);
+  });
+  const remove = () => {
+    if (!list?.length) return;
+    if (!confirm(`Delete ${list.length} unused photo${list.length === 1 ? "" : "s"} for good? This cannot be undone.`)) return;
+    start(async () => {
+      const r = await deleteUnusedImages(list.map((i) => i.url));
+      if ("error" in r) { setMsg({ error: r.error }); return; }
+      setList(null);
+      setMsg({ ok: `${r.deleted} photo${r.deleted === 1 ? "" : "s"} deleted.` });
+    });
+  };
+  const total = list?.reduce((s, i) => s + i.size, 0) ?? 0;
+  return (
+    <section id="photos" className={`${box} mt-4 scroll-mt-24`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[15px] font-bold">Unused photos</h2>
+          <p className="text-[13px] text-muted">Photos of deleted categories, banners and products that are still in storage. Photos used anywhere, including past orders, are never listed.</p>
+        </div>
+        <button type="button" disabled={pending} onClick={scan} className="btn btn-ghost btn-sm !rounded-lg">{pending && !list ? "Checking…" : "Check"}</button>
+      </div>
+      {msg?.ok && <p className="mt-3 text-[13px] text-success">{msg.ok}</p>}
+      {msg?.error && <p className="mt-3 text-[13px] text-danger">{msg.error}</p>}
+      {list && (list.length === 0 ? (
+        <p className="mt-3 text-[13px] text-success">No unused photos. Storage is clean.</p>
+      ) : (
+        <div className="mt-4">
+          <p className="text-[13px]"><b>{list.length}</b> unused photo{list.length === 1 ? "" : "s"} · {mb(total)}</p>
+          <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-8">
+            {list.slice(0, 48).map((i) => (
+              <a key={i.url} href={i.url} target="_blank" rel="noreferrer" title={`${mb(i.size)} · ${i.uploadedAt.slice(0, 10)}`} className="relative aspect-square overflow-hidden rounded-lg border border-line bg-white">
+                <Image src={i.url} alt="" fill sizes="80px" unoptimized className="object-contain" />
+              </a>
+            ))}
+          </div>
+          {list.length > 48 && <p className="mt-2 text-[12px] text-muted">and {list.length - 48} more</p>}
+          <button type="button" disabled={pending} onClick={remove} className="btn btn-sm mt-4 !rounded-lg bg-danger text-white"><Trash2 size={13} /> {pending ? "Deleting…" : `Delete ${list.length} photo${list.length === 1 ? "" : "s"}`}</button>
+        </div>
+      ))}
     </section>
   );
 }

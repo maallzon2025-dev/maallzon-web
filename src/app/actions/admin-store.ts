@@ -7,7 +7,7 @@ import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/admin";
-import { saveImage } from "@/lib/uploads";
+import { deleteImagesIfUnused, findUnusedImages, saveImage } from "@/lib/uploads";
 
 export type AdminState = { error?: string; ok?: string } | null;
 
@@ -99,7 +99,9 @@ export async function saveBanner(_: AdminState, f: FormData): Promise<AdminState
     ...(image ? { image } : {}),
   };
   if (id) {
+    const old = await db.banner.findUnique({ where: { id }, select: { image: true } });
     await db.banner.update({ where: { id }, data });
+    if (image && old && old.image !== image) await deleteImagesIfUnused([old.image]);
     revalidatePath("/", "layout");
     return { ok: "Banner saved." };
   }
@@ -130,8 +132,30 @@ export async function moveBanner(id: string, dir: -1 | 1) {
 
 export async function deleteBanner(id: string) {
   await requireStaff();
-  await db.banner.delete({ where: { id } });
+  const b = await db.banner.delete({ where: { id } });
+  await deleteImagesIfUnused([b.image]);
   revalidatePath("/", "layout");
+}
+
+/* ---------- unused photos (owner only) ---------- */
+
+/** Lists uploaded photos that no product, category, banner or past order uses. */
+export async function scanUnusedImages() {
+  await requireStaff(["OWNER"]);
+  try {
+    return { images: await findUnusedImages() };
+  } catch (e) {
+    console.error("Could not list photos", e);
+    return { error: "Could not read the photo storage. Try again in a minute." };
+  }
+}
+
+/** Deletes the listed photos; each is checked again first, so one that is in use now stays. */
+export async function deleteUnusedImages(urls: string[]) {
+  await requireStaff(["OWNER"]);
+  if (!Array.isArray(urls) || !urls.every((u) => typeof u === "string")) return { error: "Nothing to delete." };
+  const n = await deleteImagesIfUnused(urls.slice(0, 2000));
+  return { deleted: n };
 }
 
 /* ---------- settings (owner only) ---------- */

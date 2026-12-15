@@ -37,7 +37,7 @@ export default async function ProductPage({ params }: Props) {
   // everything at once (the related products exclude this one by slug, so they don't wait for it)
   const [p, favs, settings, user, related, t, fmt] = await Promise.all([
     load(slug), favoriteIds(), getSettings(), currentUser(),
-    db.product.findMany({ where: { AND: [visibleProducts, { slug: { not: slug } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 4 }),
+    db.product.findMany({ where: { AND: [visibleProducts, { slug: { not: slug } }, { stock: { gt: 0 } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 4 }),
     getT(), getMoney(),
   ]);
   if (!p || p.status !== "ACTIVE") notFound(); // changed since the layout's check
@@ -49,6 +49,12 @@ export default async function ProductPage({ params }: Props) {
   // rows still holding template values like "[g]" are not shown; the table goes when none are left
   const nutrition = parse<{ name: string; per100: string; perUnit: string }[]>(p.nutrition, []).filter((n) => !isBlank(n.per100) || !isBlank(n.perUnit));
   const reviewCount = p._count.reviews;
+  // payment line from the store settings: only the ways that are switched on
+  const onDelivery = settings.codEnabled && settings.cardOnDelivery ? t("cash or card to the courier.")
+    : settings.codEnabled ? t("cash to the courier.") : settings.cardOnDelivery ? t("card to the courier.") : null;
+  const payLine = onDelivery
+    ? <><b>{t("Pay on delivery")}</b> — {onDelivery}{settings.onlinePayments && <> {t("Online payment is also available.")}</>}</>
+    : settings.onlinePayments ? <><b>{t("Pay online")}</b> — {t("Visa or Mastercard")}</> : null;
 
   return (
     <div className="container-mz pb-28 md:pb-16">
@@ -70,10 +76,14 @@ export default async function ProductPage({ params }: Props) {
           <Link href={`/shop/${p.category.slug}`} className="tag tag-peach !text-[10px] tracking-[0.1em] uppercase">{t(p.category.name)}</Link>
           <h1 className="display mt-3 text-[32px] leading-[0.95] sm:text-[48px]">{p.name}</h1>
           <p className="mt-3 flex flex-wrap items-center gap-2 text-[12px]">
-            <span className="flex">{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={13} className={n <= Math.round(p.rating) ? "fill-[#F5A524] text-[#F5A524]" : "text-line-2"} />)}</span>
-            <b>{p.rating.toFixed(1)}</b>
-            <a href="#reviews" className="font-semibold text-orange-deep underline">{t("Read reviews")}</a>
-            <span className="text-muted">· {t("SKU: {sku}", { sku: p.sku })}</span>
+            {/* stars only once real (approved) reviews exist */}
+            {reviewCount > 0 && <>
+              <span className="flex">{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={13} className={n <= Math.round(p.rating) ? "fill-[#F5A524] text-[#F5A524]" : "text-line-2"} />)}</span>
+              <b>{p.rating.toFixed(1)}</b>
+              <a href="#reviews" className="font-semibold text-orange-deep underline">{t("Read reviews")}</a>
+              <span className="text-muted">·</span>
+            </>}
+            <span className="text-muted">{t("SKU: {sku}", { sku: p.sku })}</span>
           </p>
           <ProductBuy
             productId={p.id}
@@ -87,7 +97,7 @@ export default async function ProductPage({ params }: Props) {
           </ProductBuy>
           <div className="card mt-5 divide-y divide-line text-[12px]">
             <p className="flex items-center gap-3 p-4"><Truck size={16} className="text-orange-deep" /><span><b>{t("Delivery")}</b> — {isBlank(settings.city) ? t("fast delivery.") : t("fast delivery in {city}.", { city: settings.city })} {t("Free over {amount}.", { amount: fmt(settings.freeDeliveryOver) })}</span></p>
-            <p className="flex items-center gap-3 p-4"><ShieldCheck size={16} className="text-orange-deep" /><span><b>{t("Pay on delivery")}</b> — {t("cash or card, or pay online.")}</span></p>
+            {payLine && <p className="flex items-center gap-3 p-4"><ShieldCheck size={16} className="text-orange-deep" /><span>{payLine}</span></p>}
           </div>
         </div>
       </section>
@@ -119,7 +129,7 @@ export default async function ProductPage({ params }: Props) {
 
       <section id="reviews" className="card mt-5 scroll-mt-6 p-6 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <h2 className="display text-[28px]">{t("Reviews")} <span className="text-orange-deep">{p.rating.toFixed(1)} / 5</span></h2>
+          <h2 className="display text-[28px]">{t("Reviews")} {reviewCount > 0 && <span className="text-orange-deep">{p.rating.toFixed(1)} / 5</span>}</h2>
           <ReviewForm productId={p.id} signedIn={!!user} />
         </div>
         {reviewCount === 0 ? (

@@ -2,6 +2,7 @@
 
 import { useActionState, useTransition } from "react";
 import { useT } from "@/components/LocaleProvider";
+import { EMIRATES } from "@/lib/format";
 import { changePassword, deleteAddress, reorder, saveAddress, updateProfile } from "@/app/actions/auth";
 
 function Msg({ s }: { s: { error?: string; ok?: string } | null }) {
@@ -48,7 +49,14 @@ export function AddressForm({ a }: { a?: A }) {
     <form action={action} className="mt-3 grid gap-3 sm:grid-cols-2">
       {a && <input type="hidden" name="id" value={a.id} />}
       <div><label className="label">{t("Label")}</label><input name="label" defaultValue={a?.label ?? "Home"} className="field" /></div>
-      <div><label className="label">{t("City")}</label><input name="city" defaultValue={a?.city} required className="field" /></div>
+      <div>
+        <label className="label">{t("Emirate")}</label>
+        {/* same list as checkout, so a saved address can be used there as is */}
+        <select name="city" required defaultValue={a && (EMIRATES as readonly string[]).includes(a.city) ? a.city : ""} className="field">
+          <option value="" disabled>{t("Choose your emirate")}</option>
+          {EMIRATES.map((e) => <option key={e} value={e}>{t(e)}</option>)}
+        </select>
+      </div>
       <div><label className="label">{t("Street and house")}</label><input name="street" defaultValue={a?.street} required className="field" /></div>
       <div><label className="label">{t("Apartment / floor")}</label><input name="apartment" defaultValue={a?.apartment ?? ""} className="field" /></div>
       <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" name="isDefault" defaultChecked={a?.isDefault} className="h-4 w-4" /> {t("Use as default address")}</label>

@@ -22,7 +22,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const q = (sp.q ?? "").trim();
   const [favs, recent, cats, t] = await Promise.all([
     favoriteIds(),
-    db.product.findMany({ where: visibleProducts, select: cardSelect, orderBy: { rating: "desc" }, take: 4 }),
+    db.product.findMany({ where: { AND: [visibleProducts, { stock: { gt: 0 } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 4 }),
     db.category.findMany({ where: { visible: true, showInMenu: true }, orderBy: { sortOrder: "asc" } }),
     getT(),
   ]);

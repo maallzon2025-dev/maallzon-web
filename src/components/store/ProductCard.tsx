@@ -34,14 +34,14 @@ export async function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) 
             alt={p.name}
             fill
             sizes="(min-width: 1024px) 300px, (min-width: 768px) 33vw, 50vw"
-            className="object-contain transition-transform duration-300 group-hover:scale-[1.04]"
+            className={`object-contain transition-transform duration-300 group-hover:scale-[1.04] ${out ? "opacity-50" : ""}`}
           />
         </span>
         <div className="absolute end-3 top-3 z-10"><FavButton id={p.id} active={fav} /></div>
-        {out && <span className="tag tag-danger pointer-events-none absolute bottom-3 start-3">{t("Out of stock")}</span>}
       </div>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
         <div className="flex min-h-[20px] items-center gap-2">
+          {out && <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[10px] font-bold leading-tight text-danger">{t("Out of stock")}</span>}
           {off > 0 && <span className="rounded-full bg-orange px-2 py-0.5 text-[10px] font-bold leading-tight text-white">−{off}%</span>}
           {label && <span className="rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold leading-tight text-white">{t(label)}</span>}
           <p className="hidden truncate text-[10px] font-semibold tracking-[0.12em] text-muted uppercase md:block">{t(p.category.name)}</p>
@@ -52,10 +52,13 @@ export async function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) 
         </Link>
         {/* phones (design): low-stock note instead of the rating line */}
         {!out && p.stock <= 5 && <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-orange-deep md:hidden"><span className="h-1.5 w-1.5 rounded-full bg-orange" /> {t("Only {n} left", { n: p.stock })}</p>}
-        <p className="mt-2 hidden items-center gap-1 text-[11px] text-muted md:flex">
-          <Star size={12} className="fill-[#F5A524] text-[#F5A524]" />
-          <b className="text-ink">{p.rating.toFixed(1)}</b> {t("rating")}
-        </p>
+        {/* the rating shows only once real (approved) reviews exist */}
+        {p._count.reviews > 0 && (
+          <p className="mt-2 hidden items-center gap-1 text-[11px] text-muted md:flex">
+            <Star size={12} className="fill-[#F5A524] text-[#F5A524]" />
+            <b className="text-ink">{p.rating.toFixed(1)}</b> {t("rating")}
+          </p>
+        )}
         <div className="mt-auto flex items-end justify-between gap-2 pt-3">
           <p className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-1.5">
             {p.oldPriceCents && p.oldPriceCents > p.priceCents && (
