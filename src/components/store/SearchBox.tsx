@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { useMoney, useT } from "@/components/LocaleProvider";
+import { LinkPending } from "./LinkPending";
 
 type Result = {
   products: { slug: string; name: string; priceCents: number; image: string; tint: string }[];
@@ -33,7 +34,12 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
   const params = useSearchParams();
   const [q, setQ] = useState(big ? params.get("q") ?? "" : "");
   const [res, setRes] = useState<Result | null>(null);
-  const [open, setOpen] = useState(false);
+  // the list is open "at" one address: tapping a result keeps it open (with a spinner on that row)
+  // until the new page shows, then it closes by itself because the address changed
+  const here = usePathname() + "?" + params.toString();
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const open = openAt === here;
+  const setOpen = (v: boolean) => setOpenAt(v ? here : null);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -52,7 +58,7 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+      if (box.current && !box.current.contains(e.target as Node)) setOpenAt(null);
     };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
@@ -100,9 +106,9 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
               <Link
                 key={p.slug}
                 href={`/product/${p.slug}`}
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-cream"
+                className="relative flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-cream active:bg-cream"
               >
+                <LinkPending />
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-line bg-white">
                   <Image src={p.image} alt="" width={40} height={40} className="h-9 w-9 object-contain" />
                 </span>
@@ -117,7 +123,7 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
                 <p className="eyebrow mb-2 !text-muted">{tr("Categories")}</p>
                 <div className="mb-4 flex flex-col gap-1.5">
                   {res!.categories.map((c) => (
-                    <Link key={c.slug} href={`/shop/${c.slug}`} onClick={() => setOpen(false)} className="text-[14px] font-semibold text-orange-deep hover:underline">
+                    <Link key={c.slug} href={`/shop/${c.slug}`} className="text-[14px] font-semibold text-orange-deep hover:underline">
                       {tr(c.name)} <span className="inline-block flip-rtl">→</span>
                     </Link>
                   ))}
@@ -127,7 +133,7 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
             <p className="eyebrow mb-2 !text-muted">{tr("Popular searches")}</p>
             <div className="flex flex-wrap gap-2">
               {POPULAR.map((s) => (
-                <Link key={s} href={`/search?q=${encodeURIComponent(s)}`} onClick={() => setOpen(false)} className="rounded-full bg-[#F3ECE6] px-3 py-1 text-[12px]">
+                <Link key={s} href={`/search?q=${encodeURIComponent(s)}`} className="rounded-full bg-[#F3ECE6] px-3 py-1 text-[12px]">
                   {s}
                 </Link>
               ))}

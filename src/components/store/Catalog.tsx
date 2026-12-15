@@ -7,6 +7,7 @@ import { PAGE_SIZE, SORTS, searchCatalog, withParams, type CatalogParams } from 
 import { favoriteIds } from "@/lib/store";
 import { getMoney, getT } from "@/lib/i18n/server";
 import { ProductGrid, Badge } from "./ProductCard";
+import { LinkPending } from "./LinkPending";
 import { AddButton } from "./CardButtons";
 import { SortSelect } from "./SortSelect";
 import { FilterButton } from "./PhoneChrome";
@@ -132,17 +133,18 @@ export async function Catalog({ base, params, fixedCat }: { base: string; params
         ) : (
           <div className="space-y-3">
             {products.map((pr) => (
-              <div key={pr.id} className="card flex items-center gap-4 p-3">
-                <Link href={`/product/${pr.slug}`} className="relative grid h-24 w-28 shrink-0 place-items-center rounded-xl border border-line bg-white">
+              // the whole row opens the product (stretched name link); the add button stays above it
+              <div key={pr.id} className="card relative flex items-center gap-4 overflow-hidden p-3 transition-transform duration-150 has-[a:active]:scale-[0.99]">
+                <span className="grid h-24 w-28 shrink-0 place-items-center rounded-xl border border-line bg-white">
                   <Image src={pr.image} alt={pr.name} width={110} height={90} className="max-h-20 w-auto object-contain" />
-                </Link>
+                </span>
                 <div className="min-w-0 flex-1">
                   <div className="mb-1"><Badge badge={pr.badge} price={pr.priceCents} old={pr.oldPriceCents} /></div>
-                  <Link href={`/product/${pr.slug}`} className="font-semibold hover:text-orange-deep">{pr.name}</Link>
+                  <Link href={`/product/${pr.slug}`} className="font-semibold after:absolute after:inset-0 after:content-[''] hover:text-orange-deep">{pr.name}<LinkPending /></Link>
                   <p className="mt-1 flex items-center gap-1 text-[11px] text-muted"><Star size={12} className="fill-[#F5A524] text-[#F5A524]" /> {pr.rating.toFixed(1)} · {t(pr.category.name)}</p>
                 </div>
                 <p className="price text-2xl">{fmt(pr.priceCents)}</p>
-                <AddButton id={pr.id} disabled={pr.stock <= 0} />
+                <div className="relative z-10"><AddButton id={pr.id} disabled={pr.stock <= 0} /></div>
               </div>
             ))}
           </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Heart, Minus, Plus, ShoppingBag } from "lucide-react";
@@ -74,7 +75,7 @@ export function ProductBuy({
         {msg && (
           <p className={`mb-2 flex items-center justify-center gap-1.5 text-[12px] font-semibold ${msg.ok ? "text-success" : "text-danger"}`}>
             {msg.ok && <Check size={14} />} {t(msg.text)}
-            {msg.ok && <a href="/cart" className="ms-1 underline">{t("View cart")}</a>}
+            {msg.ok && <Link href="/cart" className="ms-1 underline">{t("View cart")}</Link>}
           </p>
         )}
         <div className="flex items-center gap-3">
@@ -116,7 +117,7 @@ export function ProductBuy({
       {msg && (
         <p className={`mt-2 flex items-center gap-1.5 text-[13px] font-medium max-md:hidden ${msg.ok ? "text-success" : "text-danger"}`}>
           {msg.ok && <Check size={14} />} {t(msg.text)}
-          {msg.ok && <a href="/cart" className="ms-2 underline">{t("View cart")}</a>}
+          {msg.ok && <Link href="/cart" className="ms-2 underline">{t("View cart")}</Link>}
         </p>
       )}
     </div>

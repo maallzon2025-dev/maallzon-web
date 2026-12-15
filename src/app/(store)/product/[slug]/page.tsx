@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Check, ShieldCheck, Star, Truck } from "lucide-react";
@@ -14,8 +15,9 @@ import { ReviewForm } from "@/components/store/ReviewForm";
 
 type Props = { params: Promise<{ slug: string }> };
 
-async function load(slug: string) {
-  return db.product.findUnique({
+// cache(): generateMetadata and the page share one query per request
+const load = cache(async (slug: string) =>
+  db.product.findUnique({
     where: { slug },
     include: {
       category: true,
@@ -23,8 +25,8 @@ async function load(slug: string) {
       reviews: { where: { approved: true }, orderBy: { createdAt: "desc" }, take: 6 },
       _count: { select: { reviews: { where: { approved: true } } } },
     },
-  });
-}
+  }),
+);
 
 export async function generateMetadata({ params }: Props) {
   const p = await load((await params).slug);
@@ -38,13 +40,13 @@ function parse<T>(s: string, fallback: T): T {
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const p = await load(slug);
-  if (!p || p.status !== "ACTIVE") notFound();
-  const [favs, settings, user, related, t, fmt] = await Promise.all([
-    favoriteIds(), getSettings(), currentUser(),
-    db.product.findMany({ where: { AND: [visibleProducts, { id: { not: p.id } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 4 }),
+  // everything at once (the related products exclude this one by slug, so they don't wait for it)
+  const [p, favs, settings, user, related, t, fmt] = await Promise.all([
+    load(slug), favoriteIds(), getSettings(), currentUser(),
+    db.product.findMany({ where: { AND: [visibleProducts, { slug: { not: slug } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 4 }),
     getT(), getMoney(),
   ]);
+  if (!p || p.status !== "ACTIVE") notFound();
   const gallery = parse<string[]>(p.gallery, []);
   const images = gallery.length ? gallery : [p.image];
   // galleries saved from the admin already start with the main photo; older ones don't include it

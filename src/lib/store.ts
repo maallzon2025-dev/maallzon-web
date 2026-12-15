@@ -6,7 +6,10 @@ import { readGuestFavs } from "./cart";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const getSettings = cache(async () => {
-  // upsert (not find+create) so concurrent first requests cannot collide on the single settings row
+  // a plain read on every page (one query; the upsert below runs as a 5-statement transaction)
+  const row = await db.storeSettings.findUnique({ where: { id: 1 } });
+  if (row) return row;
+  // empty database: create the single settings row; upsert so two first requests can't collide
   return db.storeSettings.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } });
 });
 

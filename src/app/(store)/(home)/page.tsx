@@ -3,7 +3,7 @@ import Link from "next/link";
 import { InstagramIcon } from "@/components/icons";
 import { ArrowRight, BadgeCheck, Box, CreditCard, MessageCircle, Truck, Wallet } from "lucide-react";
 import { db } from "@/lib/db";
-import { cardSelect, favoriteIds, getSettings, visibleProducts } from "@/lib/store";
+import { cardSelect, favoriteIds, getSettings, menuCategories, visibleProducts } from "@/lib/store";
 import { ProductGrid } from "@/components/store/ProductCard";
 import { SectionHead } from "@/components/store/Section";
 import { BannerCarousel } from "@/components/store/BannerCarousel";
@@ -39,11 +39,12 @@ function Lines({ text }: { text: string }) {
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ best?: string }> }) {
   const { best = "" } = await searchParams;
-  const t = await getT();
   const tab = BEST_TABS.find((b) => b.key === best) ?? BEST_TABS[0];
-  const [banners, categories, bestSellers, newArrivals, favs, settings] = await Promise.all([
+  // all queries at once (the phone rows used to wait for the first batch)
+  const [t, banners, categories, bestSellers, newArrivals, favs, settings, phoneEnergy, phoneSnacks] = await Promise.all([
+    getT(),
     db.banner.findMany({ where: { live: true, OR: [{ startsAt: null }, { startsAt: { lte: new Date() } }] }, orderBy: { sortOrder: "asc" } }),
-    db.category.findMany({ where: { visible: true }, orderBy: { sortOrder: "asc" } }),
+    menuCategories(),
     db.product.findMany({
       where: { AND: [visibleProducts, { bestSeller: true }, tab.cats ? { category: { slug: { in: tab.cats } } } : {}] },
       select: cardSelect, orderBy: { sold: "desc" }, take: 8,
@@ -51,9 +52,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
     db.product.findMany({ where: { AND: [visibleProducts, { isNew: true }] }, select: cardSelect, orderBy: { createdAt: "desc" }, take: 4 }),
     favoriteIds(),
     getSettings(),
-  ]);
-  // phone home (design): two product rows instead of the desktop sections
-  const [phoneEnergy, phoneSnacks] = await Promise.all([
+    // phone home (design): two product rows instead of the desktop sections
     db.product.findMany({ where: { AND: [visibleProducts, { category: { slug: { in: ["energy-drinks", "packs-deals"] } } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 6 }),
     db.product.findMany({ where: { AND: [visibleProducts, { category: { slug: { in: ["snacks-chips", "sweets-bars", "nuts-healthy"] } } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 6 }),
   ]);
@@ -145,7 +144,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
                 </div>
               </div>
               <div className="pointer-events-none absolute end-3 top-16 w-[36%] max-w-[200px] min-[400px]:w-[40%] sm:end-6 sm:top-20 md:pointer-events-auto md:relative md:end-auto md:top-auto md:mx-auto md:w-full md:max-w-[420px]">
-                <Image src={hero.image} alt="" width={568} height={475} priority className="h-auto w-full [mask-image:radial-gradient(ellipse_at_center,#000_62%,transparent_78%)]" />
+                <Image src={hero.image} alt="" width={568} height={475} fetchPriority="high" className="h-auto w-full [mask-image:radial-gradient(ellipse_at_center,#000_62%,transparent_78%)]" />
               </div>
             </div>
           </div>

@@ -100,6 +100,8 @@ model Product {
   reviews       Review[]
   favorites     Favorite[]
   orderItems    OrderItem[]
+
+  @@index([categoryId])
 }
 
 model Variant {
@@ -113,6 +115,8 @@ model Variant {
   stock      Int     @default(0)
   sku        String
   sortOrder  Int     @default(0)
+
+  @@index([productId])
 }
 
 model Review {
@@ -126,6 +130,8 @@ model Review {
   text      String
   approved  Boolean  @default(true)
   createdAt DateTime @default(now())
+
+  @@index([productId])
 }
 
 model Favorite {

@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { useT } from "@/components/LocaleProvider";
+import { canGoBack } from "@/components/NavTracker";
 
 /** Pages that, on phones, use their own app-style bar (design) instead of the store header. */
 const APP_PAGES = [/^\/shop(\/|$)/, /^\/product\//, /^\/cart$/, /^\/search$/];
@@ -24,7 +25,7 @@ export function PhoneBar({ title, back = "/", right, children }: { title?: React
   const router = useRouter();
   function goBack() {
     // same-site history: go back; opened from outside: go to the fallback page
-    if (window.history.length > 1 && document.referrer.startsWith(window.location.origin)) router.back();
+    if (canGoBack()) router.back();
     else router.push(back);
   }
   return (

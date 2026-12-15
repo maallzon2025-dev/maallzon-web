@@ -5,6 +5,7 @@ import { percentOff } from "@/lib/format";
 import { getMoney, getT } from "@/lib/i18n/server";
 import type { CardProduct } from "@/lib/store";
 import { AddButton, FavButton } from "./CardButtons";
+import { LinkPending } from "./LinkPending";
 
 export async function Badge({ badge, price, old }: { badge: string | null; price: number; old: number | null }) {
   const t = await getT();
@@ -21,23 +22,23 @@ export async function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) 
   const label = p.badge && p.badge !== "SALE" ? p.badge : null;
   const off = percentOff(p.priceCents, p.oldPriceCents);
   return (
-    <article className="group flex flex-col overflow-hidden rounded-[18px] border border-line bg-white transition-shadow hover:shadow-[0_8px_30px_rgba(28,23,18,0.08)]">
+    // the whole card opens the product: the name link is stretched over it (after:inset-0);
+    // the heart and + buttons sit above that layer (z-10) so they keep working
+    <article className="group relative flex flex-col overflow-hidden rounded-[18px] border border-line bg-white transition-[box-shadow,transform] duration-150 hover:shadow-[0_8px_30px_rgba(28,23,18,0.08)] has-[a:active]:scale-[0.98]">
       <div className="relative aspect-square overflow-hidden bg-white md:aspect-[4/3] lg:aspect-[3/2]">
-        {/* square frame on phones so the (roughly square) product photos fill the card */}
-        <Link href={`/product/${p.slug}`} className="absolute inset-0 p-3 md:p-4" aria-label={p.name}>
-          {/* sized box + fill keeps tall images (e.g. Pringles) inside the frame on narrow phones; photos are centred */}
-          <span className="relative block h-full w-full">
-            <Image
-              src={p.image}
-              alt={p.name}
-              fill
-              sizes="(min-width: 1024px) 300px, (min-width: 768px) 33vw, 50vw"
-              className="object-contain transition-transform duration-300 group-hover:scale-[1.04]"
-            />
-          </span>
-        </Link>
-        <div className="absolute end-3 top-3"><FavButton id={p.id} active={fav} /></div>
-        {out && <span className="tag tag-danger absolute bottom-3 start-3">{t("Out of stock")}</span>}
+        {/* square frame on phones so the (roughly square) product photos fill the card;
+            sized box + fill keeps tall images (e.g. Pringles) inside the frame on narrow phones; photos are centred */}
+        <span className="absolute inset-3 md:inset-4">
+          <Image
+            src={p.image}
+            alt={p.name}
+            fill
+            sizes="(min-width: 1024px) 300px, (min-width: 768px) 33vw, 50vw"
+            className="object-contain transition-transform duration-300 group-hover:scale-[1.04]"
+          />
+        </span>
+        <div className="absolute end-3 top-3 z-10"><FavButton id={p.id} active={fav} /></div>
+        {out && <span className="tag tag-danger pointer-events-none absolute bottom-3 start-3">{t("Out of stock")}</span>}
       </div>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
         <div className="flex min-h-[20px] items-center gap-2">
@@ -45,8 +46,9 @@ export async function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) 
           {label && <span className="rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold leading-tight text-white">{t(label)}</span>}
           <p className="hidden truncate text-[10px] font-semibold tracking-[0.12em] text-muted uppercase md:block">{t(p.category.name)}</p>
         </div>
-        <Link href={`/product/${p.slug}`} className="mt-1 line-clamp-2 min-h-[2.6em] text-[13px] font-semibold leading-snug hover:text-orange-deep md:text-[13.5px]">
+        <Link href={`/product/${p.slug}`} className="mt-1 line-clamp-2 min-h-[2.6em] text-[13px] font-semibold leading-snug after:absolute after:inset-0 after:content-[''] hover:text-orange-deep md:text-[13.5px]">
           {p.name}
+          <LinkPending />
         </Link>
         {/* phones (design): low-stock note instead of the rating line */}
         {!out && p.stock <= 5 && <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-orange-deep md:hidden"><span className="h-1.5 w-1.5 rounded-full bg-orange" /> {t("Only {n} left", { n: p.stock })}</p>}
@@ -61,7 +63,7 @@ export async function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) 
             )}
             <span className="price whitespace-nowrap text-[19px] leading-none sm:text-[24px]">{fmt(p.priceCents)}</span>
           </p>
-          <AddButton id={p.id} disabled={out} compact />
+          <div className="relative z-10"><AddButton id={p.id} disabled={out} compact /></div>
         </div>
       </div>
     </article>

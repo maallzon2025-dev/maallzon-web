@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, Share2 } from "lucide-react";
 import { FavButton } from "./CardButtons";
 import { useT } from "@/components/LocaleProvider";
+import { canGoBack } from "@/components/NavTracker";
 
 // photos are shown as they are, on plain white (no coloured backdrop)
 export function Gallery({ images, name, badges, productId, fav }: { images: string[]; name: string; badges: React.ReactNode; productId: string; fav: boolean }) {
@@ -16,7 +17,7 @@ export function Gallery({ images, name, badges, productId, fav }: { images: stri
   const pics = images.slice(0, 4);
 
   function back() {
-    if (window.history.length > 1 && document.referrer.startsWith(window.location.origin)) router.back();
+    if (canGoBack()) router.back();
     else router.push("/shop");
   }
   async function share() {
@@ -37,8 +38,10 @@ export function Gallery({ images, name, badges, productId, fav }: { images: stri
         >
           {pics.map((src, k) => (
             <div key={src + k} className="relative aspect-square w-full shrink-0 snap-start">
+              {/* the photo sits 9% in from each side, so ~82% of the screen width; this copy is hidden
+                  from md up, where the tiny "16px" size keeps it from downloading a big file */}
               <div className="absolute inset-[9%]">
-                <Image src={src} alt={k === 0 ? name : ""} fill sizes="100vw" priority={k === 0} className="object-contain" />
+                <Image src={src} alt={k === 0 ? name : ""} fill sizes="(min-width: 768px) 16px, 82vw" preload={k === 0} loading={k === 0 ? "eager" : "lazy"} fetchPriority={k === 0 ? "high" : "auto"} className="object-contain" />
               </div>
             </div>
           ))}
@@ -60,7 +63,8 @@ export function Gallery({ images, name, badges, productId, fav }: { images: stri
       <div className="max-md:hidden">
         <div className="relative aspect-[5/4] overflow-hidden rounded-[22px] border border-line bg-white">
           <div className="absolute inset-[8%]">
-            <Image src={images[i]} alt={name} fill sizes="(min-width: 1024px) 600px, 60vw" priority className="object-contain" />
+            {/* lazy (not preloaded) so phones, where this copy is hidden, don't download it */}
+            <Image src={images[i]} alt={name} fill sizes="(min-width: 1024px) 600px, 60vw" fetchPriority="high" className="object-contain" />
           </div>
           <div className="absolute start-4 top-4 flex flex-col items-start gap-2">{badges}</div>
         </div>

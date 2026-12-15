@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, LayoutGrid, Search, ShoppingBag, User } from "lucide-react";
 import { useT } from "@/components/LocaleProvider";
+import { LinkPending } from "./LinkPending";
 
 export function MobileTabBar({ cartCount, accountHref }: { cartCount: number; accountHref: string }) {
   const path = usePathname();
@@ -23,6 +24,7 @@ export function MobileTabBar({ cartCount, accountHref }: { cartCount: number; ac
         <Link key={t.label} href={t.href} className={`relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold ${t.on ? "text-orange-deep" : "text-muted"}`}>
           <t.icon size={19} />
           {tr(t.label)}
+          <LinkPending />
           {!!t.badge && <span className="absolute end-[24%] top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-orange px-1 text-[9px] text-white">{t.badge}</span>}
         </Link>
       ))}

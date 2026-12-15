@@ -2,12 +2,15 @@ import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Cairo, Inter } from "next/font/google";
 import { getLocale } from "@/lib/i18n/server";
 import { LocaleProvider } from "@/components/LocaleProvider";
+import { NavTracker } from "@/components/NavTracker";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter" });
+// only the latin files are preloaded; the other scripts still load on demand when a page needs them
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const barlow = Barlow_Condensed({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-barlow" });
 // Arabic store-front text (headings and body)
-const cairo = Cairo({ subsets: ["arabic", "latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-ar" });
+// not preloaded: only Arabic pages use it, so English shoppers don't download it
+const cairo = Cairo({ subsets: ["arabic", "latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-ar", preload: false });
 
 export const metadata: Metadata = {
   title: { default: "Maallzon — Energy drinks, snacks & everyday treats", template: "%s — Maallzon" },
@@ -22,6 +25,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang={locale.lang} dir={locale.lang === "ar" ? "rtl" : "ltr"} className={`${inter.variable} ${barlow.variable} ${cairo.variable}`}>
       <body className="min-h-screen antialiased">
         <LocaleProvider value={locale}>{children}</LocaleProvider>
+        <NavTracker />
       </body>
     </html>
   );

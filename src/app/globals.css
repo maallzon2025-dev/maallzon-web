@@ -163,3 +163,38 @@ html[lang="ar"] .admin-ltr .display {
 
 input[type="checkbox"], input[type="radio"] { accent-color: var(--color-orange-deep); }
 
+
+/* Tap feedback on a link whose page is still loading (see LinkPending): a light veil and a small spinner.
+   Always rendered, so it never shifts the layout; it fades in only after 100 ms, so fast taps don't flash. */
+.link-pending {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  border-radius: inherit;
+  background: rgb(255 255 255 / 0.55);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.link-pending.is-pending { opacity: 1; transition-delay: 0.1s; }
+.link-pending.is-pending::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 999px;
+  border: 3px solid var(--color-orange);
+  border-right-color: transparent;
+  animation: mz-spin 0.7s linear infinite;
+}
+@keyframes mz-spin { to { transform: rotate(360deg); } }
+
+/* Placeholder blocks shown while a page loads (loading.tsx) */
+.skel { background: #efe8e1; border-radius: 12px; animation: mz-pulse 1.2s ease-in-out infinite; }
+@keyframes mz-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) {
+  .skel, .link-pending.is-pending::after { animation: none; }
+}
