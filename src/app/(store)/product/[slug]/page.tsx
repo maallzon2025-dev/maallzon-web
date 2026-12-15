@@ -15,7 +15,7 @@ import { ReviewForm } from "@/components/store/ReviewForm";
 
 type Props = { params: Promise<{ slug: string }> };
 
-// cache(): generateMetadata and the page share one query per request
+// the title and the 404 check are in ./layout.tsx (a small lookup that also runs for link prefetches)
 const load = cache(async (slug: string) =>
   db.product.findUnique({
     where: { slug },
@@ -27,12 +27,6 @@ const load = cache(async (slug: string) =>
     },
   }),
 );
-
-export async function generateMetadata({ params }: Props) {
-  const p = await load((await params).slug);
-  if (!p) return {};
-  return { title: p.seoTitle || p.name, description: p.seoDesc || p.description.slice(0, 160) };
-}
 
 function parse<T>(s: string, fallback: T): T {
   try { return JSON.parse(s) as T; } catch { return fallback; }
@@ -46,7 +40,7 @@ export default async function ProductPage({ params }: Props) {
     db.product.findMany({ where: { AND: [visibleProducts, { slug: { not: slug } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 4 }),
     getT(), getMoney(),
   ]);
-  if (!p || p.status !== "ACTIVE") notFound();
+  if (!p || p.status !== "ACTIVE") notFound(); // changed since the layout's check
   const gallery = parse<string[]>(p.gallery, []);
   const images = gallery.length ? gallery : [p.image];
   // galleries saved from the admin already start with the main photo; older ones don't include it

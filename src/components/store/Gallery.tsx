@@ -38,10 +38,10 @@ export function Gallery({ images, name, badges, productId, fav }: { images: stri
         >
           {pics.map((src, k) => (
             <div key={src + k} className="relative aspect-square w-full shrink-0 snap-start">
-              {/* the photo sits 9% in from each side, so ~82% of the screen width; this copy is hidden
-                  from md up, where the tiny "16px" size keeps it from downloading a big file */}
+              {/* the photo sits 9% in from each side, so ~82% of the screen width. This copy is hidden from md up:
+                  "1vw" there makes the browser pick a tiny file (a vw value also keeps the small widths in srcset) */}
               <div className="absolute inset-[9%]">
-                <Image src={src} alt={k === 0 ? name : ""} fill sizes="(min-width: 768px) 16px, 82vw" preload={k === 0} loading={k === 0 ? "eager" : "lazy"} fetchPriority={k === 0 ? "high" : "auto"} className="object-contain" />
+                <Image src={src} alt={k === 0 ? name : ""} fill sizes="(min-width: 768px) 1vw, 82vw" preload={k === 0} loading={k === 0 ? "eager" : "lazy"} fetchPriority={k === 0 ? "high" : "auto"} className="object-contain" />
               </div>
             </div>
           ))}
@@ -63,8 +63,8 @@ export function Gallery({ images, name, badges, productId, fav }: { images: stri
       <div className="max-md:hidden">
         <div className="relative aspect-[5/4] overflow-hidden rounded-[22px] border border-line bg-white">
           <div className="absolute inset-[8%]">
-            {/* lazy (not preloaded) so phones, where this copy is hidden, don't download it */}
-            <Image src={images[i]} alt={name} fill sizes="(min-width: 1024px) 600px, 60vw" fetchPriority="high" className="object-contain" />
+            {/* hidden on phones: "1vw" there means only a tiny file, so it can stay eager + preloaded for desktop */}
+            <Image src={images[i]} alt={name} fill sizes="(max-width: 767px) 1vw, (min-width: 1024px) 600px, 60vw" preload={i === 0} loading="eager" fetchPriority="high" className="object-contain" />
           </div>
           <div className="absolute start-4 top-4 flex flex-col items-start gap-2">{badges}</div>
         </div>

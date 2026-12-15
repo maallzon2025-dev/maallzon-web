@@ -17,6 +17,9 @@ export const menuCategories = cache(async () =>
   db.category.findMany({ where: { visible: true }, orderBy: { sortOrder: "asc" } }),
 );
 
+/** One category by its address; cached per request, so a layout and its page share the query. */
+export const categoryBySlug = cache(async (slug: string) => db.category.findUnique({ where: { slug } }));
+
 export const favoriteIds = cache(async (): Promise<string[]> => {
   const user = await currentUser();
   if (user) {

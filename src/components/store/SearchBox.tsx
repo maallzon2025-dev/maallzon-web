@@ -38,8 +38,19 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
   // until the new page shows, then it closes by itself because the address changed
   const here = usePathname() + "?" + params.toString();
   const [openAt, setOpenAt] = useState<string | null>(null);
+  // forget it once the address changes, so coming back here later doesn't reopen an old list
+  const [seenAt, setSeenAt] = useState(here);
+  if (seenAt !== here) {
+    setSeenAt(here);
+    setOpenAt(null);
+  }
   const open = openAt === here;
   const setOpen = (v: boolean) => setOpenAt(v ? here : null);
+  // a result that points at the page already shown won't change the address: close the list by hand
+  const closeIfHere = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const u = new URL(e.currentTarget.href);
+    if (u.pathname + "?" + u.searchParams.toString() === here) setOpenAt(null);
+  };
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -106,6 +117,7 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
               <Link
                 key={p.slug}
                 href={`/product/${p.slug}`}
+                onClick={closeIfHere}
                 className="relative flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-cream active:bg-cream"
               >
                 <LinkPending />
@@ -123,7 +135,7 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
                 <p className="eyebrow mb-2 !text-muted">{tr("Categories")}</p>
                 <div className="mb-4 flex flex-col gap-1.5">
                   {res!.categories.map((c) => (
-                    <Link key={c.slug} href={`/shop/${c.slug}`} className="text-[14px] font-semibold text-orange-deep hover:underline">
+                    <Link key={c.slug} href={`/shop/${c.slug}`} onClick={() => setOpenAt(null)} className="text-[14px] font-semibold text-orange-deep hover:underline">
                       {tr(c.name)} <span className="inline-block flip-rtl">→</span>
                     </Link>
                   ))}
@@ -133,7 +145,7 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
             <p className="eyebrow mb-2 !text-muted">{tr("Popular searches")}</p>
             <div className="flex flex-wrap gap-2">
               {POPULAR.map((s) => (
-                <Link key={s} href={`/search?q=${encodeURIComponent(s)}`} className="rounded-full bg-[#F3ECE6] px-3 py-1 text-[12px]">
+                <Link key={s} href={`/search?q=${encodeURIComponent(s)}`} onClick={() => setOpenAt(null)} className="rounded-full bg-[#F3ECE6] px-3 py-1 text-[12px]">
                   {s}
                 </Link>
               ))}

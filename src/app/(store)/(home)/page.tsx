@@ -144,7 +144,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
                 </div>
               </div>
               <div className="pointer-events-none absolute end-3 top-16 w-[36%] max-w-[200px] min-[400px]:w-[40%] sm:end-6 sm:top-20 md:pointer-events-auto md:relative md:end-auto md:top-auto md:mx-auto md:w-full md:max-w-[420px]">
-                <Image src={hero.image} alt="" width={568} height={475} fetchPriority="high" className="h-auto w-full [mask-image:radial-gradient(ellipse_at_center,#000_62%,transparent_78%)]" />
+                <Image src={hero.image} alt="" width={568} height={475} sizes="(max-width: 767px) 1vw, 420px" preload loading="eager" fetchPriority="high" className="h-auto w-full [mask-image:radial-gradient(ellipse_at_center,#000_62%,transparent_78%)]" />
               </div>
             </div>
           </div>

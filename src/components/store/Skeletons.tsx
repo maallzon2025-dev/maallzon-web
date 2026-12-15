@@ -13,16 +13,33 @@ function CardSkeleton() {
   );
 }
 
-export function GridSkeleton({ count = 6, title = true }: { count?: number; title?: boolean }) {
+/** Phone pages with their own top bar (shop, search, cart): the bar's outline, as the store header is hidden there. */
+function PhoneBarSkeleton() {
   return (
-    <div className="container-mz pb-16 pt-3 md:pt-6" aria-busy="true">
+    <div className="-mx-4 mb-3 flex h-14 items-center gap-3 border-b border-line bg-white px-3 md:hidden">
+      <div className="skel h-9 w-9 shrink-0 !rounded-full" />
+      <div className="skel h-6 w-40" />
+    </div>
+  );
+}
+
+export function GridSkeleton({ count = 6, title = true, appBar = false }: { count?: number; title?: boolean; appBar?: boolean }) {
+  return (
+    <div className={`container-mz pb-16 md:pt-6 ${appBar ? "" : "pt-3"}`} aria-busy="true">
+      {appBar && <PhoneBarSkeleton />}
       {title && (
         <>
-          <div className="skel h-9 w-48 md:h-12 md:w-72" />
-          <div className="mt-4 flex gap-2 overflow-hidden">
+          <div className={`skel h-9 w-48 md:h-12 md:w-72 ${appBar ? "max-md:hidden" : ""}`} />
+          <div className={`mt-4 flex gap-2 overflow-hidden ${appBar ? "max-md:mt-0" : ""}`}>
             {[0, 1, 2, 3].map((k) => <div key={k} className="skel h-9 w-24 shrink-0 !rounded-full" />)}
           </div>
         </>
+      )}
+      {appBar && (
+        <div className="mt-3 flex gap-2 md:hidden">
+          <div className="skel h-11 flex-1 !rounded-xl" />
+          <div className="skel h-11 flex-1 !rounded-xl" />
+        </div>
       )}
       <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
         {Array.from({ length: count }, (_, k) => <CardSkeleton key={k} />)}
@@ -57,10 +74,11 @@ export function ProductSkeleton() {
   );
 }
 
-export function ListSkeleton({ rows = 3 }: { rows?: number }) {
+export function ListSkeleton({ rows = 3, appBar = false }: { rows?: number; appBar?: boolean }) {
   return (
-    <div className="container-mz pb-16 pt-3 md:pt-6" aria-busy="true">
-      <div className="skel h-9 w-40 md:h-12 md:w-64" />
+    <div className={`container-mz pb-16 md:pt-6 ${appBar ? "" : "pt-3"}`} aria-busy="true">
+      {appBar && <PhoneBarSkeleton />}
+      <div className={`skel h-9 w-40 md:h-12 md:w-64 ${appBar ? "max-md:hidden" : ""}`} />
       <div className="mt-5 space-y-3">
         {Array.from({ length: rows }, (_, k) => (
           <div key={k} className="card flex items-center gap-4 p-3">
