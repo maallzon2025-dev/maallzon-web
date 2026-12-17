@@ -124,6 +124,30 @@ export async function changePassword(_: AuthState, form: FormData): Promise<Auth
   return { ok: "Password changed. Other devices have been signed out." };
 }
 
+/** Changes the email used to sign in. Needs the current password; other devices are signed out. */
+export async function changeEmail(_: AuthState, form: FormData): Promise<AuthState> {
+  const user = await currentUser();
+  if (!user) redirect("/signin");
+  const parsed = z.string().trim().toLowerCase().email().max(200).safeParse(form.get("email"));
+  if (!parsed.success) return { error: "Please enter a valid email" };
+  const email = parsed.data;
+  const current = String(form.get("current") ?? "");
+  const ip = await clientIp();
+  if (await isLimited(`email-change:${user.id}`, 5)) return { error: "Too many attempts. Please wait 10 minutes and try again." };
+  const row = await db.user.findUniqueOrThrow({ where: { id: user.id } });
+  if (!(await bcrypt.compare(current, row.passwordHash))) {
+    await recordFailure(`email-change:${user.id}`, WINDOW);
+    await recordFailure(`signin-ip:${ip}`, WINDOW);
+    return { error: "Current password is wrong." };
+  }
+  if (email === row.email) return { error: "That is already your email." };
+  if (await db.user.findUnique({ where: { email } })) return { error: "Another account already uses this email." };
+  await db.user.update({ where: { id: user.id }, data: { email, sessionVersion: { increment: 1 } } });
+  await createSession(user.id);
+  revalidatePath("/", "layout");
+  return { ok: "Email changed. Use the new email next time you sign in." };
+}
+
 const addressSchema = z.object({
   id: z.string().optional(),
   label: z.string().trim().min(1).max(40).default("Home"),

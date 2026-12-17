@@ -3,7 +3,7 @@
 import { useActionState, useTransition } from "react";
 import { useT } from "@/components/LocaleProvider";
 import { EMIRATES } from "@/lib/format";
-import { changePassword, deleteAddress, reorder, saveAddress, updateProfile } from "@/app/actions/auth";
+import { changeEmail, changePassword, deleteAddress, reorder, saveAddress, updateProfile } from "@/app/actions/auth";
 
 function Msg({ s }: { s: { error?: string; ok?: string } | null }) {
   const t = useT();
@@ -36,6 +36,19 @@ export function PasswordForm() {
       <div><label className="label" htmlFor="pw-new">{t("New password")}</label><input id="pw-new" name="password" type="password" required minLength={8} autoComplete="new-password" className="field" /></div>
       <Msg s={state} />
       <button disabled={pending} className="btn btn-dark">{t("Change password")}</button>
+    </form>
+  );
+}
+
+export function EmailForm({ email }: { email: string }) {
+  const t = useT();
+  const [state, action, pending] = useActionState(changeEmail, null);
+  return (
+    <form action={action} className="space-y-3">
+      <div><label className="label" htmlFor="em-new">{t("New email")}</label><input id="em-new" name="email" type="email" required defaultValue={email} autoComplete="email" className="field" /></div>
+      <div><label className="label" htmlFor="em-cur">{t("Current password")}</label><input id="em-cur" name="current" type="password" required autoComplete="current-password" className="field" /></div>
+      <Msg s={state} />
+      <button disabled={pending} className="btn btn-dark">{t("Change email")}</button>
     </form>
   );
 }
