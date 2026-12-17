@@ -123,4 +123,5 @@ export const AR_COMMON: Record<string, string> = {
   "Page not found": "الصفحة غير موجودة",
   "This page ran out of energy.": "نفدت طاقة هذه الصفحة.",
   "Back to the shop": "العودة إلى المتجر",
+  "Chat with us on WhatsApp": "تواصل معنا عبر واتساب",
 };
