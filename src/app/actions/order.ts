@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -10,6 +11,7 @@ import { currentUser } from "@/lib/session";
 import { getSettings } from "@/lib/store";
 import { EMIRATES } from "@/lib/format";
 import { clientIp, isLimited, recordFailure } from "@/lib/ratelimit";
+import { notifyNewOrder } from "@/lib/telegram";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Please enter your full name").max(100),
@@ -129,6 +131,18 @@ async function submitOrder(values: Record<string, string>): Promise<{ error: str
     const has = await db.address.count({ where: { userId: user.id } });
     if (!has) await db.address.create({ data: { userId: user.id, city: f.city, street: f.street, isDefault: true } });
   }
+
+  // tell the shop on Telegram (never blocks or fails the order)
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  await notifyNewOrder({
+    number: created.number,
+    name: f.name, phone: f.phone, city: f.city, street: f.street, paymentMethod: f.payment,
+    subtotalCents: totals.subtotal, discountCents: totals.discount, deliveryCents: totals.delivery, totalCents: totals.total,
+    promoCode: totals.promoCode,
+    items: cart.items.map((i) => ({ name: i.product.name, variant: i.variant?.name ?? null, qty: i.qty, priceCents: i.unit })),
+    adminUrl: host ? `https://${host}/admin/orders/${created.number}` : null,
+  });
 
   await writeCart([]);
   await writePromo(null);
