@@ -48,3 +48,24 @@ export type CardProduct = Prisma.ProductGetPayload<{ select: typeof cardSelect }
 export function soldOutLast<T extends { stock: number }>(list: T[]): T[] {
   return [...list.filter((p) => p.stock > 0), ...list.filter((p) => p.stock <= 0)];
 }
+
+export type Delivery = { feeCents: number; freeOverCents: number | null; time: string; name: string };
+
+/**
+ * The one delivery rate the shop charges (checkout has no delivery-method step):
+ * fee and time come from the first enabled door-delivery zone in Admin → Settings,
+ * the free-delivery threshold from Settings → "Free delivery for orders over" (0 or empty = no free delivery).
+ * Every page that mentions delivery (header bar, cart, product, FAQ, checkout, order) must use this.
+ */
+export const getDelivery = cache(async (): Promise<Delivery> => {
+  const [s, zone] = await Promise.all([
+    getSettings(),
+    db.deliveryZone.findFirst({ where: { enabled: true, isPickup: false }, orderBy: { sortOrder: "asc" } }),
+  ]);
+  return {
+    feeCents: zone?.feeCents ?? 0,
+    freeOverCents: s.freeDeliveryOver > 0 ? s.freeDeliveryOver : null,
+    time: zone?.time?.trim() ?? "",
+    name: zone?.name ?? "Delivery",
+  };
+});

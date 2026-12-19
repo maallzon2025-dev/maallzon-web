@@ -46,6 +46,8 @@ model Category {
   name        String
   slug        String     @unique
   description String?
+  // Arabic description, shown when the store is in Arabic (falls back to English)
+  descriptionAr String?
   // card tint on the storefront, e.g. #FDE3DA
   tint        String     @default("#FFE9DA")
   image       String?
@@ -60,6 +62,9 @@ model Product {
   name          String
   slug          String      @unique
   description   String      @default("")
+  // Arabic texts, shown when the store is in Arabic (empty = English is shown)
+  descriptionAr String      @default("")
+  detailsAr     String      @default("[]")
   brand         String?
   categoryId    String
   category      Category    @relation(fields: [categoryId], references: [id])
@@ -232,6 +237,11 @@ model Banner {
   title     String
   subtitle  String    @default("")
   linkLabel String    @default("Shop now")
+  // Arabic texts for the banner (empty = the English text is shown)
+  eyebrowAr   String  @default("")
+  titleAr     String  @default("")
+  subtitleAr  String  @default("")
+  linkLabelAr String  @default("")
   href      String    @default("/shop")
   image     String
   // orange | dark | peach
@@ -271,6 +281,10 @@ model StoreSettings {
   codEnabled         Boolean @default(true)
   cardOnDelivery     Boolean @default(true)
   onlinePayments     Boolean @default(false)
+  // seller identity shown in the footer and legal pages (hidden while empty)
+  legalName          String  @default("")
+  tradeLicence       String  @default("")
+  vatTrn             String  @default("")
 }
 
 model ContactMessage {

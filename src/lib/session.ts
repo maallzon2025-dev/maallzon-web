@@ -13,19 +13,20 @@ function key() {
   return new TextEncoder().encode(s);
 }
 
-export async function createSession(userId: string) {
+/** Signs the user in. `remember` false = the cookie ends when the browser closes (and the token after 1 day). */
+export async function createSession(userId: string, remember = true) {
   const { sessionVersion } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { sessionVersion: true } });
   const token = await new SignJWT({ uid: userId, v: sessionVersion })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime(`${MAX_AGE}s`)
+    .setExpirationTime(remember ? `${MAX_AGE}s` : "1d")
     .sign(key());
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: MAX_AGE,
+    ...(remember ? { maxAge: MAX_AGE } : {}),
   });
 }
 
