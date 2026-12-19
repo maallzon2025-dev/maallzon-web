@@ -96,7 +96,7 @@ export async function Header() {
 
       {/* category nav */}
       <div className="hidden md:block border-b border-line">
-        <div className="container-mz flex h-12 items-center justify-between gap-6">
+        <div className="container-mz flex h-12 items-center justify-between gap-6 lg:max-xl:gap-2">
           <NavLinks links={[{ href: "/", label: t("Home") }, { href: "/shop", label: t("All products") }, ...menu]} />
           <Link href="/shop?deals=1" className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold text-orange-deep">
             <Tag size={14} /> {t("Deals of the week")}

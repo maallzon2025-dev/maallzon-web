@@ -168,10 +168,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             <Link key={b.id} href={b.href} className={`group relative flex min-h-[140px] items-center overflow-hidden rounded-[24px] p-5 sm:min-h-[170px] sm:p-6 ${THEME[b.theme] ?? THEME.orange}`}>
               <div className="relative z-10 max-w-[56%]">
                 <p className={`eyebrow ${b.theme === "dark" ? "!text-volt" : ""}`}><bdi>{b.eyebrow}</bdi></p>
-                <h3 className="display mt-2 text-[26px] sm:text-[30px]"><Lines text={b.title} /></h3>
+                <h3 className="display mt-2 text-[26px] sm:text-[30px] lg:max-xl:text-[26px]"><Lines text={b.title} /></h3>
                 <p className={`mt-3 text-[13px] font-semibold ${b.theme === "dark" ? "text-volt" : "text-orange-deep"}`}><bdi>{b.linkLabel}</bdi> <span className="inline-block flip-rtl">→</span></p>
               </div>
-              <Image src={b.image} alt="" width={300} height={240} className="absolute bottom-0 end-0 h-[92%] w-auto rtl:h-[78%] object-contain transition-transform duration-300 group-hover:scale-105 [mask-image:linear-gradient(to_right,transparent,#000_14%)]" />
+              <Image src={b.image} alt="" width={300} height={240} className="absolute bottom-0 end-0 h-[92%] w-auto max-w-[44%] object-contain object-bottom rtl:h-[78%] transition-transform duration-300 group-hover:scale-105 [mask-image:linear-gradient(to_right,transparent,#000_14%)]" />
             </Link>
           ))}
         </div>

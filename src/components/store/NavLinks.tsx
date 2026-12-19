@@ -8,12 +8,12 @@ export function NavLinks({ links }: { links: { href: string; label: string }[] }
   const active = (href: string) =>
     href === "/" ? path === "/" : href === "/shop" ? path === "/shop" : path.startsWith(href);
   return (
-    <nav className="flex h-full min-w-0 items-center gap-5 overflow-x-auto no-scrollbar lg:gap-7">
+    <nav className="flex h-full min-w-0 items-center gap-4 overflow-x-auto no-scrollbar pe-6 [mask-image:linear-gradient(to_right,#000_calc(100%-24px),transparent)] rtl:[mask-image:linear-gradient(to_left,#000_calc(100%-24px),transparent)] lg:max-xl:gap-3.5 xl:gap-7">
       {links.map((l) => (
         <Link
           key={l.href}
           href={l.href}
-          className={`relative flex h-full items-center whitespace-nowrap text-[13px] font-medium transition-colors ${
+          className={`relative flex h-full items-center whitespace-nowrap text-[13px] font-medium lg:max-xl:text-[12.5px] transition-colors ${
             active(l.href) ? "text-orange-deep font-semibold" : "text-ink hover:text-orange-deep"
           }`}
         >
