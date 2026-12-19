@@ -7,9 +7,10 @@ import { deleteUnusedImages, deleteZone, inviteStaff, removeStaff, saveSettings,
 
 type S = {
   storeName: string; email: string; phone: string; instagram: string; currency: string; usdRate: number; address: string; city: string;
+  legalName: string; tradeLicence: string; vatTrn: string;
   openingHours: string; isOpen: boolean; freeDeliveryOver: string; codEnabled: boolean; cardOnDelivery: boolean;
 };
-type Z = { id: string; name: string; fee: string; free: string; time: string; enabled: boolean; isPickup: boolean };
+type Z = { id: string; name: string; fee: string; time: string; enabled: boolean; isPickup: boolean };
 
 const box = "rounded-[16px] border border-line bg-white p-5";
 const TABS = [["general", "General"], ["delivery", "Delivery"], ["payments", "Payments"], ["staff", "Staff & roles"]];
@@ -55,6 +56,13 @@ export function SettingsForm({ settings: s, zones: initialZones }: { settings: S
           <div><label className="label" htmlFor="st-city">City</label><input id="st-city" name="city" defaultValue={s.city} placeholder="[YOUR CITY]" className="field" /></div>
           <div><label className="label" htmlFor="st-hours">Opening hours</label><input id="st-hours" name="openingHours" defaultValue={s.openingHours} placeholder="Every day 9:00–23:00" className="field" /></div>
         </div>
+        <h3 className="mt-5 mb-1 text-[13px] font-bold">Company details</h3>
+        <p className="mb-3 text-[11px] text-muted">Shown in the store footer and on invoices. Empty boxes are not shown.</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div><label className="label" htmlFor="st-legal">Legal company name</label><input id="st-legal" name="legalName" maxLength={200} defaultValue={s.legalName} className="field" /></div>
+          <div><label className="label" htmlFor="st-lic">Trade licence number</label><input id="st-lic" name="tradeLicence" maxLength={60} defaultValue={s.tradeLicence} className="field" /></div>
+          <div><label className="label" htmlFor="st-trn">VAT TRN</label><input id="st-trn" name="vatTrn" maxLength={30} defaultValue={s.vatTrn} className="field" /></div>
+        </div>
         <label className="mt-4 flex items-center justify-between rounded-xl bg-[#F6F1EC] p-4">
           <span><b className="block text-[13px]">Store is open for orders</b><span className="text-[11px] text-muted">Turn off to show a “back soon” notice and pause checkout.</span></span>
           <input type="checkbox" name="isOpen" defaultChecked={s.isOpen} className="h-[18px] w-[18px] accent-orange" />
@@ -64,17 +72,17 @@ export function SettingsForm({ settings: s, zones: initialZones }: { settings: S
       <section id="delivery" className={`${box} scroll-mt-24`}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-[15px] font-bold">Delivery zones</h2>
-          <button type="button" onClick={() => setZones([...zones, { id: `new${Date.now()}`, name: "", fee: "", free: "", time: "", enabled: true, isPickup: false }])} className="btn btn-ghost btn-sm !rounded-lg"><Plus size={13} /> Add zone</button>
+          <button type="button" onClick={() => setZones([...zones, { id: `new${Date.now()}`, name: "", fee: "", time: "", enabled: true, isPickup: false }])} className="btn btn-ghost btn-sm !rounded-lg"><Plus size={13} /> Add zone</button>
         </div>
+        <p className="mb-3 rounded-xl bg-[#F6F1EC] p-3 text-[12px] text-muted">Every order pays the fee of the <b className="text-ink">first zone that is on and is not pick-up</b>. Its time is shown in the store. Free delivery uses the amount below the table.</p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-[13px]">
-            <thead><tr className="border-b border-line text-left text-[11px] text-muted"><th className="py-2 font-medium">Zone</th><th className="font-medium">Fee</th><th className="font-medium">Free over</th><th className="font-medium">Time</th><th className="font-medium">Pick-up</th><th className="font-medium">On</th><th /></tr></thead>
+            <thead><tr className="border-b border-line text-left text-[11px] text-muted"><th className="py-2 font-medium">Zone</th><th className="font-medium">Fee</th><th className="font-medium">Time</th><th className="font-medium">Pick-up</th><th className="font-medium">On</th><th /></tr></thead>
             <tbody>
               {zones.map((z) => (
                 <tr key={z.id} className="border-b border-line last:border-0">
                   <td className="py-2 pr-2"><input type="hidden" name="zoneId" value={z.id} /><input aria-label="Zone name" name={`zoneName_${z.id}`} defaultValue={z.name} placeholder="Zone name" className="field !py-1.5" /></td>
                   <td className="pr-2"><input aria-label="Fee" name={`zoneFee_${z.id}`} defaultValue={z.fee} placeholder="0.00" className="field !w-24 !py-1.5" /></td>
-                  <td className="pr-2"><input aria-label="Free over" name={`zoneFree_${z.id}`} defaultValue={z.free} placeholder="—" className="field !w-24 !py-1.5" /></td>
                   <td className="pr-2"><input aria-label="Delivery time" name={`zoneTime_${z.id}`} defaultValue={z.time} placeholder="[TIME]" className="field !w-32 !py-1.5" /></td>
                   <td><input aria-label="Pick-up" type="checkbox" name={`zonePickup_${z.id}`} defaultChecked={z.isPickup} className="h-4 w-4 accent-orange" /></td>
                   <td><input aria-label="Enabled" type="checkbox" name={`zoneOn_${z.id}`} defaultChecked={z.enabled} className="h-[18px] w-[18px] accent-orange" /></td>
@@ -86,7 +94,7 @@ export function SettingsForm({ settings: s, zones: initialZones }: { settings: S
             </tbody>
           </table>
         </div>
-        <div className="mt-4 max-w-[260px]"><label className="label" htmlFor="st-free">Free delivery for orders over</label><input id="st-free" name="freeDeliveryOver" defaultValue={s.freeDeliveryOver} className="field" /></div>
+        <div className="mt-4 max-w-[260px]"><label className="label" htmlFor="st-free">Free delivery for orders over</label><input id="st-free" name="freeDeliveryOver" defaultValue={s.freeDeliveryOver} inputMode="decimal" className="field" /><span className="mt-1 block text-[11px] text-muted">0 = no free delivery.</span></div>
       </section>
 
       <section id="payments" className={`${box} scroll-mt-24`}>

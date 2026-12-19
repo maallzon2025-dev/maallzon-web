@@ -12,15 +12,15 @@ function Msg({ s }: { s: { error?: string; ok?: string } | null }) {
   return <p className={`text-[12px] ${s.error ? "text-danger" : "text-success"}`}>{msg && t(msg)}</p>;
 }
 
-export function ProfileForm({ name, phone, email, alerts }: { name: string; phone: string; email: string; alerts: boolean }) {
+export function ProfileForm({ name, phone, email, newsletter }: { name: string; phone: string; email: string; newsletter: boolean }) {
   const t = useT();
   const [state, action, pending] = useActionState(updateProfile, null);
   return (
     <form action={action} className="space-y-3">
-      <div><label className="label" htmlFor="pf-name">{t("Full name")}</label><input id="pf-name" name="name" defaultValue={name} required className="field" /></div>
-      <div><label className="label" htmlFor="pf-phone">{t("Phone")}</label><input id="pf-phone" name="phone" defaultValue={phone} className="field" /></div>
-      <div><label className="label">{t("Email")}</label><input value={email} disabled className="field opacity-60" /></div>
-      <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="priceDropAlerts" defaultChecked={alerts} className="h-4 w-4" /> {t("Price-drop alerts for my favorites")}</label>
+      <div><label className="label" htmlFor="pf-name">{t("Full name")}</label><input id="pf-name" name="name" defaultValue={name} required minLength={2} maxLength={80} autoComplete="name" className="field" /></div>
+      <div><label className="label" htmlFor="pf-phone">{t("Phone")}</label><input id="pf-phone" name="phone" type="tel" maxLength={30} autoComplete="tel" defaultValue={phone} className="field" /></div>
+      <div><label className="label" htmlFor="pf-email">{t("Email")}</label><input id="pf-email" value={email} disabled className="field opacity-60" /></div>
+      <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="newsletter" defaultChecked={newsletter} className="h-4 w-4" /> {t("Send me deals and new products by email")}</label>
       <Msg s={state} />
       <button disabled={pending} className="btn btn-primary">{t("Save profile")}</button>
     </form>
@@ -33,7 +33,8 @@ export function PasswordForm() {
   return (
     <form action={action} className="space-y-3">
       <div><label className="label" htmlFor="pw-cur">{t("Current password")}</label><input id="pw-cur" name="current" type="password" required autoComplete="current-password" className="field" /></div>
-      <div><label className="label" htmlFor="pw-new">{t("New password")}</label><input id="pw-new" name="password" type="password" required minLength={8} autoComplete="new-password" className="field" /></div>
+      <div><label className="label" htmlFor="pw-new">{t("New password")}</label><input id="pw-new" name="password" type="password" required minLength={8} maxLength={200} autoComplete="new-password" className="field" /></div>
+      <div><label className="label" htmlFor="pw-conf">{t("Confirm password")}</label><input id="pw-conf" name="confirm" type="password" required minLength={8} maxLength={200} autoComplete="new-password" className="field" /></div>
       <Msg s={state} />
       <button disabled={pending} className="btn btn-dark">{t("Change password")}</button>
     </form>
@@ -58,21 +59,25 @@ type A = { id: string; label: string; city: string; street: string; apartment: s
 export function AddressForm({ a }: { a?: A }) {
   const t = useT();
   const [state, action, pending] = useActionState(saveAddress, null);
+  const v = state?.values; // what was typed, after a server-side error
+  const city = v?.city ?? a?.city ?? "";
+  const label = v?.label ?? a?.label ?? "";
+  const uid = a?.id ?? "new";
   return (
-    <form action={action} className="mt-3 grid gap-3 sm:grid-cols-2">
+    <form key={v ? JSON.stringify(v) : "init"} action={action} className="mt-3 grid gap-3 sm:grid-cols-2">
       {a && <input type="hidden" name="id" value={a.id} />}
-      <div><label className="label">{t("Label")}</label><input name="label" defaultValue={a?.label ?? "Home"} className="field" /></div>
+      <div><label className="label" htmlFor={`ad-l-${uid}`}>{t("Label")}</label><input id={`ad-l-${uid}`} name="label" maxLength={40} defaultValue={label === "Home" ? t("Home address") : label} placeholder={t("Home address")} className="field" /></div>
       <div>
-        <label className="label">{t("Emirate")}</label>
+        <label className="label" htmlFor={`ad-c-${uid}`}>{t("Emirate")}</label>
         {/* same list as checkout, so a saved address can be used there as is */}
-        <select name="city" required defaultValue={a && (EMIRATES as readonly string[]).includes(a.city) ? a.city : ""} className="field">
+        <select id={`ad-c-${uid}`} name="city" required defaultValue={(EMIRATES as readonly string[]).includes(city) ? city : ""} className="field">
           <option value="" disabled>{t("Choose your emirate")}</option>
           {EMIRATES.map((e) => <option key={e} value={e}>{t(e)}</option>)}
         </select>
       </div>
-      <div><label className="label">{t("Street and house")}</label><input name="street" defaultValue={a?.street} required className="field" /></div>
-      <div><label className="label">{t("Apartment / floor")}</label><input name="apartment" defaultValue={a?.apartment ?? ""} className="field" /></div>
-      <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" name="isDefault" defaultChecked={a?.isDefault} className="h-4 w-4" /> {t("Use as default address")}</label>
+      <div><label className="label" htmlFor={`ad-s-${uid}`}>{t("Street and house")}</label><input id={`ad-s-${uid}`} name="street" maxLength={200} defaultValue={v?.street ?? a?.street} required className="field" /></div>
+      <div><label className="label" htmlFor={`ad-a-${uid}`}>{t("Apartment / floor")}</label><input id={`ad-a-${uid}`} name="apartment" maxLength={80} defaultValue={v?.apartment ?? a?.apartment ?? ""} className="field" /></div>
+      <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" name="isDefault" defaultChecked={v ? v.isDefault === "on" : a?.isDefault} className="h-4 w-4" /> {t("Use as default address")}</label>
       <div className="sm:col-span-2"><Msg s={state} /><button disabled={pending} className="btn btn-primary btn-sm mt-1">{t("Save address")}</button></div>
     </form>
   );

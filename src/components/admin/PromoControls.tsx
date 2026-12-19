@@ -62,7 +62,7 @@ export function PromoForm() {
   );
 }
 
-type B = { id: string; slot: string; eyebrow: string; title: string; subtitle: string; linkLabel: string; href: string; theme: string; image: string; startsAt: string };
+type B = { id: string; slot: string; eyebrow: string; title: string; subtitle: string; linkLabel: string; href: string; theme: string; image: string; startsAt: string; eyebrowAr: string; titleAr: string; subtitleAr: string; linkLabelAr: string };
 
 export function BannerOrder({ id, first, last }: { id: string; first: boolean; last: boolean }) {
   const [pending, start] = useTransition();
@@ -118,6 +118,15 @@ export function BannerForm({ banner, links }: { banner?: B; links: { href: strin
           <datalist id="bn-links">{links.map((l) => <option key={l.href} value={l.href}>{l.label}</option>)}</datalist>
           <p className="mt-1 text-[11px] text-muted">Pick a page from the list, or paste a link from this store.</p>
         </div>
+        <details className="rounded-xl border border-line p-3 md:col-span-3" open={!!(banner?.titleAr || banner?.eyebrowAr || banner?.subtitleAr || banner?.linkLabelAr)}>
+          <summary className="cursor-pointer text-[13px] font-semibold">Arabic texts (optional — empty boxes show the English text)</summary>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+            <div className="md:col-span-2"><label className="label" htmlFor="bn-titlear">Headline in Arabic (Enter = new line)</label><textarea id="bn-titlear" name="titleAr" dir="rtl" lang="ar" rows={2} maxLength={80} defaultValue={banner?.titleAr} className="field" /></div>
+            <div><label className="label" htmlFor="bn-eyear">Small label in Arabic</label><input id="bn-eyear" name="eyebrowAr" dir="rtl" lang="ar" maxLength={40} defaultValue={banner?.eyebrowAr} className="field" /></div>
+            <div><label className="label" htmlFor="bn-llar">Button text in Arabic</label><input id="bn-llar" name="linkLabelAr" dir="rtl" lang="ar" maxLength={30} defaultValue={banner?.linkLabelAr} className="field" /></div>
+            <div className="md:col-span-2"><label className="label" htmlFor="bn-subar">Subtitle in Arabic</label><input id="bn-subar" name="subtitleAr" dir="rtl" lang="ar" maxLength={200} defaultValue={banner?.subtitleAr} className="field" /></div>
+          </div>
+        </details>
         <div className="md:col-span-3">
           <label className="label" htmlFor="bn-img">Image {banner ? "(leave empty to keep the current one)" : ""}</label>
           <div className="flex items-center gap-3">

@@ -14,9 +14,15 @@ export function ProductTable({ rows, page, pages, total, pageHrefs, categories }
   const [sel, setSel] = useState<string[]>([]);
   const [pending, start] = useTransition();
   const all = rows.length > 0 && sel.length === rows.length;
-  const run = (a: "restock" | "draft" | "activate" | "delete") => {
+  const run = (a: "draft" | "activate" | "delete") => {
     if (a === "delete" && !confirm(`Delete ${sel.length} products? Products with past orders are hidden instead.`)) return;
     start(async () => { await bulkProducts(sel, a); setSel([]); });
+  };
+  const setStock = () => {
+    const v = prompt(`New stock for ${sel.length === 1 ? "this product" : `these ${sel.length} products`} (pieces you really have):`)?.trim();
+    if (!v) return;
+    if (!/^\d{1,6}$/.test(v)) { alert("Enter a whole number, 0 or more."); return; }
+    start(async () => { await bulkProducts(sel, "stock", Number(v)); setSel([]); });
   };
   const move = (categoryId: string) => {
     const to = categories.find((c) => c.id === categoryId);
@@ -28,7 +34,7 @@ export function ProductTable({ rows, page, pages, total, pageHrefs, categories }
       {sel.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 bg-peach px-4 py-2.5 text-[12px]">
           <b className="mr-2">{sel.length} selected</b>
-          <button disabled={pending} onClick={() => run("restock")} className="btn btn-ghost btn-sm !rounded-lg !py-1.5">Restock</button>
+          <button disabled={pending} onClick={setStock} className="btn btn-ghost btn-sm !rounded-lg !py-1.5">Set stock</button>
           <button disabled={pending} onClick={() => run("draft")} className="btn btn-ghost btn-sm !rounded-lg !py-1.5">Set as draft</button>
           <button disabled={pending} onClick={() => run("activate")} className="btn btn-ghost btn-sm !rounded-lg !py-1.5">Activate</button>
           <select

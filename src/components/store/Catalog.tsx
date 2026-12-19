@@ -3,9 +3,9 @@ import { FilterPanel } from "./FilterPanel";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, LayoutGrid, List, SlidersHorizontal, Star } from "lucide-react";
 import { db } from "@/lib/db";
-import { PAGE_SIZE, SORTS, searchCatalog, withParams, type CatalogParams } from "@/lib/catalog";
+import { listingFacets, PAGE_SIZE, SIZE_BUCKETS, SORTS, searchCatalog, withParams, type CatalogParams } from "@/lib/catalog";
 import { favoriteIds } from "@/lib/store";
-import { getMoney, getT } from "@/lib/i18n/server";
+import { getLocale, getMoney, getT } from "@/lib/i18n/server";
 import { ProductGrid, Badge } from "./ProductCard";
 import { LinkPending } from "./LinkPending";
 import { AddButton } from "./CardButtons";
@@ -16,17 +16,23 @@ const arr = (v?: string | string[]) => (v == null ? [] : Array.isArray(v) ? v : 
 
 export async function Catalog({ base, params, fixedCat }: { base: string; params: CatalogParams; fixedCat?: string }) {
   const p = { ...params, cat: fixedCat ?? params.cat };
-  const [{ total, products, page, pages }, favs, cats, t, fmt] = await Promise.all([
-    searchCatalog(p),
+  const locale = await getLocale();
+  const usd = locale.cur === "USD";
+  const [{ total, products, page, pages }, favs, cats, t, fmt, facets] = await Promise.all([
+    searchCatalog(p, usd ? locale.rate : undefined),
     favoriteIds(),
     db.category.findMany({ where: { visible: true }, orderBy: { sortOrder: "asc" } }),
     getT(),
     getMoney(),
+    listingFacets(p.cat),
   ]);
   const sizes = arr(params.size);
   const sugar = arr(params.sugar);
   const view = params.view === "list" ? "list" : "grid";
   const activeCount = [params.min, params.max, params.instock, params.deals].filter(Boolean).length + sizes.length + sugar.length;
+  const sizeOptions = SIZE_BUCKETS.filter(([v]) => facets.sizes.includes(v) || sizes.includes(v));
+  const sort = SORTS.some(([v]) => v === params.sort) ? params.sort! : "popular";
+  const search = base === "/search";
   const from = total ? (page - 1) * PAGE_SIZE + 1 : 0;
   const countLabel = total === 1 ? t("1 product") : t("{n} products", { n: total });
   const [showA, showB] = t(total === 1 ? "Showing {range} of 1 product" : "Showing {range} of {total} products", { total }).split("{range}");
@@ -36,14 +42,14 @@ export async function Catalog({ base, params, fixedCat }: { base: string; params
       {/* phones & tablets (design): Filters button + sort side by side */}
       <div className="-mb-3 flex items-center gap-2 lg:hidden">
         <FilterButton count={activeCount} />
-        <div className="flex-1 [&_label]:block [&_label]:text-[0px] [&_select]:!h-11 [&_select]:!w-full [&_select]:!rounded-xl"><SortSelect value={params.sort ?? "popular"} options={SORTS.map(([v, l]) => ({ v, l }))} /></div>
+        <div className="flex-1 [&_label]:block [&_label]:text-[0px] [&_select]:!h-11 [&_select]:!w-full [&_select]:!rounded-xl"><SortSelect value={sort} options={SORTS.map(([v, l]) => ({ v, l }))} /></div>
       </div>
       {/* FILTERS */}
       <FilterPanel active={activeCount}>
         <summary className="flex cursor-pointer list-none items-center justify-between p-4 group-open:pb-0 sm:p-5 sm:group-open:pb-0 lg:cursor-default [&::-webkit-details-marker]:hidden">
           <span className="flex items-center gap-2 text-[15px] font-bold"><SlidersHorizontal size={16} /> {t("Filters")}{activeCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-orange px-1 text-[10px] text-white">{activeCount}</span>}</span>
           <span className="flex items-center gap-4">
-            <Link href={base} className="text-[12px] font-semibold text-orange-deep">{t("Clear all")}</Link>
+            <Link href={search ? withParams(base, {}, { q: params.q }) : base} className="text-[12px] font-semibold text-orange-deep">{t("Clear all")}</Link>
             <span aria-hidden className="grid h-9 w-9 place-items-center rounded-full bg-[#F1ECE7] text-[18px] leading-none lg:hidden">×</span>
           </span>
         </summary>
@@ -51,11 +57,13 @@ export async function Catalog({ base, params, fixedCat }: { base: string; params
           {params.q && <input type="hidden" name="q" value={params.q} />}
           {params.sort && <input type="hidden" name="sort" value={params.sort} />}
           {params.view && <input type="hidden" name="view" value={params.view} />}
+          {search && params.cat && <input type="hidden" name="cat" value={params.cat} />}
+          {params.deals && <input type="hidden" name="deals" value="1" />}
           <fieldset>
             <legend className="mb-2 text-[11px] font-bold tracking-[0.1em] text-muted uppercase">{t("Category")}</legend>
             <div className="space-y-2">
               {cats.filter((c) => c.showInMenu).map((c) => (
-                <Link key={c.id} href={withParams(`/shop/${c.slug}`, params, { page: undefined })} className="flex items-center gap-2.5">
+                <Link key={c.id} href={search ? withParams(base, params, { cat: p.cat === c.slug ? undefined : c.slug, page: undefined }) : withParams(`/shop/${c.slug}`, params, { size: undefined, sugar: undefined, page: undefined })} className="flex items-center gap-2.5">
                   <span className={`grid h-4 w-4 place-items-center rounded-full border-2 ${p.cat === c.slug ? "border-orange-deep" : "border-line-2"}`}>
                     {p.cat === c.slug && <span className="h-2 w-2 rounded-full bg-orange-deep" />}
                   </span>
@@ -69,25 +77,25 @@ export async function Catalog({ base, params, fixedCat }: { base: string; params
             <legend className="mb-2 text-[11px] font-bold tracking-[0.1em] text-muted uppercase">{t("Price")}</legend>
             <div className="grid grid-cols-2 gap-2">
               <label className="text-[11px] text-muted">{t("Min")}
-                <input name="min" inputMode="decimal" defaultValue={params.min} placeholder={t("AED {n}", { n: 0 })} className="field mt-1 !py-2" />
+                <input name="min" inputMode="decimal" defaultValue={params.min} placeholder={usd ? "$0" : t("AED {n}", { n: 0 })} className="field mt-1 !py-2" />
               </label>
               <label className="text-[11px] text-muted">{t("Max")}
-                <input name="max" inputMode="decimal" defaultValue={params.max} placeholder={t("AED {n}", { n: 50 })} className="field mt-1 !py-2" />
+                <input name="max" inputMode="decimal" defaultValue={params.max} placeholder={usd ? "$15" : t("AED {n}", { n: 50 })} className="field mt-1 !py-2" />
               </label>
             </div>
           </fieldset>
-          <hr className="my-4 border-line" />
+          {sizeOptions.length > 0 && <><hr className="my-4 border-line" />
           <fieldset>
             <legend className="mb-2 text-[11px] font-bold tracking-[0.1em] text-muted uppercase">{t("Can size")}</legend>
             <div className="space-y-2">
-              {[["250", "250 ml"], ["330", "330 ml"], ["500", "500 ml"], ["PACK", "Packs (6, 12, 24)"]].map(([v, l]) => (
+              {sizeOptions.map(([v, l]) => (
                 <label key={v} className="flex items-center gap-2.5">
                   <input type="checkbox" name="size" value={v} defaultChecked={sizes.includes(v)} className="h-4 w-4" /> {t(l)}
                 </label>
               ))}
             </div>
-          </fieldset>
-          <hr className="my-4 border-line" />
+          </fieldset></>}
+          {(facets.sugar || sugar.length > 0) && <><hr className="my-4 border-line" />
           <fieldset>
             <legend className="mb-2 text-[11px] font-bold tracking-[0.1em] text-muted uppercase">{t("Sugar")}</legend>
             <div className="space-y-2">
@@ -97,7 +105,7 @@ export async function Catalog({ base, params, fixedCat }: { base: string; params
                 </label>
               ))}
             </div>
-          </fieldset>
+          </fieldset></>}
           <hr className="my-4 border-line" />
           <label className="flex items-center justify-between font-semibold">
             {t("In stock only")} <input type="checkbox" name="instock" value="1" defaultChecked={!!params.instock} className="h-4 w-4" />
@@ -114,7 +122,7 @@ export async function Catalog({ base, params, fixedCat }: { base: string; params
             {showA}<b className="text-ink">{from}{total > from ? `–${Math.min(total, page * PAGE_SIZE)}` : ""}</b>{showB}
           </p>
           <div className="flex items-center gap-3">
-            <SortSelect value={params.sort ?? "popular"} options={SORTS.map(([v, l]) => ({ v, l }))} />
+            <SortSelect value={sort} options={SORTS.map(([v, l]) => ({ v, l }))} />
             <div className="flex overflow-hidden rounded-lg border border-line-2 bg-white">
               <Link aria-label={t("Grid view")} href={withParams(base, params, { view: undefined })} className={`grid h-9 w-9 place-items-center ${view === "grid" ? "bg-ink text-white" : ""}`}><LayoutGrid size={15} /></Link>
               <Link aria-label={t("List view")} href={withParams(base, params, { view: "list" })} className={`grid h-9 w-9 place-items-center ${view === "list" ? "bg-ink text-white" : ""}`}><List size={15} /></Link>
@@ -126,7 +134,7 @@ export async function Catalog({ base, params, fixedCat }: { base: string; params
           <div className="card p-10 text-center">
             <p className="display text-3xl">{t("Nothing found")}</p>
             <p className="mt-2 text-muted">{t("Try removing a filter.")}</p>
-            <Link href={base} className="btn btn-dark mt-5">{t("Clear filters")}</Link>
+            <Link href={search ? withParams(base, {}, { q: params.q }) : base} className="btn btn-dark mt-5">{t("Clear filters")}</Link>
           </div>
         ) : view === "grid" ? (
           <ProductGrid products={products} favs={favs} cols={3} />

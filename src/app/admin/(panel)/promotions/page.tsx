@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/admin";
-import { money } from "@/lib/format";
+import { money, shortDate as fmt, uaeDayKey } from "@/lib/format";
 import { PageHead, th, td } from "@/components/admin/ui";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { BannerForm, BannerLive, BannerOrder, DeletePromo, PromoForm } from "@/components/admin/PromoControls";
@@ -9,7 +9,6 @@ import { BannerForm, BannerLive, BannerOrder, DeletePromo, PromoForm } from "@/c
 export const metadata = { title: "Banners & codes" };
 
 const THEME: Record<string, string> = { orange: "bg-orange text-white", dark: "bg-ink text-white", peach: "bg-peach text-ink" };
-const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 export default async function PromotionsPage({ searchParams }: { searchParams: Promise<{ banner?: string; saved?: string }> }) {
   await requireStaff();
@@ -50,7 +49,7 @@ export default async function PromotionsPage({ searchParams }: { searchParams: P
           <BannerForm
             key={editing?.id ?? "new"}
             links={links}
-            banner={editing && { id: editing.id, slot: editing.slot, eyebrow: editing.eyebrow, title: editing.title, subtitle: editing.subtitle, linkLabel: editing.linkLabel, href: editing.href, theme: editing.theme, image: editing.image, startsAt: editing.startsAt?.toISOString().slice(0, 10) ?? "" }}
+            banner={editing && { id: editing.id, slot: editing.slot, eyebrow: editing.eyebrow, title: editing.title, subtitle: editing.subtitle, linkLabel: editing.linkLabel, href: editing.href, theme: editing.theme, image: editing.image, startsAt: editing.startsAt ? uaeDayKey(editing.startsAt) : "", eyebrowAr: editing.eyebrowAr, titleAr: editing.titleAr, subtitleAr: editing.subtitleAr, linkLabelAr: editing.linkLabelAr }}
           />
         </div>
       )}

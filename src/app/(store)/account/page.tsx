@@ -4,7 +4,7 @@ import { CreditCard, Heart, Home as HomeIcon, LogOut, MapPin, Package, UserRound
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/session";
 import { getSettings } from "@/lib/store";
-import { getMoney, getT } from "@/lib/i18n/server";
+import { getLocale, getMoney, getT } from "@/lib/i18n/server";
 import { orderNo, shortDate, STATUS_LABEL, STATUS_TAG } from "@/lib/format";
 import { signOut } from "@/app/actions/auth";
 import { OrderProgress } from "@/components/OrderProgress";
@@ -28,13 +28,14 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const user = await currentUser();
   if (!user) redirect("/signin?next=/account");
   const { tab = "overview" } = await searchParams;
-  const [orders, favCount, addresses, settings, t, fmt] = await Promise.all([
+  const [orders, favCount, addresses, settings, t, fmt, { lang }] = await Promise.all([
     db.order.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, include: { _count: { select: { items: true } }, items: { select: { qty: true } }, events: true } }),
     db.favorite.count({ where: { userId: user.id } }),
     db.address.findMany({ where: { userId: user.id }, orderBy: [{ isDefault: "desc" }] }),
     getSettings(),
     getT(),
     getMoney(),
+    getLocale(),
   ]);
   const active = orders.find((o) => !["DELIVERED", "CANCELLED"].includes(o.status));
   const initials = user.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
@@ -48,7 +49,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           {list.map((o) => (
             <tr key={o.id} className="border-b border-line last:border-0">
               <td className="py-3.5 font-semibold">{orderNo(o.number)}</td>
-              <td>{shortDate(o.createdAt)}</td>
+              <td>{shortDate(o.createdAt, lang)}</td>
               <td className="text-end">{itemCount(o)}</td>
               <td className="text-end font-semibold">{fmt(o.totalCents)}</td>
               <td className="ps-6"><span className={`tag ${STATUS_TAG[o.status]}`}>{t(STATUS_LABEL[o.status] ?? o.status)}</span></td>
@@ -118,13 +119,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               <section className="card p-5">
                 <div className="flex justify-between"><p className="eyebrow !text-muted">{t("Default address")}</p><Link href="/account?tab=addresses" className="text-[12px] font-semibold text-orange-deep">{t("Edit")}</Link></div>
                 {addresses[0] ? (
-                  <><b className="mt-2 block text-[14px]">{addresses[0].label}</b><p className="text-[13px] text-muted">{addresses[0].street}{addresses[0].apartment ? `, ${addresses[0].apartment}` : ""}<br />{t(addresses[0].city)}</p></>
+                  <><b className="mt-2 block text-[14px]">{addresses[0].label === "Home" ? t("Home address") : addresses[0].label}</b><p className="text-[13px] text-muted">{addresses[0].street}{addresses[0].apartment ? `, ${addresses[0].apartment}` : ""}<br />{t(addresses[0].city)}</p></>
                 ) : <p className="mt-2 text-[13px] text-muted">{t("No address saved yet.")}</p>}
               </section>
               <section className="card p-5">
                 <div className="flex justify-between"><p className="eyebrow !text-muted">{t("Payment")}</p><Link href="/account?tab=payment" className="text-[12px] font-semibold text-orange-deep">{t("Manage")}</Link></div>
-                <b className="mt-2 block text-[14px]">{t("Cash on delivery")}</b>
-                <p className="text-[13px] text-muted">{t("Preferred method.")}<br />{t("Card on delivery is also available.")}</p>
+                {[settings.codEnabled && "Cash on delivery", settings.cardOnDelivery && "Card on delivery"].filter((x): x is string => !!x).map((x) => <b key={x} className="mt-2 block text-[14px]">{t(x)}</b>)}
               </section>
             </div>
           </>
@@ -143,7 +143,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <div className="grid gap-3 md:grid-cols-2">
               {addresses.map((a) => (
                 <div key={a.id} className="card p-5">
-                  <div className="flex items-center justify-between"><b>{a.label}</b>{a.isDefault && <span className="tag tag-peach">{t("Default")}</span>}</div>
+                  <div className="flex items-center justify-between"><b>{a.label === "Home" ? t("Home address") : a.label}</b>{a.isDefault && <span className="tag tag-peach">{t("Default")}</span>}</div>
                   <p className="mt-1 text-[13px] text-muted">{a.street}{a.apartment ? `, ${a.apartment}` : ""}<br />{t(a.city)}</p>
                   <details className="mt-3"><summary className="cursor-pointer text-[12px] font-semibold text-orange-deep">{t("Edit")}</summary><AddressForm a={a} /></details>
                   <DeleteAddress id={a.id} />
@@ -167,7 +167,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
         {tab === "profile" && (
           <div className="grid gap-4 md:grid-cols-2">
-            <section className="card p-6"><h1 className="mb-4 text-[18px] font-bold">{t("Profile")}</h1><ProfileForm name={user.name} phone={user.phone ?? ""} email={user.email} alerts={user.priceDropAlerts} /></section>
+            <section className="card p-6"><h1 className="mb-4 text-[18px] font-bold">{t("Profile")}</h1><ProfileForm name={user.name} phone={user.phone ?? ""} email={user.email} newsletter={user.newsletter} /></section>
             <section className="card p-6"><h2 className="mb-4 text-[18px] font-bold">{t("Change password")}</h2><PasswordForm /></section>
           </div>
         )}

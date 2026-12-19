@@ -4,7 +4,7 @@ import { Heart, ShoppingBag, Truck, UserRound, Tag } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { cartDetails } from "@/lib/cart";
 import { currentUser } from "@/lib/session";
-import { favoriteIds, getSettings, menuCategories } from "@/lib/store";
+import { favoriteIds, getDelivery, getSettings, menuCategories } from "@/lib/store";
 import { getMoney, getT } from "@/lib/i18n/server";
 import { NavLinks } from "./NavLinks";
 import { SearchBox } from "./SearchBox";
@@ -13,8 +13,8 @@ import { HeaderGate } from "./PhoneChrome";
 import { LocaleSwitch } from "./LocaleSwitch";
 
 export async function Header() {
-  const [cart, user, favs, settings, cats, t, fmt] = await Promise.all([
-    cartDetails(), currentUser(), favoriteIds(), getSettings(), menuCategories(), getT(), getMoney(),
+  const [cart, user, favs, settings, cats, t, fmt, delivery] = await Promise.all([
+    cartDetails(), currentUser(), favoriteIds(), getSettings(), menuCategories(), getT(), getMoney(), getDelivery(),
   ]);
   const menu = cats.filter((c) => c.showInMenu).map((c) => ({ href: `/shop/${c.slug}`, label: t(c.name) }));
   const firstName = user?.name.split(" ")[0];
@@ -27,7 +27,7 @@ export async function Header() {
         <div className="container-mz flex h-9 items-center justify-between gap-4">
           <p className="flex items-center gap-2 truncate">
             <Truck size={14} className="text-orange shrink-0" />
-            {t("Free delivery on orders over {amount}", { amount: fmt(settings.freeDeliveryOver) })}
+            {!delivery.feeCents ? t("Free delivery") : delivery.freeOverCents != null ? t("Free delivery on orders over {amount}", { amount: fmt(delivery.freeOverCents) }) : t("Delivery {amount}", { amount: fmt(delivery.feeCents) })}
           </p>
           <nav className="hidden sm:flex items-center gap-6 text-white/85">
             <Link href="/track" className="hover:text-white">{t("Track order")}</Link>

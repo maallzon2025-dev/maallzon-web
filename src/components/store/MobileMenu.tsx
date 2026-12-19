@@ -16,7 +16,8 @@ export function MobileMenu({ categories, userName, instagram }: { categories: Ca
   const [open, setOpen] = useState(false);
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
+    document.documentElement.toggleAttribute("data-overlay", open);
+    return () => { document.body.style.overflow = ""; document.documentElement.removeAttribute("data-overlay"); };
   }, [open]);
   const ig = instagram.replace(/^@/, "");
   const close = () => setOpen(false);

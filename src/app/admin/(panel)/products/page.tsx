@@ -3,7 +3,7 @@ import { Download, Plus, Search } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/admin";
 import type { Prisma } from "@/generated/prisma/client";
-import { PageHead } from "@/components/admin/ui";
+import { clampPage, PageHead } from "@/components/admin/ui";
 import { ParamSelect } from "@/components/admin/RangeSelect";
 import { ProductTable } from "@/components/admin/ProductTable";
 
@@ -15,23 +15,22 @@ type SP = { q?: string; cat?: string; status?: string; stock?: string; page?: st
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<SP> }) {
   await requireStaff();
   const sp = await searchParams;
-  const page = Math.max(1, Number(sp.page) || 1);
   const and: Prisma.ProductWhereInput[] = [];
   if (sp.q) and.push({ OR: [{ name: { contains: sp.q, mode: "insensitive" } }, { sku: { contains: sp.q, mode: "insensitive" } }, { brand: { contains: sp.q, mode: "insensitive" } }] });
   if (sp.cat) and.push({ categoryId: sp.cat });
   if (sp.status) and.push({ status: sp.status });
   if (sp.stock === "out") and.push({ stock: { lte: 0 } });
   if (sp.stock === "in") and.push({ stock: { gt: 0 } });
+  if (sp.stock === "low") and.push({ stock: { lte: db.product.fields.lowStockAt } });
   const where = { AND: and };
-  const [products, total, cats, all] = await Promise.all([
-    db.product.findMany({ where, orderBy: { name: "asc" }, skip: (page - 1) * PER, take: PER, include: { category: true } }),
-    db.product.count({ where }),
+  const total = await db.product.count({ where });
+  const { page, pages } = clampPage(sp.page, total, PER);
+  const [products, cats, all] = await Promise.all([
+    db.product.findMany({ where, orderBy: [{ name: "asc" }, { id: "asc" }], skip: (page - 1) * PER, take: PER, include: { category: true } }),
     db.category.findMany({ orderBy: { sortOrder: "asc" } }),
     db.product.findMany({ select: { stock: true, lowStockAt: true } }),
   ]);
   const needRestock = all.filter((p) => p.stock <= p.lowStockAt).length;
-  let rows = products;
-  if (sp.stock === "low") rows = products.filter((p) => p.stock <= p.lowStockAt);
 
   const qs = (patch: Partial<SP>) => {
     const p = new URLSearchParams(Object.entries({ ...sp, ...patch }).filter(([, v]) => v) as [string, string][]);
@@ -47,20 +46,21 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       </PageHead>
       <div className="mb-4 grid gap-2 rounded-[16px] border border-line bg-white p-3 sm:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <form action="/admin/products" className="flex h-10 items-center gap-2 rounded-xl border border-line-2 px-3">
+          {(["cat", "status", "stock"] as const).map((k) => sp[k] && <input key={k} type="hidden" name={k} value={sp[k]} />)}
           <Search size={15} className="text-muted" />
           <input name="q" defaultValue={sp.q} placeholder="Search by name or SKU" className="flex-1 bg-transparent text-[13px] outline-none" />
         </form>
-        <ParamSelect name="cat" value={sp.cat ?? ""} options={[["", "All categories"], ...cats.map((c) => [c.id, c.name] as [string, string])]} />
-        <ParamSelect name="status" value={sp.status ?? ""} options={[["", "All statuses"], ["ACTIVE", "Active"], ["DRAFT", "Draft"], ["HIDDEN", "Hidden"]]} />
-        <ParamSelect name="stock" value={sp.stock ?? ""} options={[["", "Any stock"], ["in", "In stock"], ["low", "Low stock"], ["out", "Out of stock"]]} />
+        <ParamSelect name="cat" label="Category" value={sp.cat ?? ""} options={[["", "All categories"], ...cats.map((c) => [c.id, c.name] as [string, string])]} />
+        <ParamSelect name="status" label="Status" value={sp.status ?? ""} options={[["", "All statuses"], ["ACTIVE", "Active"], ["DRAFT", "Draft"], ["HIDDEN", "Hidden"]]} />
+        <ParamSelect name="stock" label="Stock" value={sp.stock ?? ""} options={[["", "Any stock"], ["in", "In stock"], ["low", "Low stock"], ["out", "Out of stock"]]} />
       </div>
       <ProductTable
         categories={cats.map((c) => ({ id: c.id, name: c.name }))}
-        rows={rows.map((p) => ({ id: p.id, name: p.name, sku: p.sku, image: p.image, tint: p.tint, category: p.category.name, price: p.priceCents, onSale: !!p.oldPriceCents, stock: p.stock, low: p.stock <= p.lowStockAt, status: p.status }))}
+        rows={products.map((p) => ({ id: p.id, name: p.name, sku: p.sku, image: p.image, tint: p.tint, category: p.category.name, price: p.priceCents, onSale: !!p.oldPriceCents, stock: p.stock, low: p.stock <= p.lowStockAt, status: p.status }))}
         page={page}
-        pages={Math.ceil(total / PER)}
+        pages={pages}
         total={total}
-        pageHrefs={Array.from({ length: Math.ceil(total / PER) }, (_, i) => qs({ page: String(i + 1) }))}
+        pageHrefs={Array.from({ length: pages }, (_, i) => qs({ page: String(i + 1) }))}
       />
     </>
   );

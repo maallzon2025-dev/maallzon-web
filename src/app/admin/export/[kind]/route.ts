@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/session";
-import { PAYMENT_LABEL, STATUS_LABEL } from "@/lib/format";
+import { PAYMENT_LABEL, STATUS_LABEL, uaeDayKey, uaeDayStart, uaeStamp } from "@/lib/format";
+import { cleanFilters, orderWhere } from "../../(panel)/orders/where";
 
 function csv(rows: (string | number | null | undefined)[][]) {
   return rows
@@ -21,14 +22,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   const url = new URL(req.url);
   let body = "";
   if (kind === "orders") {
-    // ?days=N limits the report to the last N days; without it every order is exported
+    // ?days=N (dashboard) limits the report to the last N UAE days; the Orders page sends its own filters
     const days = Number(url.searchParams.get("days"));
-    const where = days > 0 ? { createdAt: { gte: new Date(Date.now() - days * 86400000) } } : {};
+    const where = days > 0 && days <= 3660
+      ? { createdAt: { gte: uaeDayStart(new Date(), Math.floor(days) - 1) } }
+      : (await orderWhere(cleanFilters(Object.fromEntries(url.searchParams)), user)).where;
     const orders = await db.order.findMany({ where, orderBy: { createdAt: "desc" }, include: { items: true } });
     body = csv([
       ["Order", "Date", "Customer", "Phone", "Email", "City", "Street", "Items", "Subtotal", "Discount", "Delivery", "Total", "Payment", "Paid", "Status", "Promo"],
       ...orders.map((o) => [
-        `MZ-${o.number}`, o.createdAt.toISOString(), o.name, o.phone, o.email, o.city, o.street,
+        `MZ-${o.number}`, uaeStamp(o.createdAt), o.name, o.phone, o.email, o.city, o.street,
         o.items.reduce((s, i) => s + i.qty, 0), (o.subtotalCents / 100).toFixed(2), (o.discountCents / 100).toFixed(2),
         (o.deliveryCents / 100).toFixed(2), (o.totalCents / 100).toFixed(2), PAYMENT_LABEL[o.paymentMethod], o.paymentStatus,
         STATUS_LABEL[o.status], o.promoCode,
@@ -40,9 +43,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
       ["Name", "Email", "Phone", "Orders", "Total spent", "Joined", "Newsletter"],
       ...users.map((u) => {
         const live = u.orders.filter((o) => o.status !== "CANCELLED");
-        return [u.name, u.email, u.phone, live.length, (live.reduce((s, o) => s + o.totalCents, 0) / 100).toFixed(2), u.createdAt.toISOString(), u.newsletter ? "yes" : "no"];
+        return [u.name, u.email, u.phone, live.length, (live.reduce((s, o) => s + o.totalCents, 0) / 100).toFixed(2), uaeStamp(u.createdAt), u.newsletter ? "yes" : "no"];
       }),
     ]);
+  } else if (kind === "subscribers") {
+    const subs = await db.subscriber.findMany({ orderBy: { createdAt: "desc" } });
+    body = csv([["Email", "Subscribed"], ...subs.map((s) => [s.email, uaeStamp(s.createdAt)])]);
   } else if (kind === "products") {
     const products = await db.product.findMany({ include: { category: true }, orderBy: { name: "asc" } });
     body = csv([
@@ -55,7 +61,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   return new Response("\uFEFF" + body, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="maallzon-${kind}-${new Date().toISOString().slice(0, 10)}.csv"`,
+      "Content-Disposition": `attachment; filename="maallzon-${kind}-${uaeDayKey(new Date())}.csv"`,
     },
   });
 }

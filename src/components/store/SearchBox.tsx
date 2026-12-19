@@ -11,6 +11,7 @@ import { LinkPending } from "./LinkPending";
 type Result = {
   products: { slug: string; name: string; priceCents: number; image: string; tint: string }[];
   categories: { slug: string; name: string }[];
+  total: number;
 };
 
 const POPULAR = ["zero sugar", "chips", "red bull"];
@@ -128,6 +129,11 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
                 <span className="text-[14px] font-bold">{fmt(p.priceCents)}</span>
               </Link>
             ))}
+            {res!.total > res!.products.length && (
+              <Link href={`/search?q=${encodeURIComponent(q.trim())}`} onClick={closeIfHere} className="block px-2 py-2 text-[13px] font-semibold text-orange-deep hover:underline">
+                {tr("See all {n} results", { n: res!.total })}
+              </Link>
+            )}
           </div>
           <div className="sm:border-s sm:border-line sm:ps-4">
             {res!.categories.length > 0 && (
@@ -146,7 +152,7 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
             <div className="flex flex-wrap gap-2">
               {POPULAR.map((s) => (
                 <Link key={s} href={`/search?q=${encodeURIComponent(s)}`} onClick={() => setOpenAt(null)} className="rounded-full bg-[#F3ECE6] px-3 py-1 text-[12px]">
-                  {s}
+                  {tr(s)}
                 </Link>
               ))}
             </div>

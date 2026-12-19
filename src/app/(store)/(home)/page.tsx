@@ -9,7 +9,7 @@ import { SectionHead } from "@/components/store/Section";
 import { BannerCarousel } from "@/components/store/BannerCarousel";
 import { NewsletterForm } from "@/components/store/Forms";
 import { isBlank } from "@/lib/format";
-import { getT } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +41,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
   const { best = "" } = await searchParams;
   const tab = BEST_TABS.find((b) => b.key === best) ?? BEST_TABS[0];
   // all queries at once (the phone rows used to wait for the first batch)
-  const [t, banners, categories, bestSellers, newArrivals, favs, settings, phoneEnergy, phoneSnacks] = await Promise.all([
+  const [t, { lang }, allBanners, categories, bestSellers, newArrivals, favs, settings, phoneEnergy, phoneSnacks] = await Promise.all([
     getT(),
+    getLocale(),
     db.banner.findMany({ where: { live: true, OR: [{ startsAt: null }, { startsAt: { lte: new Date() } }] }, orderBy: { sortOrder: "asc" } }),
     menuCategories(),
     db.product.findMany({
@@ -58,6 +59,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
   ]);
   // sold-out products (shown when "hide when out of stock" is off) go to the end of each row
   for (const list of [bestSellers, newArrivals, phoneEnergy, phoneSnacks]) list.splice(0, list.length, ...soldOutLast(list));
+  // Arabic banner texts from the admin; each falls back to the English one
+  const banners = allBanners.map((b) => lang !== "ar" ? b : {
+    ...b, eyebrow: b.eyebrowAr || b.eyebrow, title: b.titleAr || b.title, subtitle: b.subtitleAr || b.subtitle,
+    linkLabel: b.linkLabelAr || t(b.linkLabel),
+  });
   const slides = [...banners.filter((b) => b.slot === "HERO"), ...banners.filter((b) => b.slot === "SIDE")]
     .map((b) => ({ id: b.id, eyebrow: b.eyebrow, title: b.title, href: b.href, linkLabel: b.linkLabel, image: b.image, theme: b.theme }));
   const hero = banners.find((b) => b.slot === "HERO");
@@ -74,7 +80,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
 
         <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-4">
           {[
-            [Truck, isBlank(settings.city) ? t("Fast delivery") : t("Fast delivery · {city}", { city: settings.city })],
+            [Truck, isBlank(settings.city) ? t("Fast delivery") : t("Fast delivery · {city}", { city: t(settings.city) })],
             [Wallet, t("Pay on delivery")],
             [BadgeCheck, t("100% original")],
           ].map(([Icon, label]) => {
@@ -170,7 +176,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         {/* phones/tablets: equal cards in a swipeable row; desktop: one card with four columns */}
         <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:rounded-[18px] lg:border lg:border-line lg:bg-white lg:p-5">
           {[
-            [Truck, t("Fast delivery"), isBlank(settings.city) ? t("Straight to your door") : t("Across {city}", { city: settings.city })],
+            [Truck, t("Fast delivery"), isBlank(settings.city) ? t("Straight to your door") : t("Across {city}", { city: t(settings.city) })],
             [CreditCard, t("Pay your way"), t("Card or cash on delivery")],
             [Box, t("Packs & boxes"), t("Better price on 6, 12 and 24")],
             [MessageCircle, t("Real support"), t("Message us any time")],

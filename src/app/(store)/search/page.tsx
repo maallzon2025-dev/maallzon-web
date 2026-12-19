@@ -61,7 +61,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             <span className="text-[12px] text-white/70">{t("Tell us — we'll try to stock it.")}</span>
           </span>
         </div>
-        <RequestProductForm initial={q || "(no search term)"} />
+        <RequestProductForm initial={q} />
       </div>
 
       <section className="mt-12">

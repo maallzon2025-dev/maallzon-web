@@ -8,11 +8,11 @@ import { money } from "@/lib/format";
 import { StatusPill } from "./StatusPill";
 import { shrinkImage } from "@/lib/shrink-image";
 
-type Variant = { id?: string; group: "Pack" | "Size"; name: string; price: string; stock: number | string; sku: string };
+type Variant = { id?: string; group: "Pack"; name: string; price: string; stock: number | string; sku: string };
 export type ProductData = {
-  id: string; name: string; slug: string; description: string; brand: string; categoryId: string;
+  id: string; name: string; slug: string; description: string; descriptionAr: string; details: string; detailsAr: string; brand: string; categoryId: string;
   price: string; oldPrice: string; cost: string; sku: string; barcode: string; stock: number; lowStockAt: number; hideWhenOut: boolean;
-  status: string; showOnHome: boolean; bestSeller: boolean; badge: string; tags: string[]; size: string; sugarFree: boolean; tint: string;
+  status: string; bestSeller: boolean; isNew: boolean; badge: string; tags: string[]; size: string; sugarFree: boolean; tint: string;
   gallery: string[]; seoTitle: string; seoDesc: string; variants: Variant[];
 };
 
@@ -113,12 +113,19 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
             <input id="pf-name" name="name" required value={name} onChange={(e) => setName(e.target.value)} className="field" />
             <label className="label mt-4" htmlFor="pf-desc">Description</label>
             <textarea id="pf-desc" name="description" rows={5} value={desc} onChange={(e) => setDesc(e.target.value)} className="field" placeholder="What is it, how does it taste, when to enjoy it…" />
+            <label className="label mt-4" htmlFor="pf-descar">Description in Arabic (optional)</label>
+            <textarea id="pf-descar" name="descriptionAr" dir="rtl" lang="ar" rows={4} defaultValue={p?.descriptionAr} className="field" placeholder="الوصف بالعربية" />
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div><label className="label" htmlFor="pf-det">Short facts (one per line)</label><textarea id="pf-det" name="details" rows={4} defaultValue={p?.details} className="field" placeholder={"Volume: 500 ml can\nBest served chilled"} /></div>
+              <div><label className="label" htmlFor="pf-detar">Short facts in Arabic (optional)</label><textarea id="pf-detar" name="detailsAr" dir="rtl" lang="ar" rows={4} defaultValue={p?.detailsAr} className="field" /></div>
+            </div>
+            <p className="mt-1 text-[11px] text-muted">Empty Arabic boxes show the English text in the Arabic store.</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div><label className="label" htmlFor="pf-brand">Brand</label><input id="pf-brand" name="brand" defaultValue={p?.brand} className="field" /></div>
               <div>
                 <label className="label" htmlFor="pf-size">Size (for shop filter)</label>
                 <select id="pf-size" name="size" defaultValue={p?.size ?? ""} className="field">
-                  <option value="">—</option><option value="250">250 ml</option><option value="330">330 ml</option><option value="500">500 ml+</option><option value="PACK">Multipack</option>
+                  <option value="">—</option><option value="250">250 ml</option><option value="330">330 ml</option><option value="500">473–500 ml</option><option value="PACK">Multipack</option>
                 </select>
               </div>
             </div>
@@ -186,23 +193,21 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
 
           <section className={box}>
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-[15px] font-bold">Variants (pack sizes)</h2>
+              <h2 className="text-[15px] font-bold">Packs (6, 12, 24…)</h2>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setVariants([...variants, { group: "Pack", name: "", price: price || "", stock: 0, sku: `${sku}-${variants.length + 1}` }])} className="btn btn-ghost btn-sm !rounded-lg"><Plus size={13} /> Add pack</button>
-                <button type="button" onClick={() => setVariants([...variants, { group: "Size", name: "", price: price || "", stock: 0, sku: "" }])} className="btn btn-ghost btn-sm !rounded-lg"><Plus size={13} /> Add size</button>
               </div>
             </div>
             {variants.length ? (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[520px] text-[13px]">
-                  <thead><tr className="border-b border-line text-left text-[11px] text-muted"><th className="py-2 font-medium">Type</th><th className="font-medium">Variant</th><th className="font-medium">Price</th><th className="font-medium">Stock</th><th className="font-medium">SKU</th><th /></tr></thead>
+                  <thead><tr className="border-b border-line text-left text-[11px] text-muted"><th className="py-2 font-medium">Pack</th><th className="font-medium">Price</th><th className="font-medium">Stock</th><th className="font-medium">SKU</th><th /></tr></thead>
                   <tbody>
                     {variants.map((v, i) => {
                       const set = (patch: Partial<Variant>) => setVariants(variants.map((x, k) => (k === i ? { ...x, ...patch } : x)));
                       return (
                         <tr key={i} className="border-b border-line last:border-0">
-                          <td className="py-2 pr-2 text-muted">{v.group}</td>
-                          <td className="pr-2"><input aria-label="Variant name" value={v.name} onChange={(e) => set({ name: e.target.value })} placeholder={v.group === "Pack" ? "6-pack" : "500 ml"} className="field !py-1.5" /></td>
+                          <td className="py-2 pr-2"><input aria-label="Variant name" value={v.name} onChange={(e) => set({ name: e.target.value })} placeholder="6-pack" className="field !py-1.5" /></td>
                           <td className="pr-2"><input aria-label="Variant price" value={v.price} onChange={(e) => set({ price: e.target.value })} inputMode="decimal" className="field !w-24 !py-1.5" /></td>
                           <td className="pr-2"><input aria-label="Variant stock" type="number" min={0} value={v.stock} onChange={(e) => set({ stock: e.target.value })} className="field !w-20 !py-1.5" /></td>
                           <td className="pr-2"><input aria-label="Variant SKU" value={v.sku} onChange={(e) => set({ sku: e.target.value })} className="field !py-1.5 text-muted" /></td>
@@ -213,7 +218,7 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
                   </tbody>
                 </table>
               </div>
-            ) : <p className="text-[13px] text-muted">No variants — the product is sold as a single item.</p>}
+            ) : <p className="text-[13px] text-muted">No packs — the product is sold as a single item.</p>}
           </section>
         </div>
 
@@ -225,7 +230,7 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
               <option value="DRAFT">Draft — not visible</option>
               <option value="HIDDEN">Hidden — archived</option>
             </select>
-            <label className="mt-3 flex items-center justify-between text-[13px]">Show on homepage <input type="checkbox" name="showOnHome" defaultChecked={p?.showOnHome} className="h-4 w-4 accent-orange" /></label>
+            <label className="mt-3 flex items-center justify-between text-[13px]">Add to “New arrivals” on the homepage <input type="checkbox" name="isNew" defaultChecked={p?.isNew} className="h-4 w-4 accent-orange" /></label>
             <label className="mt-2 flex items-center justify-between text-[13px]">Add to “Best sellers” <input type="checkbox" name="bestSeller" defaultChecked={p?.bestSeller} className="h-4 w-4 accent-orange" /></label>
           </section>
 
@@ -269,7 +274,7 @@ export function ProductForm({ product, categories, justSaved }: { product: Produ
             <textarea id="pf-seod" name="seoDesc" rows={2} defaultValue={p?.seoDesc} placeholder={desc.slice(0, 150)} className="field" />
             <div className="mt-3 rounded-xl bg-[#F6F1EC] p-3 text-[12px]">
               <p className="text-[#1a4fb5]">{name || "Product name"} — Maallzon</p>
-              <p className="text-success">[your-domain]/product/{pageUrl}</p>
+              <p className="text-success">maallzon.com/product/{pageUrl}</p>
               <p className="line-clamp-2 text-muted">{desc || "Description"}</p>
             </div>
           </section>

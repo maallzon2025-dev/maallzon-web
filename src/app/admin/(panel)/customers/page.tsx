@@ -3,8 +3,8 @@ import { Download, Search } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/admin";
 import { getSettings } from "@/lib/store";
-import { money } from "@/lib/format";
-import { PageHead, Stat, th, td } from "@/components/admin/ui";
+import { dayMonth, money, phoneDisplay, shortDate, uaeDayKey, uaeDayStart } from "@/lib/format";
+import { clampPage, PageHead, Stat, th, td } from "@/components/admin/ui";
 import { ParamSelect } from "@/components/admin/RangeSelect";
 
 export const metadata = { title: "Customers" };
@@ -13,17 +13,15 @@ const AVATAR = ["bg-orange text-white", "bg-peach text-orange-deep", "bg-info-so
 
 function lastSeen(d?: Date) {
   if (!d) return "—";
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  if (d >= today) return "Today";
-  if (d >= new Date(today.getTime() - 86400000)) return "Yesterday";
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  if (d >= uaeDayStart()) return "Today";
+  if (d >= uaeDayStart(new Date(), 1)) return "Yesterday";
+  return dayMonth(d);
 }
 
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string; tag?: string; page?: string; view?: string }> }) {
   await requireStaff();
   const sp = await searchParams;
-  const page = Math.max(1, Number(sp.page) || 1);
-  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+  const monthStart = uaeDayStart(new Date(), Number(uaeDayKey(new Date()).slice(8)) - 1); // the 1st, UAE time
   const q = sp.q?.trim();
   const [users, settings, newThisMonth] = await Promise.all([
     db.user.findMany({
@@ -45,6 +43,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   if (sp.tag === "new") filtered = rows.filter((r) => r.tag === "New");
   if (sp.tag === "none") filtered = rows.filter((r) => r.count === 0);
   const total = filtered.length;
+  const { page } = clampPage(sp.page, total, PER);
   const pageRows = filtered.slice((page - 1) * PER, page * PER);
   const view = sp.view ? rows.find((r) => r.id === sp.view) : undefined;
   const qs = (p: number) => {
@@ -55,6 +54,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHead title="Customers" sub="Everyone who has an account">
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download */}
+        <a href="/admin/export/subscribers" className="btn btn-ghost btn-sm !rounded-lg"><Download size={14} /> Newsletter emails</a>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download */}
         <a href="/admin/export/customers" className="btn btn-ghost btn-sm !rounded-lg"><Download size={14} /> Export list</a>
       </PageHead>
@@ -69,7 +70,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-[17px] font-bold">{view.name}</h2>
-              <p className="text-[12px] text-muted">{view.email}{view.phone ? ` · ${view.phone}` : ""} · customer since {view.createdAt.toLocaleDateString("en-GB")}{view.newsletter ? " · newsletter" : ""}</p>
+              <p className="text-[12px] text-muted">{view.email}{view.phone ? ` · ${phoneDisplay(view.phone) || view.phone}` : ""} · customer since {shortDate(view.createdAt)}{view.newsletter ? " · newsletter" : ""}</p>
             </div>
             <Link href={qs(page)} className="text-[12px] font-semibold text-orange-deep">Close</Link>
           </div>
@@ -90,7 +91,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             <Search size={15} className="text-muted" />
             <input name="q" defaultValue={q} placeholder="Name, email or phone" className="flex-1 bg-transparent text-[13px] outline-none" />
           </form>
-          <ParamSelect name="tag" value={sp.tag ?? ""} options={[["", "All customers"], ["regular", "Regulars (5+ orders)"], ["new", "New this month"], ["none", "No orders yet"]]} />
+          <ParamSelect name="tag" label="Customer group" value={sp.tag ?? ""} options={[["", "All customers"], ["regular", "Regulars (5+ orders)"], ["new", "New this month"], ["none", "No orders yet"]]} />
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px]">
@@ -104,7 +105,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                       <span><b className="block">{u.name}</b><span className="text-[11px] text-muted">{u.email}</span></span>
                     </span>
                   </td>
-                  <td className={`${td} text-muted`}>{u.phone || "—"}</td>
+                  <td className={`${td} text-muted`}>{u.phone ? phoneDisplay(u.phone) || u.phone : "—"}</td>
                   <td className={`${td} text-right`}>{u.count}</td>
                   <td className={`${td} text-right font-semibold`}>{money(u.spent, settings.currencySymbol)}</td>
                   <td className={`${td} pl-6`}>{lastSeen(u.last)}</td>

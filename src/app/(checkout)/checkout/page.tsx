@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { cartDetails, readPromo } from "@/lib/cart";
 import { computeTotals } from "@/lib/promo";
 import { currentUser } from "@/lib/session";
-import { getSettings } from "@/lib/store";
+import { getDelivery, getSettings } from "@/lib/store";
 import { getT } from "@/lib/i18n/server";
 import { Steps } from "@/components/store/Steps";
 import { CheckoutForm } from "@/components/store/CheckoutForm";
@@ -14,15 +14,13 @@ export async function generateMetadata() {
 }
 
 export default async function CheckoutPage() {
-  const [cart, settings, user, promo, zone] = await Promise.all([
-    cartDetails(), getSettings(), currentUser(), readPromo(),
-    // one delivery rate for every order: the first enabled door-delivery zone
-    db.deliveryZone.findFirst({ where: { enabled: true }, orderBy: [{ isPickup: "asc" }, { sortOrder: "asc" }] }),
+  const [cart, settings, user, promo, delivery] = await Promise.all([
+    cartDetails(), getSettings(), currentUser(), readPromo(), getDelivery(),
   ]);
   if (!cart.items.length) redirect("/cart");
   const base = await computeTotals({
     lines: cart.items.map((i) => ({ unit: i.unit, qty: i.qty, product: { categoryId: i.product.categoryId } })),
-    subtotal: cart.subtotal, promoCode: promo, userId: user?.id ?? null, zone: null, freeDeliveryOver: settings.freeDeliveryOver,
+    subtotal: cart.subtotal, promoCode: promo, customer: { userId: user?.id ?? null, email: user?.email, phone: user?.phone }, delivery,
   });
   const address = user ? await db.address.findFirst({ where: { userId: user.id }, orderBy: { isDefault: "desc" } }) : null;
   const freeShipPromo = !!base.promoLabel?.includes("free delivery");
@@ -37,7 +35,10 @@ export default async function CheckoutPage() {
         discount={base.discount}
         promoLabel={base.promoLabel}
         freeShipPromo={freeShipPromo}
-        delivery={zone && !zone.isPickup ? { fee: zone.feeCents, freeOver: zone.freeOverCents } : { fee: 0, freeOver: null }}
+        promoCheckedLater={base.promoCheckedLater}
+        promoError={base.promoError}
+        promoMinCents={base.promoMinCents}
+        delivery={{ fee: delivery.feeCents, freeOver: delivery.freeOverCents, time: delivery.time }}
         payments={{ cod: settings.codEnabled, card: settings.cardOnDelivery, online: settings.onlinePayments }}
         defaults={{
           name: user?.name ?? "", phone: user?.phone ?? "",

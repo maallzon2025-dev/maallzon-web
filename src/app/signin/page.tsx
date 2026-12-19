@@ -4,15 +4,17 @@ import { AuthShell } from "@/components/store/AuthShell";
 import { SignInForm } from "@/components/store/AuthForms";
 import { currentUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
+import { safeNext } from "@/lib/safe-next";
 
 export async function generateMetadata() {
   const t = await getT();
   return { title: t("Sign in") };
 }
 
-export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next } = await searchParams;
-  if (await currentUser()) redirect(next?.startsWith("/") ? next : "/account");
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+  const raw = (await searchParams).next;
+  const next = raw ? safeNext(raw, "") || undefined : undefined;
+  if (await currentUser()) redirect(safeNext(next));
   const t = await getT();
   return (
     <AuthShell

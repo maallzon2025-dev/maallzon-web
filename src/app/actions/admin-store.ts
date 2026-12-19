@@ -16,7 +16,11 @@ const cents = (v: string) => {
   const s = v.replace(/[^\d.]/g, "");
   return s ? Math.round(parseFloat(s) * 100) : null;
 };
-const date = (v: string) => (v && !isNaN(Date.parse(v)) ? new Date(v) : null);
+// a picked day starts at midnight in the UAE, not in UTC
+const date = (v: string) => {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T00:00:00+04:00`) : null;
+  return d && !isNaN(d.getTime()) ? d : null;
+};
 
 /* ---------- promo codes ---------- */
 
@@ -93,6 +97,10 @@ export async function saveBanner(_: AdminState, f: FormData): Promise<AdminState
     eyebrow: str(f, "eyebrow", 40),
     subtitle: str(f, "subtitle"),
     linkLabel: str(f, "linkLabel", 30) || "Shop now",
+    titleAr: String(f.get("titleAr") ?? "").trim().slice(0, 80),
+    eyebrowAr: str(f, "eyebrowAr", 40),
+    subtitleAr: str(f, "subtitleAr"),
+    linkLabelAr: str(f, "linkLabelAr", 30),
     slot: str(f, "slot") === "HERO" ? "HERO" : "SIDE",
     theme: ["orange", "dark", "peach"].includes(str(f, "theme")) ? str(f, "theme") : "orange",
     startsAt: date(str(f, "startsAt")),
@@ -158,6 +166,20 @@ export async function deleteUnusedImages(urls: string[]) {
   return { deleted: n };
 }
 
+/* ---------- messages ---------- */
+
+export async function setMessageHandled(id: string, handled: boolean) {
+  await requireStaff();
+  await db.contactMessage.updateMany({ where: { id }, data: { handled: !!handled } });
+  revalidatePath("/admin", "layout");
+}
+
+export async function deleteMessage(id: string) {
+  await requireStaff();
+  await db.contactMessage.deleteMany({ where: { id } });
+  revalidatePath("/admin", "layout");
+}
+
 /* ---------- settings (owner only) ---------- */
 
 export async function saveSettings(_: AdminState, f: FormData): Promise<AdminState> {
@@ -179,6 +201,7 @@ export async function saveSettings(_: AdminState, f: FormData): Promise<AdminSta
       storeName: str(f, "storeName") || "Maallzon",
       email, phone: str(f, "phone"), instagram: str(f, "instagram"),
       address: str(f, "address"), city: str(f, "city"), openingHours: str(f, "openingHours"),
+      legalName: str(f, "legalName"), tradeLicence: str(f, "tradeLicence", 60), vatTrn: str(f, "vatTrn", 30),
       ...(symbols[currency] ? { currency, currencySymbol: symbols[currency] } : {}),
       ...(usdRate > 0 && usdRate < 1000 ? { usdRate } : {}),
       isOpen: f.get("isOpen") === "on",
@@ -195,7 +218,6 @@ export async function saveSettings(_: AdminState, f: FormData): Promise<AdminSta
     const data = {
       name,
       feeCents: cents(str(f, `zoneFee_${zid}`)) ?? 0,
-      freeOverCents: cents(str(f, `zoneFree_${zid}`)),
       time: str(f, `zoneTime_${zid}`, 40),
       enabled: f.get(`zoneOn_${zid}`) === "on",
       isPickup: f.get(`zonePickup_${zid}`) === "on",

@@ -48,7 +48,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
         </div>
         <CategoryForm
           key={editing?.id ?? `new-${created ?? ""}`}
-          category={editing && { id: editing.id, name: editing.name, description: editing.description ?? "", tint: editing.tint, image: editing.image, showInMenu: editing.showInMenu, count: editing._count.products }}
+          category={editing && { id: editing.id, name: editing.name, description: editing.description ?? "", descriptionAr: editing.descriptionAr ?? "", tint: editing.tint, image: editing.image, showInMenu: editing.showInMenu, count: editing._count.products }}
           others={cats.filter((c) => c.id !== editing?.id).map((c) => ({ id: c.id, name: c.name }))}
         />
       </div>

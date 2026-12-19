@@ -1,3 +1,23 @@
 // Arabic strings added during the handover fixes (content area), keyed by the English text.
 export const AR_FIX_CONTENT: Record<string, string> = {
+  "We deliver fast across {city}.": "نوصّل بسرعة في جميع أنحاء {city}.",
+  "We deliver fast.": "نوصّل بسرعة.",
+  "Usual delivery time: {time}.": "وقت التوصيل المعتاد: {time}.",
+  "Delivery costs {amount}.": "رسوم التوصيل {amount}.",
+  "Delivery is free.": "التوصيل مجاني.",
+  "Orders over {amount} get free delivery.": "التوصيل مجاني للطلبات التي تزيد على {amount}.",
+  "Card on delivery (the courier brings a terminal)": "الدفع بالبطاقة عند الاستلام (يحضر المندوب جهاز الدفع)",
+  ", ": "، ",
+  "How fast is delivery and what does it cost?": "ما سرعة التوصيل وكم يكلّف؟",
+  "No — order a single can if you like.": "لا — يمكنك طلب علبة واحدة إن أردت.",
+  "Please enter a valid email or phone number": "يرجى إدخال بريد إلكتروني أو رقم هاتف صحيح",
+  "Sending…": "جارٍ الإرسال…",
+  "Too many messages. Please wait a few minutes or WhatsApp us.": "رسائل كثيرة جدًا. يرجى الانتظار بضع دقائق أو مراسلتنا عبر واتساب.",
+  "Could not send right now — please email or WhatsApp us.": "تعذّر الإرسال الآن — يرجى مراسلتنا بالبريد الإلكتروني أو واتساب.",
+  "Account or password": "الحساب أو كلمة المرور",
+  "Trade licence: {n}": "الرخصة التجارية: {n}",
+  "VAT TRN: {n}": "رقم التسجيل الضريبي: {n}",
+  "What are you looking for?": "ما الذي تبحث عنه؟",
+  "Email or phone (optional)": "البريد الإلكتروني أو الهاتف (اختياري)",
+  "WhatsApp": "واتساب",
 };

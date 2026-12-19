@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Star } from "lucide-react";
 import { percentOff } from "@/lib/format";
 import { getMoney, getT } from "@/lib/i18n/server";
+import { LOW_STOCK_SHOWN } from "@/lib/stock";
 import type { CardProduct } from "@/lib/store";
 import { AddButton, FavButton } from "./CardButtons";
 import { LinkPending } from "./LinkPending";
@@ -51,7 +52,7 @@ export async function ProductCard({ p, fav }: { p: CardProduct; fav: boolean }) 
           <LinkPending />
         </Link>
         {/* phones (design): low-stock note instead of the rating line */}
-        {!out && p.stock <= 5 && <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-orange-deep md:hidden"><span className="h-1.5 w-1.5 rounded-full bg-orange" /> {t("Only {n} left", { n: p.stock })}</p>}
+        {!out && p.stock <= LOW_STOCK_SHOWN && <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-orange-deep md:hidden"><span className="h-1.5 w-1.5 rounded-full bg-orange" /> {t("Only {n} left", { n: p.stock })}</p>}
         {/* the rating shows only once real (approved) reviews exist */}
         {p._count.reviews > 0 && (
           <p className="mt-2 hidden items-center gap-1 text-[11px] text-muted md:flex">

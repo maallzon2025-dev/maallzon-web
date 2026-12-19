@@ -36,7 +36,7 @@ export function MenuToggle({ id, on }: { id: string; on: boolean }) {
   );
 }
 
-type Cat = { id: string; name: string; description: string; tint: string; image: string | null; showInMenu: boolean; count: number };
+type Cat = { id: string; name: string; description: string; descriptionAr: string; tint: string; image: string | null; showInMenu: boolean; count: number };
 
 export function CategoryForm({ category, others }: { category?: Cat; others: { id: string; name: string }[] }) {
   const [state, action, pending] = useActionState(saveCategory, null);
@@ -85,6 +85,8 @@ export function CategoryForm({ category, others }: { category?: Cat; others: { i
       <input id="cf-name" name="name" required defaultValue={category?.name} placeholder="e.g. Ice cream" className="field" />
       <label className="label mt-4" htmlFor="cf-desc">Short description</label>
       <input id="cf-desc" name="description" defaultValue={category?.description} placeholder="Shown on the category page" className="field" />
+      <label className="label mt-4" htmlFor="cf-descar">Short description in Arabic (optional)</label>
+      <input id="cf-descar" name="descriptionAr" dir="rtl" lang="ar" defaultValue={category?.descriptionAr} className="field" />
       <p className="label mt-4">Tile colour</p>
       <div className="flex gap-2">
         {TINTS.map((c) => <button key={c} type="button" aria-label={`Colour ${c}`} onClick={() => setTint(c)} className={`h-8 w-8 rounded-lg border-2 ${tint === c ? "border-ink" : "border-transparent"}`} style={{ background: c }} />)}

@@ -13,7 +13,9 @@ export const metadata = { title: { default: "Admin", template: "%s — Maallzon 
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireStaff(["OWNER", "MANAGER", "COURIER"]);
-  const [settings, newOrders] = await Promise.all([getSettings(), db.order.count({ where: { status: "PLACED" } })]);
+  const [settings, newOrders, newMessages] = await Promise.all([
+    getSettings(), db.order.count({ where: { status: "PLACED", ...(user.role === "COURIER" ? { courierId: user.id } : {}) } }), db.contactMessage.count({ where: { handled: false } }),
+  ]);
   const initials = user.role === "OWNER" ? "MZ" : user.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const roleLabel = { OWNER: "Administrator", MANAGER: "Manager", COURIER: "Courier" }[user.role] ?? user.role;
 
@@ -24,7 +26,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <span className="leading-none"><span className="display block text-[22px]">Maallzon</span><span className="text-[9px] font-bold tracking-[0.2em] text-orange uppercase">Admin</span></span>
     </Link>
     <p className="mt-5 px-2 text-[10px] font-bold tracking-[0.14em] text-white/50 uppercase">Manage</p>
-    <AdminNav role={user.role} newOrders={newOrders} />
+    <AdminNav role={user.role} newOrders={newOrders} newMessages={newMessages} />
     <div className="mt-6 rounded-xl bg-white/[0.07] p-3.5">
       <b className="block text-[12px]">Store is {settings.isOpen ? "online" : "paused"}</b>
       <span className="mt-1 flex items-center gap-1.5 text-[11px] text-white/70">
@@ -70,7 +72,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </header>
         <main className="min-w-0 p-4 pb-24 sm:p-6 lg:pb-10">{children}</main>
       </div>
-      <AdminMobileNav role={user.role} newOrders={newOrders} />
+      <AdminMobileNav role={user.role} newOrders={newOrders} newMessages={newMessages} />
     </div>
     </LocaleProvider>
   );

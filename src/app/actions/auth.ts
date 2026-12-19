@@ -179,7 +179,7 @@ export async function changeEmail(_: AuthState, form: FormData): Promise<AuthSta
 const addressSchema = z.object({
   id: z.string().optional(),
   // an empty label is saved as "Home" (shown translated)
-  label: z.preprocess((v) => (typeof v === "string" && v.trim() ? v : "Home"), z.string().trim().max(40, "Label is too long")),
+  label: z.preprocess((v) => (typeof v === "string" && v.trim() && !["Home", "Home address", "المنزل"].includes(v.trim()) ? v : "Home"), z.string().trim().max(40, "Label is too long")),
   city: z.enum(EMIRATES, { message: "Please choose your emirate" }),
   street: z.string().trim().min(1, "Street is required").max(200, "Street is too long"),
   apartment: z.string().trim().max(80, "Apartment / floor is too long").optional(),

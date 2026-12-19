@@ -4,8 +4,8 @@ import { AlertTriangle, Download } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/admin";
 import { getSettings } from "@/lib/store";
-import { money, orderNo, timeOf } from "@/lib/format";
-import { PageHead, Panel, Stat, th, td } from "@/components/admin/ui";
+import { dayMonth, money, orderNo, plural, STORE_TZ, uaeDayKey, uaeDayStart } from "@/lib/format";
+import { PageHead, Panel, Stat, th, td, when } from "@/components/admin/ui";
 import { RangeSelect } from "@/components/admin/RangeSelect";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { ConfirmBig } from "@/components/admin/OrderActions";
@@ -13,12 +13,14 @@ import { ConfirmBig } from "@/components/admin/OrderActions";
 export const metadata = { title: "Dashboard" };
 
 const DAY = 86400000;
-const pct = (a: number, b: number) => (b ? ((a - b) / b) * 100 : a ? 100 : 0);
+const pct = (a: number, b: number) => (b ? ((a - b) / b) * 100 : 0);
+/** The "▲ 12.0%" line of a tile; without an earlier period there is nothing to compare with. */
+const change = (a: number, b: number, note = "") => (b ? { delta: `${Math.abs(pct(a, b)).toFixed(1)}%${note}`, good: a >= b } : { delta: "No earlier period to compare", good: null });
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   await requireStaff();
   const days = [7, 14, 30].includes(Number((await searchParams).days)) ? Number((await searchParams).days) : 14;
-  const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+  const today0 = uaeDayStart();
   const start = new Date(today0.getTime() - (days - 1) * DAY);
   const prevStart = new Date(start.getTime() - days * DAY);
 
@@ -29,12 +31,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.user.count({ where: { role: "CUSTOMER", createdAt: { gte: prevStart, lt: start } } }),
     db.order.groupBy({ by: ["status"], _count: true }),
     db.order.findMany({ orderBy: { createdAt: "desc" }, take: 5 }),
-    db.product.findMany({ where: { status: { not: "HIDDEN" } }, orderBy: { stock: "asc" }, take: 20, select: { id: true, name: true, stock: true, lowStockAt: true } }),
+    db.product.findMany({ where: { status: { not: "HIDDEN" }, stock: { lte: db.product.fields.lowStockAt } }, orderBy: { stock: "asc" }, take: 5, select: { id: true, name: true, stock: true } }),
     getSettings(),
   ]);
-  const [waiting, lastWeekSameDay] = await Promise.all([
+  const [waiting, lastWeekSameDay, lowAll] = await Promise.all([
     db.order.findMany({ where: { status: "PLACED" }, orderBy: { createdAt: "desc" }, take: 5, include: { items: { select: { qty: true } } } }),
     db.order.findMany({ where: { createdAt: { gte: new Date(today0.getTime() - 7 * DAY), lt: new Date(today0.getTime() - 6 * DAY) }, status: { not: "CANCELLED" } }, select: { totalCents: true } }),
+    db.product.count({ where: { status: { not: "HIDDEN" }, stock: { lte: db.product.fields.lowStockAt } } }),
   ]);
   const sym = settings.currencySymbol;
   const live = orders.filter((o) => o.status !== "CANCELLED");
@@ -61,16 +64,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const count = (s: string) => statusGroups.find((g) => g.status === s)?._count ?? 0;
   const statusRows = [
     ["DELIVERED", "Delivered", "bg-success"], ["ON_THE_WAY", "On the way", "bg-[#F5A524]"], ["PACKING", "Packing", "bg-orange"],
-    ["PLACED", "New — waiting", "bg-info"], ["CANCELLED", "Cancelled", "bg-[#B42318]"],
+    ["CONFIRMED", "Confirmed", "bg-ink"], ["PLACED", "New — waiting", "bg-info"], ["CANCELLED", "Cancelled", "bg-[#B42318]"],
   ] as const;
-  const statusTotal = statusRows.reduce((s, [k]) => s + count(k), 0) + count("CONFIRMED") || 1;
-  const low = lowStock.filter((p) => p.stock <= p.lowStockAt).slice(0, 5);
-  const fmtDay = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const statusTotal = statusRows.reduce((s, [k]) => s + count(k), 0) || 1;
+  const low = lowStock;
+  const fmtDay = (d: Date) => dayMonth(d);
+  const dayNo = (d: Date) => Number(uaeDayKey(d).slice(8));
   const todayTotal = perDay.at(-1)?.total ?? 0;
 
   const lastWeekTotal = lastWeekSameDay.reduce((a, o) => a + o.totalCents, 0);
-  const lowAll = lowStock.filter((p) => p.stock <= p.lowStockAt).length;
-  const weekday = new Date(today0.getTime() - 7 * DAY).toLocaleDateString("en-GB", { weekday: "long" });
+  const weekday = new Date(today0.getTime() - 7 * DAY).toLocaleDateString("en-GB", { weekday: "long", timeZone: STORE_TZ });
 
   return (
     <>
@@ -100,7 +103,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </div>
           {waiting.map((o) => (
             <div key={o.id} className="rounded-xl border border-line bg-white p-4">
-              <div className="flex justify-between text-[14px]"><b>{orderNo(o.number)}</b><span className="text-[12px] text-muted">{timeOf(o.createdAt)}</span></div>
+              <div className="flex justify-between text-[14px]"><b>{orderNo(o.number)}</b><span className="text-[12px] text-muted">{when(o.createdAt)}</span></div>
               <div className="mt-1 flex justify-between text-[13px]"><span>{o.name.split(" ")[0]} {o.name.split(" ")[1]?.[0] ?? ""}{o.name.includes(" ") ? "." : ""} · {((n) => `${n} ${n === 1 ? "item" : "items"}`)(o.items.reduce((a, i) => a + i.qty, 0))}</span><b>{money(o.totalCents, sym)}</b></div>
               <div className="mt-3 grid grid-cols-[1fr_2fr] gap-2">
                 <Link href={`/admin/orders/${o.number}`} className="btn btn-ghost btn-sm !rounded-lg">View</Link>
@@ -112,7 +115,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {lowAll > 0 && (
             <Link href="/admin/products?stock=low" className="flex items-center gap-3 rounded-xl bg-danger-soft p-4 text-[13px]">
               <AlertTriangle size={17} className="text-danger" />
-              <span className="flex-1"><b>{lowAll} products</b> are low or out of stock</span>
+              <span className="flex-1"><b>{plural(lowAll, "product")}</b> low or out of stock</span>
               <b className="text-danger">Fix</b>
             </Link>
           )}
@@ -120,16 +123,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>
 
       <div className="hidden lg:block">
-      <PageHead title="Dashboard" sub={<>{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</>}>
+      <PageHead title="Dashboard" sub={<>{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: STORE_TZ })}</>}>
         <RangeSelect value={days} />
         <a href={`/admin/export/orders?days=${days}`} className="btn btn-dark btn-sm !rounded-lg"><Download size={14} /> Export report</a>
       </PageHead>
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Stat label={`Revenue · ${days} days`} value={money(revenue, sym)} delta={`${Math.abs(pct(revenue, prevRevenue)).toFixed(1)}% vs previous ${days} days`} good={revenue >= prevRevenue} />
-        <Stat label="Orders" value={String(orders.length)} delta={`${Math.abs(pct(orders.length, prevOrders.length)).toFixed(1)}%`} good={orders.length >= prevOrders.length} />
-        <Stat label="Average order" value={money(avg, sym)} delta={`${Math.abs(pct(avg, prevAvg)).toFixed(1)}%`} good={avg >= prevAvg} />
-        <Stat label="New customers" value={String(newCustomers)} delta={`${Math.abs(pct(newCustomers, prevCustomers)).toFixed(1)}%`} good={newCustomers >= prevCustomers} />
+        <Stat label={`Revenue · ${days} days`} value={money(revenue, sym)} {...change(revenue, prevRevenue, ` vs previous ${days} days`)} />
+        <Stat label="Orders" value={String(orders.length)} {...change(orders.length, prevOrders.length)} />
+        <Stat label="Average order" value={money(avg, sym)} {...change(avg, prevAvg)} />
+        <Stat label="New customers" value={String(newCustomers)} {...change(newCustomers, prevCustomers)} />
       </div>
 
       <div className="mt-4 grid gap-4 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
@@ -147,7 +150,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 <div key={i} className="group relative flex flex-1 flex-col items-center justify-end">
                   {p === best && p.total > 0 && (
                     <span className="absolute z-10 -translate-y-1 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[10px] font-semibold text-white" style={{ bottom: `calc(${(p.total / scaleMax) * 100}% * (204/230) + 26px)` }}>
-                      {money(p.total, sym)} · {p.d.getDate()} {p.d.toLocaleDateString("en-GB", { month: "short" })}
+                      {money(p.total, sym)} · {fmtDay(p.d)}
                     </span>
                   )}
                   <div
@@ -155,7 +158,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     className={`relative w-full max-w-[30px] rounded-t-[4px] transition-opacity group-hover:opacity-80 ${isToday ? "bg-[#F5B98A]" : "bg-orange"}`}
                     style={{ height: `calc((100% - 24px) * ${p.total / scaleMax})` }}
                   />
-                  <span className="mt-2 h-4 text-[10px] text-muted">{days <= 14 || i % 3 === 0 ? p.d.getDate() : ""}</span>
+                  <span className="mt-2 h-4 text-[10px] text-muted">{days <= 14 || i % 3 === 0 ? dayNo(p.d) : ""}</span>
                 </div>
               );
             })}
@@ -175,7 +178,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </ul>
           {count("PLACED") > 0 && (
             <Link href="/admin/orders?status=PLACED" className="mt-5 block rounded-xl bg-peach py-3 text-center text-[12px] font-semibold text-orange-deep">
-              {count("PLACED")} new orders to confirm →
+              {plural(count("PLACED"), "new order")} to confirm →
             </Link>
           )}
         </Panel>
@@ -191,7 +194,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <tr key={o.id} className="border-b border-line last:border-0">
                     <td className={td}><Link href={`/admin/orders/${o.number}`} className="font-semibold text-orange-deep">{orderNo(o.number)}</Link></td>
                     <td className={td}>{o.name}</td>
-                    <td className={`${td} text-muted`}>{timeOf(o.createdAt)}</td>
+                    <td className={`${td} text-muted`}>{when(o.createdAt)}</td>
                     <td className={`${td} text-right font-semibold`}>{money(o.totalCents, sym)}</td>
                     <td className={`${td} pl-6`}><StatusPill status={o.status} /></td>
                   </tr>

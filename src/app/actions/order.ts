@@ -8,14 +8,15 @@ import { db } from "@/lib/db";
 import { cartDetails, readPromo, writeCart, writePromo } from "@/lib/cart";
 import { computeTotals } from "@/lib/promo";
 import { currentUser } from "@/lib/session";
-import { getSettings } from "@/lib/store";
-import { EMIRATES } from "@/lib/format";
+import { getDelivery, getSettings } from "@/lib/store";
+import { EMIRATES, phoneDisplay, phoneIntl, samePhone, toLatinDigits } from "@/lib/format";
 import { clientIp, isLimited, recordFailure } from "@/lib/ratelimit";
 import { notifyNewOrder } from "@/lib/telegram";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Please enter your full name").max(100),
-  phone: z.string().trim().min(5, "Please enter your phone number").max(30),
+  phone: z.string().trim().min(1, "Please enter your phone number").max(30, "Phone number is too long")
+    .refine((v) => phoneIntl(v).length >= 8 && phoneIntl(v).length <= 15, "Please enter a valid phone number"),
   email: z.union([z.literal(""), z.string().trim().email("Please enter a valid email")]).optional(),
   city: z.enum(EMIRATES, { message: "Please choose your emirate" }),
   street: z.string().trim().min(3, "Please enter your address").max(300),
@@ -43,22 +44,33 @@ async function submitOrder(values: Record<string, string>): Promise<{ error: str
   if (f.payment === "CARD_ON_DELIVERY" && !settings.cardOnDelivery) return { error: "Card on delivery is not available." };
   if (f.payment === "ONLINE" && !settings.onlinePayments) return { error: "Online payment is not available yet. Please choose pay on delivery." };
 
-  // checkout has no delivery-method step: every order is delivered at the first door-delivery zone's rate
-  const found = await db.deliveryZone.findFirst({ where: { enabled: true, isPickup: false }, orderBy: { sortOrder: "asc" } });
-  const zone = found ?? { name: "Delivery", feeCents: 0, freeOverCents: null };
+  // checkout has no delivery-method step: every order is delivered at the shop's one rate
+  const delivery = await getDelivery();
 
   const cart = await cartDetails();
   if (!cart.items.length) return { error: "Your cart is empty." };
 
   const user = await currentUser();
+  const phone = phoneDisplay(f.phone);
+  const promoCode = await readPromo();
   const totals = await computeTotals({
     lines: cart.items.map((i) => ({ unit: i.unit, qty: i.qty, product: { categoryId: i.product.categoryId } })),
     subtotal: cart.subtotal,
-    promoCode: await readPromo(),
-    userId: user?.id ?? null,
-    zone,
-    freeDeliveryOver: settings.freeDeliveryOver,
+    promoCode,
+    customer: { userId: user?.id ?? null, phone, email: f.email || user?.email },
+    delivery,
   });
+  // the total on the page included this code: say why it no longer counts instead of silently charging more
+  if (promoCode && totals.promoError) {
+    await writePromo(null);
+    revalidatePath("/", "layout");
+    return { error: totals.promoMinCents != null ? "Your promo code no longer applies to this cart. We removed it — please check the new total." : totals.promoError };
+  }
+  // a price, the stock or the delivery fee changed while the page was open: show the new total first
+  if (values.shownTotal && Number(values.shownTotal) !== totals.total) {
+    revalidatePath("/", "layout");
+    return { error: "Your cart has changed. Please check the items and the new total, then place the order again." };
+  }
 
   let created: { number: number; token: string | null } | null = null;
   // two orders placed at the same moment can pick the same number: retry on that clash
@@ -91,9 +103,9 @@ async function submitOrder(values: Record<string, string>): Promise<{ error: str
         data: {
           number: (last?.number ?? 10000) + 1,
           userId: user?.id,
-          name: f.name, phone: f.phone, email: f.email || user?.email || null,
+          name: f.name, phone, email: f.email || user?.email || null,
           city: f.city, street: f.street, apartment: null, note: null,
-          deliveryZone: zone.name, deliveryCents: totals.delivery,
+          deliveryZone: delivery.name, deliveryCents: totals.delivery,
           paymentMethod: f.payment,
           subtotalCents: totals.subtotal, discountCents: totals.discount, totalCents: totals.total,
           promoCode: totals.promoCode,
@@ -137,7 +149,7 @@ async function submitOrder(values: Record<string, string>): Promise<{ error: str
   const host = h.get("x-forwarded-host") ?? h.get("host");
   await notifyNewOrder({
     number: created.number,
-    name: f.name, phone: f.phone, city: f.city, street: f.street, paymentMethod: f.payment,
+    name: f.name, phone, city: f.city, street: f.street, paymentMethod: f.payment,
     subtotalCents: totals.subtotal, discountCents: totals.discount, deliveryCents: totals.delivery, totalCents: totals.total,
     promoCode: totals.promoCode,
     items: cart.items.map((i) => ({ name: i.product.name, variant: i.variant?.name ?? null, qty: i.qty, priceCents: i.unit })),
@@ -151,18 +163,15 @@ async function submitOrder(values: Record<string, string>): Promise<{ error: str
 }
 
 export async function trackOrder(_: { error: string } | null, form: FormData) {
-  const raw = String(form.get("number") ?? "").replace(/\D/g, "");
+  const raw = toLatinDigits(String(form.get("number") ?? "")).replace(/\D/g, "");
   const contact = String(form.get("contact") ?? "").trim().toLowerCase();
-  const number = parseInt(raw);
+  const number = raw.length <= 9 ? parseInt(raw) : 0;
   if (!number || !contact) return { error: "Enter your order number and the phone or email you used." };
   // stops guessing phone numbers against order numbers: 10 misses per IP per hour
   const ip = await clientIp();
   if (await isLimited(`track:${ip}`, 10)) return { error: "Too many attempts. Please try again in an hour." };
   const order = await db.order.findUnique({ where: { number } });
-  const digits = (s: string) => s.replace(/\D/g, "");
-  const match =
-    order &&
-    ((order.email && order.email.toLowerCase() === contact) || (digits(contact).length >= 7 && digits(order.phone).endsWith(digits(contact))));
+  const match = order && ((order.email && order.email.toLowerCase() === contact) || samePhone(order.phone, contact));
   if (!order || !match) {
     await recordFailure(`track:${ip}`, 60 * 60 * 1000);
     return { error: "We couldn't find an order with those details." };

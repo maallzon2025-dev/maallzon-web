@@ -24,8 +24,9 @@ export function AdminSearch() {
         e.preventDefault();
         const q = ref.current?.value.trim() ?? "";
         if (!q) return;
-        // order numbers go to orders, everything else to products
-        router.push(/^#?(mz-?)?\d{3,}$/i.test(q) ? `/admin/orders?q=${encodeURIComponent(q)}` : `/admin/products?q=${encodeURIComponent(q)}`);
+        // order numbers and phones go to orders, emails to customers, everything else to products
+        if (q.includes("@")) return router.push(`/admin/customers?q=${encodeURIComponent(q)}`);
+        router.push(/^#?(mz-?)?\+?[\d\s()-]{3,}$/i.test(q) ? `/admin/orders?q=${encodeURIComponent(q)}` : `/admin/products?q=${encodeURIComponent(q)}`);
       }}
       className="flex h-10 items-center gap-2 rounded-xl border border-line-2 bg-admin-bg px-3"
     >

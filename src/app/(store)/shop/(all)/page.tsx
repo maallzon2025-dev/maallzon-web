@@ -17,7 +17,6 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       image="/img/cat-energy.png"
       base="/shop"
       sp={sp}
-      drinks
     />
   );
 }

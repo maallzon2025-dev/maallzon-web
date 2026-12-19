@@ -34,7 +34,11 @@ export function CheckoutForm(props: {
   discount: number;
   promoLabel: string | null;
   freeShipPromo: boolean;
-  delivery: { fee: number; freeOver: number | null };
+  /** first-order / one-per-customer code of a guest: checked by phone when the order is placed */
+  promoCheckedLater: boolean;
+  promoError: string | null;
+  promoMinCents: number | null;
+  delivery: { fee: number; freeOver: number | null; time: string };
   payments: { cod: boolean; card: boolean; online: boolean };
   defaults: { name: string; phone: string; city: string; street: string };
 }) {
@@ -59,6 +63,7 @@ export function CheckoutForm(props: {
 
   return (
     <form key={JSON.stringify(state?.values ?? {})} action={action} className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <input type="hidden" name="shownTotal" value={total} />
       <div className="space-y-4">
         <h1 className="display text-[44px] max-md:hidden">{t("Checkout")}</h1>
         {!props.isOpen && <p className="rounded-xl bg-danger-soft p-4 text-[13px] font-semibold text-danger">{t("We're closed for orders right now — back soon!")}</p>}
@@ -110,7 +115,9 @@ export function CheckoutForm(props: {
         <dl className="space-y-2 border-b border-line py-4 text-[13px]">
           <div className="flex justify-between"><dt className="text-muted">{t("Subtotal")}</dt><dd className="font-semibold">{m(subtotal)}</dd></div>
           {props.promoLabel && <div className="flex justify-between text-success"><dt>{promoText(t, props.promoLabel)}</dt><dd className="font-semibold">{discount ? `−${m(discount)}` : ""}</dd></div>}
-          <div className="flex justify-between"><dt className="text-muted">{t("Delivery")}</dt><dd className="font-semibold">{fee ? m(fee) : t("Free")}</dd></div>
+          {props.promoLabel && props.promoCheckedLater && <p className="text-[11px] text-muted">{t("We check this code against your phone number when you place the order.")}</p>}
+          {props.promoError && <p role="alert" className="text-[12px] text-danger">{t(props.promoError, { amount: m(props.promoMinCents ?? 0) })}</p>}
+          <div className="flex justify-between gap-3"><dt className="text-muted">{t("Delivery")}{delivery.time && <span dir="auto"> · {t(delivery.time)}</span>}</dt><dd className="font-semibold">{fee ? m(fee) : t("Free")}</dd></div>
         </dl>
         <div className="flex items-center justify-between py-4">
           <span className="font-bold">{t("Total")}</span>

@@ -5,6 +5,11 @@ import { ProductForm } from "@/components/admin/ProductForm";
 
 export const metadata = { title: "Edit product" };
 
+/** The stored JSON list as one line per fact, for the textarea. */
+function toLines(json: string) {
+  try { const v: unknown = JSON.parse(json); return Array.isArray(v) ? v.join("\n") : ""; } catch { return ""; }
+}
+
 export default async function EditProduct({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
   await requireStaff();
   const { id } = await params;
@@ -27,15 +32,15 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
       categories={cats}
       justSaved={saved === "new" ? "Product created." : saved === "1" ? "Changes saved." : ""}
       product={product && {
-        id: product.id, name: product.name, slug: product.slug, description: product.description, brand: product.brand ?? "",
+        id: product.id, name: product.name, slug: product.slug, description: product.description, descriptionAr: product.descriptionAr, details: toLines(product.details), detailsAr: toLines(product.detailsAr), brand: product.brand ?? "",
         categoryId: product.categoryId, price: (product.priceCents / 100).toFixed(2),
         oldPrice: product.oldPriceCents ? (product.oldPriceCents / 100).toFixed(2) : "",
         cost: product.costCents ? (product.costCents / 100).toFixed(2) : "",
         sku: product.sku, barcode: product.barcode ?? "", stock: product.stock, lowStockAt: product.lowStockAt, hideWhenOut: product.hideWhenOut,
-        status: product.status, showOnHome: product.showOnHome, bestSeller: product.bestSeller, badge: product.badge ?? "",
+        status: product.status, bestSeller: product.bestSeller, isNew: product.isNew, badge: product.badge ?? "",
         tags: product.tags ? product.tags.split(",") : [], size: product.size, sugarFree: product.sugarFree, tint: product.tint,
         gallery, seoTitle: product.seoTitle ?? "", seoDesc: product.seoDesc ?? "",
-        variants: product.variants.map((v) => ({ id: v.id, group: v.group as "Pack" | "Size", name: v.name, price: (v.priceCents / 100).toFixed(2), stock: v.stock, sku: v.sku })),
+        variants: product.variants.filter((v) => v.group === "Pack").map((v) => ({ id: v.id, group: "Pack" as const, name: v.name, price: (v.priceCents / 100).toFixed(2), stock: v.stock, sku: v.sku })),
       }}
     />
   );

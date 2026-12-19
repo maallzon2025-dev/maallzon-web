@@ -3,7 +3,7 @@ import { InstagramIcon } from "@/components/icons";
 import { Mail, Phone } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { getSettings, menuCategories } from "@/lib/store";
-import { isBlank } from "@/lib/format";
+import { isBlank, phoneDisplay, telHref } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 
 export async function Footer() {
@@ -11,7 +11,7 @@ export async function Footer() {
   const ig = s.instagram.replace(/^@/, "");
   const cols = [
     { title: "Shop", links: cats.filter((c) => c.showInMenu).map((c) => [t(c.name), `/shop/${c.slug}`]) },
-    { title: "Help", links: [["Track my order", "/track"], ["Delivery & payment", "/about#faq"], ["Returns", "/about#faq"], ["FAQ", "/about#faq"], ["About us", "/about"]] },
+    { title: "Help", links: [["Track my order", "/track"], ["Delivery & payment", "/about#faq-delivery"], ["Returns", "/about#faq-returns"], ["FAQ", "/about#faq"], ["About us", "/about"]] },
     { title: "Account", links: [["Sign in", "/signin"], ["Create account", "/register"], ["My orders", "/account"], ["Favorites", "/favorites"], ["Cart", "/cart"]] },
   ];
   return (
@@ -23,9 +23,9 @@ export async function Footer() {
             {t("Energy drinks, snacks and everyday treats — delivered to your door.")}
           </p>
           <div className="mt-5 flex gap-3">
-            <a href={`https://instagram.com/${ig}`} target="_blank" rel="noopener noreferrer" aria-label={t("Instagram")} className="grid h-9 w-9 place-items-center rounded-full bg-white/10 hover:bg-white/20"><InstagramIcon size={16} /></a>
+            {ig && <a href={`https://instagram.com/${ig}`} target="_blank" rel="noopener noreferrer" aria-label={t("Instagram")} className="grid h-9 w-9 place-items-center rounded-full bg-white/10 hover:bg-white/20"><InstagramIcon size={16} /></a>}
             <a href={`mailto:${s.email}`} aria-label={t("Email")} className="grid h-9 w-9 place-items-center rounded-full bg-white/10 hover:bg-white/20"><Mail size={16} /></a>
-            <a href={!isBlank(s.phone) ? `tel:${s.phone}` : "/about#contact"} aria-label={t("Phone")} className="grid h-9 w-9 place-items-center rounded-full bg-white/10 hover:bg-white/20"><Phone size={16} /></a>
+            <a href={!isBlank(s.phone) ? telHref(s.phone) : "/about#contact"} aria-label={t("Phone")} className="grid h-9 w-9 place-items-center rounded-full bg-white/10 hover:bg-white/20"><Phone size={16} /></a>
           </div>
         </div>
         {cols.map((c) => (
@@ -42,17 +42,25 @@ export async function Footer() {
           <h3 className="display mb-4 text-[17px] text-orange">{t("Contact")}</h3>
           <ul className="space-y-2.5 text-[13px] text-white/80">
             <li className="break-words text-white">{s.email}</li>
-            {!isBlank(s.phone) && <li>{t("Phone: {phone}", { phone: s.phone })}</li>}
+            {!isBlank(s.phone) && <li><a href={telHref(s.phone)} className="hover:text-white">{t("Phone: {phone}", { phone: `\u2066${phoneDisplay(s.phone)}\u2069` })}</a></li>}
             {!isBlank(s.address) && <li>{t("Address: {address}", { address: s.address })}</li>}
             {!isBlank(s.openingHours) && <li>{t("Open: {hours}", { hours: s.openingHours })}</li>}
           </ul>
+          {/* who the seller is (Admin → Settings); hidden while empty */}
+          {(s.legalName || s.tradeLicence || s.vatTrn) && (
+            <ul className="mt-4 space-y-1 text-[11px] text-white/60">
+              {s.legalName && <li><bdi>{s.legalName}</bdi></li>}
+              {s.tradeLicence && <li>{t("Trade licence: {n}", { n: s.tradeLicence })}</li>}
+              {s.vatTrn && <li>{t("VAT TRN: {n}", { n: s.vatTrn })}</li>}
+            </ul>
+          )}
         </div>
       </div>
       <div className="border-t border-white/10">
         <div className="container-mz flex flex-col items-center justify-between gap-3 py-5 text-[11px] text-white/60 sm:flex-row">
           <p>{t("© {year} Maallzon. All rights reserved.", { year: new Date().getFullYear() })}</p>
           <div className="flex flex-wrap justify-center gap-2">
-            {["Visa", "Mastercard", "Cash on delivery"].map((p) => (
+            {[...(s.cardOnDelivery || s.onlinePayments ? ["Visa", "Mastercard"] : []), ...(s.codEnabled ? ["Cash on delivery"] : [])].map((p) => (
               <span key={p} className="rounded-md border border-white/20 px-2.5 py-1 text-white/80">{t(p)}</span>
             ))}
           </div>

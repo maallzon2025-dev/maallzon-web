@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { useT } from "@/components/LocaleProvider";
+import { useMoney, useT } from "@/components/LocaleProvider";
 import { addToCart, applyPromo, clearCart, removeFromCart, removePromo, setCartQty, toggleFavorite } from "@/app/actions/cart";
 
 export function QtyStepper({ k, qty, max }: { k: string; qty: number; max: number }) {
@@ -36,14 +36,17 @@ export function LineActions({ k, productId, isFav }: { k: string; productId: str
   );
 }
 
-/** applyPromo returns "Code X applied"; other messages are fixed texts from checkPromo/computeTotals. */
-function promoMessage(t: (s: string, v?: Record<string, string>) => string, msg: string) {
-  const m = msg.match(/^Code (\S+) applied$/);
-  return m ? t("Code {code} applied", { code: m[1] }) : t(msg);
+/** Takes a product that can't be bought any more out of the cart. */
+export function RemoveGone({ k }: { k: string }) {
+  const t = useT();
+  const [pending, start] = useTransition();
+  return <button type="button" disabled={pending} onClick={() => start(() => removeFromCart(k))} className="font-semibold underline">{t("Remove")}</button>;
 }
 
-export function PromoForm({ current, error }: { current: string | null; error: string | null }) {
+/** `error` is the saved code's problem (from computeTotals); `minCents` fills its {amount}. */
+export function PromoForm({ current, error, minCents }: { current: string | null; error: string | null; minCents: number | null }) {
   const t = useT();
+  const fmt = useMoney();
   const [state, action, pending] = useActionState(applyPromo, null);
   const [rp, start] = useTransition();
   return (
@@ -51,7 +54,7 @@ export function PromoForm({ current, error }: { current: string | null; error: s
       <form action={action}>
         <label htmlFor="promo" className="label">{t("Promo code")}</label>
         <div className="flex gap-2">
-          <input id="promo" name="code" defaultValue={current ?? ""} placeholder={t("Enter code")} className="field field-cream flex-1 uppercase" />
+          <input id="promo" name="code" key={state?.code ?? current ?? ""} defaultValue={state?.code || current || ""} maxLength={30} placeholder={t("Enter code")} className="field field-cream flex-1 uppercase" />
           {current ? (
             <button type="button" disabled={rp} onClick={() => start(() => removePromo())} className="btn btn-outline !rounded-xl !px-4">{t("Remove")}</button>
           ) : (
@@ -59,9 +62,13 @@ export function PromoForm({ current, error }: { current: string | null; error: s
           )}
         </div>
       </form>
-      {(state?.message || error) && (
-        <p className={`mt-1.5 text-[12px] ${state && !state.ok ? "text-danger" : error ? "text-danger" : "text-success"}`}>{promoMessage(t, state?.message || error || "")}</p>
-      )}
+      {state?.message && !state.ok ? (
+        <p role="alert" className="mt-1.5 text-[12px] text-danger">{t(state.message, state.vars)}</p>
+      ) : error ? (
+        <p role="alert" className="mt-1.5 text-[12px] text-danger">{t(error, { amount: fmt(minCents ?? 0) })}</p>
+      ) : state?.message ? (
+        <p role="status" className="mt-1.5 text-[12px] text-success">{t(state.message, state.vars)}</p>
+      ) : null}
     </div>
   );
 }
@@ -69,12 +76,14 @@ export function PromoForm({ current, error }: { current: string | null; error: s
 export function QuickAdd({ id }: { id: string }) {
   const t = useT();
   const [pending, start] = useTransition();
+  const [error, setError] = useState("");
   return (
     <button
       aria-label={t("Add to cart")}
-      disabled={pending}
-      onClick={() => start(async () => { await addToCart(id); })}
-      className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-deep text-white hover:bg-[#a93f00]"
+      title={error || undefined}
+      disabled={pending || !!error}
+      onClick={() => start(async () => { const r = await addToCart(id); if (!r.ok) setError(t(r.error, r.vars)); })}
+      className="grid disabled:opacity-50 h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-deep text-white hover:bg-[#a93f00]"
     >
       <Plus size={16} />
     </button>
@@ -86,7 +95,7 @@ export function ClearCartButton() {
   const [pending, start] = useTransition();
   return (
     <button type="button" disabled={pending} onClick={() => { if (confirm(t("Remove everything from your cart?"))) start(() => clearCart()); }} className="px-2 text-[14px] font-semibold text-orange-deep">
-      {t("Clear")}
+      {t("Clear cart")}
     </button>
   );
 }
