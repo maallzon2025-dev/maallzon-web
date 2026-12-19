@@ -4,7 +4,7 @@ import Image from "next/image";
 import { ChevronLeft, ChevronRight, LayoutGrid, List, SlidersHorizontal, Star } from "lucide-react";
 import { db } from "@/lib/db";
 import { listingFacets, PAGE_SIZE, SIZE_BUCKETS, SORTS, searchCatalog, withParams, type CatalogParams } from "@/lib/catalog";
-import { favoriteIds } from "@/lib/store";
+import { cardPrice, favoriteIds } from "@/lib/store";
 import { getLocale, getMoney, getT } from "@/lib/i18n/server";
 import { ProductGrid, Badge } from "./ProductCard";
 import { LinkPending } from "./LinkPending";
@@ -133,8 +133,10 @@ export async function Catalog({ base, params, fixedCat }: { base: string; params
         {total === 0 ? (
           <div className="card p-10 text-center">
             <p className="display text-3xl">{t("Nothing found")}</p>
-            <p className="mt-2 text-muted">{t("Try removing a filter.")}</p>
-            <Link href={search ? withParams(base, {}, { q: params.q }) : base} className="btn btn-dark mt-5">{t("Clear filters")}</Link>
+            <p className="mt-2 text-muted">{search && !activeCount && !params.cat ? t("Check the spelling or try another word.") : t("Try removing a filter.")}</p>
+            {search && !activeCount && !params.cat
+              ? <Link href="/shop" className="btn btn-dark mt-5">{t("Browse all products")}</Link>
+              : <Link href={search ? withParams(base, {}, { q: params.q }) : base} className="btn btn-dark mt-5">{t("Clear filters")}</Link>}
           </div>
         ) : view === "grid" ? (
           <ProductGrid products={products} favs={favs} cols={3} />
@@ -150,9 +152,10 @@ export async function Catalog({ base, params, fixedCat }: { base: string; params
                   <div className="mb-1"><Badge badge={pr.badge} price={pr.priceCents} old={pr.oldPriceCents} /></div>
                   <Link href={`/product/${pr.slug}`} className="font-semibold after:absolute after:inset-0 after:content-[''] hover:text-orange-deep">{pr.name}<LinkPending /></Link>
                   <p className="mt-1 flex items-center gap-1 text-[11px] text-muted">{pr._count.reviews > 0 && <><Star size={12} className="fill-[#F5A524] text-[#F5A524]" /> {pr.rating.toFixed(1)} · </>}{t(pr.category.name)}</p>
+                  <p className="price mt-1 text-xl sm:hidden">{fmt(cardPrice(pr))}</p>
                 </div>
-                <p className="price text-2xl">{fmt(pr.priceCents)}</p>
-                <div className="relative z-10"><AddButton id={pr.id} disabled={pr.stock <= 0} /></div>
+                <p className="price text-2xl max-sm:hidden">{fmt(cardPrice(pr))}</p>
+                <div className="relative z-10">{pr.stock <= 0 && pr.variants.length ? <Link href={`/product/${pr.slug}`} className="btn btn-primary btn-sm">{t("Choose")}</Link> : <AddButton id={pr.id} disabled={pr.stock <= 0} />}</div>
               </div>
             ))}
           </div>

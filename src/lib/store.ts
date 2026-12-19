@@ -14,7 +14,11 @@ export const getSettings = cache(async () => {
 });
 
 export const menuCategories = cache(async () =>
-  db.category.findMany({ where: { visible: true }, orderBy: { sortOrder: "asc" } }),
+  db.category.findMany({
+    where: { visible: true }, orderBy: { sortOrder: "asc" },
+    // a product photo stands in for a missing category picture
+    include: { products: { where: { status: "ACTIVE" }, orderBy: { sold: "desc" }, take: 1, select: { image: true } } },
+  }),
 );
 
 /** One category by its address; cached per request, so a layout and its page share the query. */
@@ -29,24 +33,35 @@ export const favoriteIds = cache(async (): Promise<string[]> => {
   return readGuestFavs();
 });
 
+const optionInStock: Prisma.VariantWhereInput = { group: "Pack", stock: { gt: 0 }, NOT: { name: { equals: "Single can", mode: "insensitive" } } };
+
 /** Products customers may see: active, and in stock unless "hide when out of stock" is off. */
 export const visibleProducts: Prisma.ProductWhereInput = {
   status: "ACTIVE",
   category: { visible: true },
-  OR: [{ stock: { gt: 0 } }, { hideWhenOut: false }],
+  OR: [{ stock: { gt: 0 } }, { hideWhenOut: false }, { variants: { some: optionInStock } }],
 };
+
+/** Something of it can be bought: the product itself or one of its options. */
+export const inStock: Prisma.ProductWhereInput = { OR: [{ stock: { gt: 0 } }, { variants: { some: optionInStock } }] };
 
 export const cardSelect = {
   id: true, slug: true, name: true, priceCents: true, oldPriceCents: true, rating: true, badge: true,
   tint: true, image: true, stock: true, category: { select: { name: true, slug: true } },
-  _count: { select: { variants: true, reviews: { where: { approved: true } } } },
+  // one option that can be bought, for products whose own stock is 0
+  variants: { where: optionInStock, select: { id: true, priceCents: true }, orderBy: { priceCents: "asc" }, take: 1 },
+  _count: { select: { reviews: { where: { approved: true } } } },
 } satisfies Prisma.ProductSelect;
 
 export type CardProduct = Prisma.ProductGetPayload<{ select: typeof cardSelect }>;
 
+/** The price on a card: the product's own, or the cheapest option's when only options are left. */
+export const cardPrice = (p: CardProduct) => (p.stock <= 0 && p.variants[0]?.priceCents) || p.priceCents;
+
 /** Same list with sold-out products moved to the end (order is otherwise kept). */
-export function soldOutLast<T extends { stock: number }>(list: T[]): T[] {
-  return [...list.filter((p) => p.stock > 0), ...list.filter((p) => p.stock <= 0)];
+export function soldOutLast<T extends { stock: number; variants: unknown[] }>(list: T[]): T[] {
+  const can = (p: T) => p.stock > 0 || p.variants.length > 0;
+  return [...list.filter(can), ...list.filter((p) => !can(p))];
 }
 
 export type Delivery = { feeCents: number; freeOverCents: number | null; time: string; name: string };

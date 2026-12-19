@@ -98,7 +98,7 @@ export function SearchBox({ big = false, compact = false }: { big?: boolean; com
           value={q}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
-          placeholder={compact ? tr("Search drinks, snacks, brands...") : tr("Search energy drinks, chips, sweets...")}
+          placeholder={compact ? tr("Search products, brands...") : tr("Search products, brands, categories...")}
           aria-label={tr("Search products")}
           className={`min-w-0 flex-1 bg-transparent px-3 outline-none placeholder:text-muted/80 ${big ? "text-lg" : "text-[13px]"}`}
         />

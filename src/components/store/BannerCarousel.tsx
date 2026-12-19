@@ -51,7 +51,7 @@ export function BannerCarousel({ slides }: { slides: Slide[] }) {
             <div className="relative z-10 max-w-[58%]">
               {s.eyebrow && <p className={`text-[10px] font-bold tracking-[0.14em] uppercase ${s.theme === "dark" ? "text-volt" : s.theme === "peach" ? "text-orange-deep" : "text-white/85"}`}><bdi>{s.eyebrow}</bdi></p>}
               <p className="display mt-1 text-[25px] leading-[0.95]">
-                {s.title.split("\n").map((l, k) => <bdi key={k} className="block">{l}</bdi>)}
+                {s.title.split("\n").map((l, k) => <bdi key={k} className="block rtl:text-right">{l}</bdi>)}
               </p>
               <span className={`mt-3 inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[12px] font-semibold ${s.theme === "dark" ? "bg-orange text-white" : "bg-ink text-white"}`}>
                 <bdi>{s.linkLabel}</bdi> <ArrowRight size={13} className="flip-rtl" />

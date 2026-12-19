@@ -42,18 +42,18 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const itemCount = (o: (typeof orders)[number]) => o.items.reduce((s, i) => s + i.qty, 0);
 
   const ordersTable = (list: typeof orders) => (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[560px] text-[13px]">
-        <thead><tr className="border-b border-line text-start text-[11px] text-muted"><th className="py-2 font-medium">{t("Order")}</th><th className="font-medium">{t("Date")}</th><th className="text-end font-medium">{t("Items")}</th><th className="text-end font-medium">{t("Total")}</th><th className="ps-6 font-medium">{t("Status")}</th><th className="text-end font-medium">{t("Action")}</th></tr></thead>
+    <div>
+      <table className="stack w-full text-[13px]">
+        <thead><tr className="border-b border-line text-start text-[11px] text-muted"><th className="py-2 text-start font-medium">{t("Order")}</th><th className="text-start font-medium">{t("Date")}</th><th className="text-end font-medium">{t("Items")}</th><th className="text-end font-medium">{t("Total")}</th><th className="ps-6 text-start font-medium">{t("Status")}</th><th className="text-end font-medium">{t("Action")}</th></tr></thead>
         <tbody>
           {list.map((o) => (
             <tr key={o.id} className="border-b border-line last:border-0">
               <td className="py-3.5 font-semibold">{orderNo(o.number)}</td>
-              <td>{shortDate(o.createdAt, lang)}</td>
-              <td className="text-end">{itemCount(o)}</td>
-              <td className="text-end font-semibold">{fmt(o.totalCents)}</td>
+              <td className="max-sm:text-muted">{shortDate(o.createdAt, lang)}</td>
+              <td className="text-end max-sm:text-muted"><span className="max-sm:hidden">{itemCount(o)}</span><span className="sm:hidden">{itemCount(o) === 1 ? t("1 item") : t("{n} items", { n: itemCount(o) })}</span></td>
+              <td className="text-end font-semibold max-sm:ms-auto">{fmt(o.totalCents)}</td>
               <td className="ps-6"><span className={`tag ${STATUS_TAG[o.status]}`}>{t(STATUS_LABEL[o.status] ?? o.status)}</span></td>
-              <td className="text-end">
+              <td className="text-end max-sm:ms-auto">
                 {o.status === "DELIVERED" ? <ReorderButton id={o.id} /> : <Link href={`/order/${o.number}`} className="font-semibold text-orange-deep">{t("View")}</Link>}
               </td>
             </tr>

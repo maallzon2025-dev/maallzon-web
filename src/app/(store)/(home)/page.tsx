@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { InstagramIcon } from "@/components/icons";
-import { ArrowRight, BadgeCheck, Box, CreditCard, MessageCircle, Truck, Wallet } from "lucide-react";
+import { ArrowRight, BadgeCheck, Box, CreditCard, MessageCircle, ShoppingBag, Truck, Wallet } from "lucide-react";
 import { db } from "@/lib/db";
 import { cardSelect, favoriteIds, getSettings, menuCategories, visibleProducts, soldOutLast } from "@/lib/store";
 import { ProductGrid } from "@/components/store/ProductCard";
@@ -13,13 +13,9 @@ import { getLocale, getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
-const BEST_TABS = [
-  { key: "", label: "All" },
-  { key: "energy", label: "Energy drinks", cats: ["energy-drinks", "packs-deals"] },
-  { key: "snacks", label: "Snacks", cats: ["snacks-chips"] },
-  { key: "sweets", label: "Sweets & nuts", cats: ["sweets-bars", "nuts-healthy"] },
-  { key: "drinks", label: "Drinks", cats: ["drinks-water"] },
-];
+// the two fixed rows of the phone home; products of every other category get a third row
+const ENERGY = ["energy-drinks", "packs-deals"];
+const SNACKS = ["snacks-chips", "sweets-bars", "nuts-healthy"];
 
 const THEME: Record<string, string> = {
   orange: "bg-orange text-white",
@@ -31,7 +27,7 @@ function Lines({ text }: { text: string }) {
   return (
     <>
       {text.split("\n").map((l, i) => (
-        <bdi key={i} className="block">{l}</bdi>
+        <bdi key={i} className="block rtl:text-right">{l}</bdi>
       ))}
     </>
   );
@@ -39,26 +35,27 @@ function Lines({ text }: { text: string }) {
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ best?: string }> }) {
   const { best = "" } = await searchParams;
-  const tab = BEST_TABS.find((b) => b.key === best) ?? BEST_TABS[0];
   // all queries at once (the phone rows used to wait for the first batch)
-  const [t, { lang }, allBanners, categories, bestSellers, newArrivals, favs, settings, phoneEnergy, phoneSnacks] = await Promise.all([
+  const [t, { lang }, allBanners, categories, bestSellers, newArrivals, favs, settings, phoneEnergy, phoneSnacks, phoneMore, bestCats] = await Promise.all([
     getT(),
     getLocale(),
     db.banner.findMany({ where: { live: true, OR: [{ startsAt: null }, { startsAt: { lte: new Date() } }] }, orderBy: { sortOrder: "asc" } }),
     menuCategories(),
     db.product.findMany({
-      where: { AND: [visibleProducts, { bestSeller: true }, tab.cats ? { category: { slug: { in: tab.cats } } } : {}] },
+      where: { AND: [visibleProducts, { bestSeller: true }, best ? { category: { slug: best } } : {}] },
       select: cardSelect, orderBy: { sold: "desc" }, take: 8,
     }),
     db.product.findMany({ where: { AND: [visibleProducts, { isNew: true }] }, select: cardSelect, orderBy: { createdAt: "desc" }, take: 4 }),
     favoriteIds(),
     getSettings(),
     // phone home (design): two product rows instead of the desktop sections
-    db.product.findMany({ where: { AND: [visibleProducts, { category: { slug: { in: ["energy-drinks", "packs-deals"] } } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 6 }),
-    db.product.findMany({ where: { AND: [visibleProducts, { category: { slug: { in: ["snacks-chips", "sweets-bars", "nuts-healthy"] } } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 6 }),
+    db.product.findMany({ where: { AND: [visibleProducts, { category: { slug: { in: ENERGY } } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 6 }),
+    db.product.findMany({ where: { AND: [visibleProducts, { category: { slug: { in: SNACKS } } }] }, select: cardSelect, orderBy: { sold: "desc" }, take: 6 }),
+    db.product.findMany({ where: { AND: [visibleProducts, { category: { slug: { notIn: [...ENERGY, ...SNACKS] } } }] }, select: cardSelect, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: 6 }),
+    db.category.findMany({ where: { visible: true, products: { some: { AND: [visibleProducts, { bestSeller: true }] } } }, orderBy: { sortOrder: "asc" }, select: { slug: true, name: true } }),
   ]);
   // sold-out products (shown when "hide when out of stock" is off) go to the end of each row
-  for (const list of [bestSellers, newArrivals, phoneEnergy, phoneSnacks]) list.splice(0, list.length, ...soldOutLast(list));
+  for (const list of [bestSellers, newArrivals, phoneEnergy, phoneSnacks, phoneMore]) list.splice(0, list.length, ...soldOutLast(list));
   // Arabic banner texts from the admin; each falls back to the English one
   const banners = allBanners.map((b) => lang !== "ar" ? b : {
     ...b, eyebrow: b.eyebrowAr || b.eyebrow, title: b.titleAr || b.title, subtitle: b.subtitleAr || b.subtitle,
@@ -95,10 +92,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
 
         <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-4">
           {[
-            ["All", "/shop"], ["Energy", "/shop/energy-drinks"], ["Zero sugar", "/shop/energy-drinks?sugar=zero"],
-            ["Snacks", "/shop/snacks-chips"], ["Sweets", "/shop/sweets-bars"], ["Drinks", "/shop/drinks-water"], ["Deals", "/shop?deals=1"],
+            ["All", "/shop"], ...categories.map((c) => [c.name, `/shop/${c.slug}`]), ["Deals", "/shop?deals=1"],
           ].map(([label, href], i) => (
-            <Link key={label} href={href} className={`shrink-0 rounded-full border px-4 py-2 text-[13px] font-medium ${i === 0 ? "border-ink bg-ink text-white" : "border-line-2 bg-white"}`}>{t(label)}</Link>
+            <Link key={href} href={href} className={`shrink-0 rounded-full border px-4 py-2 text-[13px] font-medium ${i === 0 ? "border-ink bg-ink text-white" : "border-line-2 bg-white"}`}>{t(label)}</Link>
           ))}
         </div>
 
@@ -113,10 +109,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         )}
 
         <section className="container-mz mt-5">
-          <Link href="/shop/energy-drinks" className="relative flex h-[104px] items-center overflow-hidden rounded-[20px] bg-ink px-4 text-white">
+          <Link href="/shop/packs-deals" className="relative flex h-[104px] items-center overflow-hidden rounded-[20px] bg-ink px-4 text-white">
             <div className="relative z-10">
-              <p className="text-[10px] font-bold tracking-[0.14em] text-volt uppercase">{t("Mix & save")}</p>
-              <p className="display mt-1 text-[24px] leading-[0.95]">{t("Build your own")}<br />{t("6-pack")}</p>
+              <p className="text-[10px] font-bold tracking-[0.14em] text-volt uppercase">{t("Packs & boxes")}</p>
+              <p className="display mt-1 text-[24px] leading-[0.95]">{t("Buy more.")}<br />{t("Pay less.")}</p>
             </div>
             <Image src="/img/build-box.png" alt="" width={1594} height={343} className="absolute bottom-1.5 start-[53%] h-[80%] w-auto max-w-none" />
           </Link>
@@ -129,6 +125,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
               <Link href="/shop/snacks-chips" className="text-[13px] font-semibold text-orange-deep">{t("View all")} <span className="inline-block flip-rtl">→</span></Link>
             </div>
             <ProductGrid products={phoneSnacks} favs={favs} />
+          </section>
+        )}
+
+        {phoneMore.length > 0 && (
+          <section className="container-mz mt-6">
+            <div className="mb-3 flex items-end justify-between">
+              <h2 className="display text-[26px]">{t("More in our store")}</h2>
+              <Link href="/shop" className="text-[13px] font-semibold text-orange-deep">{t("View all")} <span className="inline-block flip-rtl">→</span></Link>
+            </div>
+            <ProductGrid products={phoneMore} favs={favs} />
           </section>
         )}
       </div>
@@ -165,7 +171,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
                 <h3 className="display mt-2 text-[26px] sm:text-[30px]"><Lines text={b.title} /></h3>
                 <p className={`mt-3 text-[13px] font-semibold ${b.theme === "dark" ? "text-volt" : "text-orange-deep"}`}><bdi>{b.linkLabel}</bdi> <span className="inline-block flip-rtl">→</span></p>
               </div>
-              <Image src={b.image} alt="" width={300} height={240} className="absolute bottom-0 end-0 h-[92%] w-auto object-contain transition-transform duration-300 group-hover:scale-105 [mask-image:linear-gradient(to_right,transparent,#000_14%)]" />
+              <Image src={b.image} alt="" width={300} height={240} className="absolute bottom-0 end-0 h-[92%] w-auto rtl:h-[78%] object-contain transition-transform duration-300 group-hover:scale-105 [mask-image:linear-gradient(to_right,transparent,#000_14%)]" />
             </Link>
           ))}
         </div>
@@ -198,11 +204,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       {/* CATEGORIES */}
       <section className="container-mz mt-14">
         <SectionHead eyebrow={t("Categories")} title={t("Shop by category")} link={{ href: "/shop", label: t("All products") }} />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {/* one even row up to 7 categories, then rows as full as possible */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-[repeat(var(--cols),minmax(0,1fr))]" style={{ "--cols": categories.length <= 7 ? Math.max(4, categories.length) : Math.min(7, Math.ceil(categories.length / 2)) } as React.CSSProperties}>
           {categories.map((c) => (
             <Link key={c.id} href={`/shop/${c.slug}`} className="group flex flex-col items-center rounded-[18px] p-4 pb-5 text-center transition-transform hover:-translate-y-0.5" style={{ background: c.tint }}>
               <div className="grid h-[110px] w-full place-items-center">
-                {c.image && <Image src={c.image} alt="" width={160} height={120} className="max-h-[100px] w-auto object-contain transition-transform group-hover:scale-105" />}
+                {(c.image || c.products[0]?.image) ? <Image src={c.image || c.products[0].image} alt="" width={160} height={120} className="max-h-[100px] w-auto object-contain transition-transform group-hover:scale-105" /> : <ShoppingBag size={44} strokeWidth={1.4} className="text-orange-deep" />}
               </div>
               <b className="mt-2 text-[13.5px]">{t(c.name)}</b>
               <span className="mt-1 text-[11px] font-semibold text-orange-deep">{t("Shop now")} <span className="inline-block flip-rtl">→</span></span>
@@ -215,16 +222,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       <section id="best" className="container-mz mt-14 scroll-mt-4">
         <SectionHead eyebrow={t("Customer favourites")} title={t("Best sellers")}>
           <div className="flex gap-2 overflow-x-auto no-scrollbar">
-            {BEST_TABS.map((b) => (
+            {[{ slug: "", name: "All" }, ...bestCats].map((b) => (
               <Link
-                key={b.key}
+                key={b.slug}
                 scroll={false}
-                href={b.key ? `/?best=${b.key}#best` : "/#best"}
+                href={b.slug ? `/?best=${b.slug}#best` : "/#best"}
                 className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-[12px] font-medium ${
-                  b.key === tab.key ? "border-ink bg-ink text-white" : "border-line-2 bg-white hover:border-ink"
+                  b.slug === best ? "border-ink bg-ink text-white" : "border-line-2 bg-white hover:border-ink"
                 }`}
               >
-                {t(b.label)}
+                {t(b.name)}
               </Link>
             ))}
           </div>
@@ -232,16 +239,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         {bestSellers.length ? <ProductGrid products={bestSellers} favs={favs} /> : <p className="text-muted">{t("No products here yet.")}</p>}
       </section>
 
-      {/* BUILD YOUR BOX */}
+      {/* PACKS */}
       <section className="container-mz mt-14">
         <div className="relative overflow-hidden rounded-[24px] bg-ink px-7 pt-10 text-white sm:px-12">
           <div className="relative">
-            <p className="eyebrow !text-volt">{t("Build your box")}</p>
-            <h2 className="display mt-3 text-[44px] sm:text-[58px]">{t("Mix any 6 cans.")}<br />{t("Pay less.")}</h2>
+            <p className="eyebrow !text-volt">{t("Packs & boxes")}</p>
+            <h2 className="display mt-3 text-[44px] sm:text-[58px]">{t("Buy more.")}<br />{t("Pay less.")}</h2>
             <p className="mt-4 max-w-[440px] text-[14px] text-white/80">
-              {t("Pick your flavours and we pack them in one box. Save {pct}% on every 6-pack.", { pct: settings.sixPackDiscount })}
+              {t("Stock up with ready packs and boxes — one box, one lower price.")}
             </p>
-            <Link href="/shop/energy-drinks" className="btn btn-primary mt-6">{t("Build my 6-pack")}</Link>
+            <Link href="/shop/packs-deals" className="btn btn-primary mt-6">{t("Shop packs")}</Link>
           </div>
           <Image src="/img/build-box.png" alt="" width={1594} height={343} className="relative mx-auto mt-8 h-auto w-full max-w-[1100px]" />
         </div>

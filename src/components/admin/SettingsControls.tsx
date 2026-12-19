@@ -76,17 +76,17 @@ export function SettingsForm({ settings: s, zones: initialZones }: { settings: S
         </div>
         <p className="mb-3 rounded-xl bg-[#F6F1EC] p-3 text-[12px] text-muted">Every order pays the fee of the <b className="text-ink">first zone that is on and is not pick-up</b>. Its time is shown in the store. Free delivery uses the amount below the table.</p>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-[13px]">
+          <table className="stack w-full min-w-[640px] text-[13px]">
             <thead><tr className="border-b border-line text-left text-[11px] text-muted"><th className="py-2 font-medium">Zone</th><th className="font-medium">Fee</th><th className="font-medium">Time</th><th className="font-medium">Pick-up</th><th className="font-medium">On</th><th /></tr></thead>
             <tbody>
               {zones.map((z) => (
                 <tr key={z.id} className="border-b border-line last:border-0">
-                  <td className="py-2 pr-2"><input type="hidden" name="zoneId" value={z.id} /><input aria-label="Zone name" name={`zoneName_${z.id}`} defaultValue={z.name} placeholder="Zone name" className="field !py-1.5" /></td>
+                  <td className="py-2 pr-2 max-sm:w-full"><input type="hidden" name="zoneId" value={z.id} /><input aria-label="Zone name" name={`zoneName_${z.id}`} defaultValue={z.name} placeholder="Zone name" className="field !py-1.5" /></td>
                   <td className="pr-2"><input aria-label="Fee" name={`zoneFee_${z.id}`} defaultValue={z.fee} placeholder="0.00" className="field !w-24 !py-1.5" /></td>
                   <td className="pr-2"><input aria-label="Delivery time" name={`zoneTime_${z.id}`} defaultValue={z.time} placeholder="[TIME]" className="field !w-32 !py-1.5" /></td>
-                  <td><input aria-label="Pick-up" type="checkbox" name={`zonePickup_${z.id}`} defaultChecked={z.isPickup} className="h-4 w-4 accent-orange" /></td>
-                  <td><input aria-label="Enabled" type="checkbox" name={`zoneOn_${z.id}`} defaultChecked={z.enabled} className="h-[18px] w-[18px] accent-orange" /></td>
-                  <td>
+                  <td><input aria-label="Pick-up" type="checkbox" name={`zonePickup_${z.id}`} defaultChecked={z.isPickup} className="h-4 w-4 accent-orange" /><span className="ml-1.5 sm:hidden">Pick-up</span></td>
+                  <td><input aria-label="Enabled" type="checkbox" name={`zoneOn_${z.id}`} defaultChecked={z.enabled} className="h-[18px] w-[18px] accent-orange" /><span className="ml-1.5 sm:hidden">On</span></td>
+                  <td className="max-sm:ms-auto">
                     <button type="button" aria-label="Delete zone" onClick={() => { if (!z.id.startsWith("new") && !confirm(`Delete zone “${z.name}”?`)) return; setZones(zones.filter((x) => x.id !== z.id)); if (!z.id.startsWith("new")) start(() => deleteZone(z.id)); }} className="p-1.5 text-muted hover:text-danger"><Trash2 size={14} /></button>
                   </td>
                 </tr>
@@ -143,7 +143,7 @@ export function StaffPanel({ staff, meId }: { staff: Staff[]; meId: string }) {
         </form>
       )}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] text-[13px]">
+        <table className="stack w-full min-w-[560px] text-[13px]">
           <thead><tr className="border-b border-line text-left text-[11px] text-muted"><th className="py-2 font-medium">Name</th><th className="font-medium">Email</th><th className="font-medium">Role</th><th className="font-medium">Can see</th><th /></tr></thead>
           <tbody>
             {staff.map((u) => {
@@ -151,10 +151,10 @@ export function StaffPanel({ staff, meId }: { staff: Staff[]; meId: string }) {
               return (
                 <tr key={u.id} className="border-b border-line last:border-0">
                   <td className="py-3 font-semibold">{u.name}</td>
-                  <td>{u.email}</td>
+                  <td className="max-sm:order-last max-sm:w-full">{u.email}</td>
                   <td><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${cls}`}>{label}</span></td>
-                  <td className="text-muted">{can}</td>
-                  <td className="text-right">
+                  <td className="text-muted max-sm:!hidden">{can}</td>
+                  <td className="text-right max-sm:ms-auto">
                     {u.id !== meId && u.role !== "OWNER" && (
                       <button type="button" onClick={() => { if (confirm(`Remove ${u.name} from staff?`)) start(() => removeStaff(u.id)); }} className="text-[12px] font-semibold text-danger">Remove</button>
                     )}

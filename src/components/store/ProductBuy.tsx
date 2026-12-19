@@ -17,8 +17,8 @@ type Msg = { ok: boolean; text: string; vars?: Vars };
 // The chosen pack (undefined = the base product, i.e. the single unit), shared with the gallery's discount badge.
 const PackCtx = createContext<[string | undefined, (id: string | undefined) => void] | null>(null);
 
-export function PackScope({ children }: { children: React.ReactNode }) {
-  const state = useState<string | undefined>(undefined);
+export function PackScope({ initial, children }: { initial?: string; children: React.ReactNode }) {
+  const state = useState<string | undefined>(initial);
   return <PackCtx.Provider value={state}>{children}</PackCtx.Provider>;
 }
 
@@ -29,8 +29,8 @@ export function SingleOnly({ children }: { children: React.ReactNode }) {
 }
 
 export function ProductBuy({
-  productId, basePrice, baseOld, stock, variants, fav, isOpen = true, children,
-}: { children?: React.ReactNode; productId: string; basePrice: number; baseOld: number | null; stock: number; variants: V[]; fav: boolean; isOpen?: boolean }) {
+  productId, basePrice, baseOld, stock, variants, optionName, optionBase, fav, isOpen = true, children,
+}: { optionName: string; optionBase: string; children?: React.ReactNode; productId: string; basePrice: number; baseOld: number | null; stock: number; variants: V[]; fav: boolean; isOpen?: boolean }) {
   const t = useT();
   const fmt = useMoney();
   const router = useRouter();
@@ -95,9 +95,9 @@ export function ProductBuy({
       {children}
       {packs.length > 0 && (
         <div className="mt-4">
-          <p className="mb-2 text-[12px] font-semibold">{t("Pack")}</p>
+          <p className="mb-2 text-[12px] font-semibold">{t(optionName)}</p>
           <div className="flex flex-wrap gap-2">
-            {[{ id: undefined, name: singleName ?? "Single" }, ...packs].map((p) => (
+            {[{ id: undefined, name: optionBase || singleName || "Single" }, ...packs].map((p) => (
               <button key={p.id ?? "single"} type="button" aria-pressed={p.id === pack} onClick={() => choose(p.id)} className={`rounded-xl border-[1.5px] px-4 py-2.5 text-[13px] font-semibold ${p.id === pack ? "border-orange bg-peach text-ink" : "border-line-2 bg-white hover:border-ink"}`}>
                 {t(p.name)}
               </button>

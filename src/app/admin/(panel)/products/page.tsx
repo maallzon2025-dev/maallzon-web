@@ -48,7 +48,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         <form action="/admin/products" className="flex h-10 items-center gap-2 rounded-xl border border-line-2 px-3">
           {(["cat", "status", "stock"] as const).map((k) => sp[k] && <input key={k} type="hidden" name={k} value={sp[k]} />)}
           <Search size={15} className="text-muted" />
-          <input name="q" defaultValue={sp.q} placeholder="Search by name or SKU" className="flex-1 bg-transparent text-[13px] outline-none" />
+          <input name="q" aria-label="Search products" defaultValue={sp.q} placeholder="Search by name or SKU" className="flex-1 bg-transparent text-[13px] outline-none" />
         </form>
         <ParamSelect name="cat" label="Category" value={sp.cat ?? ""} options={[["", "All categories"], ...cats.map((c) => [c.id, c.name] as [string, string])]} />
         <ParamSelect name="status" label="Status" value={sp.status ?? ""} options={[["", "All statuses"], ["ACTIVE", "Active"], ["DRAFT", "Draft"], ["HIDDEN", "Hidden"]]} />

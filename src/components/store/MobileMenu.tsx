@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronRight, Heart, Info, Menu, MessageCircle, Tag, Truck, X } from "lucide-react";
+import { ChevronRight, Heart, Info, Menu, MessageCircle, Tag, Truck, X, ShoppingBag } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
 import { useT } from "@/components/LocaleProvider";
 import { LocaleSwitch } from "./LocaleSwitch";
@@ -58,7 +58,7 @@ export function MobileMenu({ categories, userName, instagram }: { categories: Ca
               {categories.map((c) => (
                 <Link key={c.slug} href={`/shop/${c.slug}`} onClick={close} className="flex items-center gap-3 border-b border-line py-2.5 text-[15px] font-medium">
                   <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl" style={{ background: c.tint }}>
-                    {c.image && <Image src={c.image} alt="" width={40} height={40} className="h-8 w-auto object-contain" />}
+                    {c.image ? <Image src={c.image} alt="" width={40} height={40} className="h-8 w-auto object-contain" /> : <ShoppingBag size={18} className="text-orange-deep" />}
                   </span>
                   <span className="flex-1">{t(c.name)}</span>
                   <ChevronRight size={18} className="text-muted flip-rtl" />

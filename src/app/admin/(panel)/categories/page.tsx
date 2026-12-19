@@ -24,13 +24,13 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
       )}
       <div className="grid items-start gap-4 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="overflow-x-auto rounded-[16px] border border-line bg-white px-4">
-          <table className="w-full min-w-[520px]">
+          <table className="stack w-full min-w-[520px]">
             <thead><tr className="border-b border-line"><th className={`${th} w-16`}>#</th><th className={th}>Category</th><th className={`${th} !text-right`}>Products</th><th className={`${th} !text-center`}>Visible in menu</th><th className={`${th} !text-right`}>Actions</th></tr></thead>
             <tbody>
               {cats.map((c, i) => (
                 <tr key={c.id} className={`border-b border-line last:border-0 ${editing?.id === c.id ? "bg-[#FFF8F3]" : ""}`}>
                   <td className={`${td} text-muted`}><CategoryRowActions id={c.id} index={i} last={i === cats.length - 1} /></td>
-                  <td className={td}>
+                  <td className={`${td} max-sm:w-[calc(100%-64px)]`}>
                     <span className="flex items-center gap-3">
                       <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-lg" style={{ background: c.tint }}>
                         {(c.image || c.products[0]?.image) && <Image src={(c.image || c.products[0]?.image)!} alt="" width={36} height={36} className="h-8 w-auto object-contain" />}
@@ -38,9 +38,9 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
                       <b>{c.name}</b>
                     </span>
                   </td>
-                  <td className={`${td} text-right`}>{c._count.products}</td>
-                  <td className={`${td} text-center`}><MenuToggle id={c.id} on={c.showInMenu} /></td>
-                  <td className={`${td} text-right`}><a href={`/admin/categories?edit=${c.id}#category-form`} className="font-semibold text-orange-deep">Edit</a></td>
+                  <td className={`${td} text-right max-sm:ms-[52px]`}>{c._count.products}<span className="sm:hidden"> product{c._count.products === 1 ? "" : "s"}</span></td>
+                  <td className={`${td} text-center`}><label className="inline-flex items-center gap-2"><MenuToggle id={c.id} on={c.showInMenu} /><span className="sm:hidden">In menu</span></label></td>
+                  <td className={`${td} text-right max-sm:ms-auto`}><a href={`/admin/categories?edit=${c.id}#category-form`} className="font-semibold text-orange-deep">Edit</a></td>
                 </tr>
               ))}
             </tbody>

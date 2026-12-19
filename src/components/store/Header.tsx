@@ -83,7 +83,7 @@ export async function Header() {
               <span className="hidden whitespace-nowrap text-[14px] font-bold md:inline">{fmt(cart.subtotal)}</span>
             </Link>
             <MobileMenu
-              categories={cats.filter((c) => c.showInMenu).map((c) => ({ slug: c.slug, name: c.name, image: c.image, tint: c.tint }))}
+              categories={cats.filter((c) => c.showInMenu).map((c) => ({ slug: c.slug, name: c.name, image: c.image || c.products[0]?.image || null, tint: c.tint }))}
               userName={firstName ?? null}
               instagram={settings.instagram}
             />

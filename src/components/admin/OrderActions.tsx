@@ -90,6 +90,7 @@ export function NoteBox({ id, value }: { id: string; value: string }) {
         onChange={(e) => { setText(e.target.value); setSaved(false); }}
         onBlur={() => text !== value && start(async () => { await saveNote(id, text); setSaved(true); })}
         rows={3}
+        aria-label="Internal note"
         placeholder="Only visible to staff"
         className="field text-[13px]"
       />

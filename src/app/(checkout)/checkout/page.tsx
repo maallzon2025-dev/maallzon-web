@@ -14,8 +14,8 @@ export async function generateMetadata() {
 }
 
 export default async function CheckoutPage() {
-  const [cart, settings, user, promo, delivery] = await Promise.all([
-    cartDetails(), getSettings(), currentUser(), readPromo(), getDelivery(),
+  const [cart, settings, user, promo, delivery, t] = await Promise.all([
+    cartDetails(), getSettings(), currentUser(), readPromo(), getDelivery(), getT(),
   ]);
   if (!cart.items.length) redirect("/cart");
   const base = await computeTotals({
@@ -30,7 +30,7 @@ export default async function CheckoutPage() {
       <Steps current={2} />
       <CheckoutForm
         isOpen={settings.isOpen}
-        items={cart.items.map((i) => ({ key: i.key, name: i.product.name + (i.variant && i.variant.name !== "Single can" ? ` · ${i.variant.name}` : ""), image: i.product.image, tint: i.product.tint, qty: i.qty, total: i.total }))}
+        items={cart.items.map((i) => ({ key: i.key, name: i.product.name + (i.variant && i.variant.name !== "Single can" ? ` · ${t(i.variant.name)}` : ""), image: i.product.image, tint: i.product.tint, qty: i.qty, total: i.total }))}
         subtotal={base.subtotal}
         discount={base.discount}
         promoLabel={base.promoLabel}

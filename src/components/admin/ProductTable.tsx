@@ -49,7 +49,8 @@ export function ProductTable({ rows, page, pages, total, pageHrefs, categories }
         </div>
       )}
       <div className="overflow-x-auto px-4">
-        <table className="w-full min-w-[760px]">
+        <label className="flex items-center gap-3 border-b border-line py-3 text-[12px] text-muted sm:hidden"><input type="checkbox" checked={all} onChange={() => setSel(all ? [] : rows.map((r) => r.id))} className="h-5 w-5" /> Select all</label>
+        <table className="stack w-full min-w-[760px]">
           <thead>
             <tr className="border-b border-line">
               <th className={`${th} w-8`}><input type="checkbox" aria-label="Select all" checked={all} onChange={() => setSel(all ? [] : rows.map((r) => r.id))} className="h-4 w-4" /></th>
@@ -62,17 +63,17 @@ export function ProductTable({ rows, page, pages, total, pageHrefs, categories }
               return (
                 <tr key={r.id} className={`border-b border-line last:border-0 ${on ? "bg-[#FFF8F3]" : ""}`}>
                   <td className={td}><input type="checkbox" aria-label={`Select ${r.name}`} checked={on} onChange={() => setSel(on ? sel.filter((x) => x !== r.id) : [...sel, r.id])} className="h-4 w-4" /></td>
-                  <td className={td}>
+                  <td className={`${td} max-sm:w-[calc(100%-32px)]`}>
                     <Link href={`/admin/products/${r.id}`} className="flex items-center gap-3">
                       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-line bg-white"><Image src={r.image} alt="" width={36} height={36} className="h-8 w-auto object-contain" /></span>
                       <span><b className="block">{r.name}</b><span className="text-[11px] text-muted">SKU {r.sku}{r.onSale ? " · On sale" : ""}</span></span>
                     </Link>
                   </td>
-                  <td className={td}>{r.category}</td>
-                  <td className={`${td} text-right font-semibold`}>{money(r.price)}</td>
-                  <td className={`${td} text-right ${r.stock <= 0 ? "font-bold text-danger" : r.low ? "font-bold text-danger" : ""}`}>{r.stock}{r.low && r.stock > 0 ? " · Low" : ""}</td>
+                  <td className={`${td} max-sm:!hidden`}>{r.category}</td>
+                  <td className={`${td} text-right font-semibold max-sm:ms-7`}>{money(r.price)}</td>
+                  <td className={`${td} text-right ${r.stock <= 0 ? "font-bold text-danger" : r.low ? "font-bold text-danger" : ""}`}><span className="sm:hidden">Stock </span>{r.stock}{r.low && r.stock > 0 ? " · Low" : ""}</td>
                   <td className={`${td} pl-6`}><StatusPill status={r.stock <= 0 && r.status === "ACTIVE" ? "OUT" : r.status} /></td>
-                  <td className={`${td} text-right`}><Link href={`/admin/products/${r.id}`} className="font-semibold text-orange-deep">Edit</Link></td>
+                  <td className={`${td} text-right max-sm:ms-auto`}><Link href={`/admin/products/${r.id}`} className="font-semibold text-orange-deep">Edit</Link></td>
                 </tr>
               );
             })}

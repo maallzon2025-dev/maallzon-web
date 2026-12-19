@@ -13,7 +13,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   return (
     <ShopShell
       title={sp.deals ? "Deals of the week" : "All products"}
-      description={t("Energy drinks, chips, sweets and everyday snacks — single items or money-saving packs.")}
+      description={t("Everything in our store — single items and money-saving packs.")}
       image="/img/cat-energy.png"
       base="/shop"
       sp={sp}

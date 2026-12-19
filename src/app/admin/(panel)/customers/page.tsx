@@ -89,31 +89,31 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         <div className="mb-2 grid gap-2 sm:grid-cols-[2fr_1fr]">
           <form action="/admin/customers" className="flex h-10 items-center gap-2 rounded-xl border border-line-2 px-3">
             <Search size={15} className="text-muted" />
-            <input name="q" defaultValue={q} placeholder="Name, email or phone" className="flex-1 bg-transparent text-[13px] outline-none" />
+            <input name="q" aria-label="Search customers" defaultValue={q} placeholder="Name, email or phone" className="flex-1 bg-transparent text-[13px] outline-none" />
           </form>
           <ParamSelect name="tag" label="Customer group" value={sp.tag ?? ""} options={[["", "All customers"], ["regular", "Regulars (5+ orders)"], ["new", "New this month"], ["none", "No orders yet"]]} />
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px]">
+          <table className="stack w-full min-w-[760px]">
             <thead><tr className="border-b border-line"><th className={th}>Customer</th><th className={th}>Phone</th><th className={`${th} !text-right`}>Orders</th><th className={`${th} !text-right`}>Total spent</th><th className={`${th} pl-6`}>Last order</th><th className={th}>Tag</th><th className={`${th} !text-right`}>Action</th></tr></thead>
             <tbody>
               {pageRows.map((u, i) => (
                 <tr key={u.id} className="border-b border-line last:border-0">
-                  <td className={td}>
+                  <td className={`${td} max-sm:w-[calc(100%-48px)]`}>
                     <span className="flex items-center gap-3">
                       <span className={`grid h-9 w-9 place-items-center rounded-full text-[12px] font-bold ${AVATAR[i % AVATAR.length]}`}>{u.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>
                       <span><b className="block">{u.name}</b><span className="text-[11px] text-muted">{u.email}</span></span>
                     </span>
                   </td>
-                  <td className={`${td} text-muted`}>{u.phone ? phoneDisplay(u.phone) || u.phone : "—"}</td>
-                  <td className={`${td} text-right`}>{u.count}</td>
-                  <td className={`${td} text-right font-semibold`}>{money(u.spent, settings.currencySymbol)}</td>
-                  <td className={`${td} pl-6`}>{lastSeen(u.last)}</td>
-                  <td className={td}>
+                  <td className={`${td} text-muted max-sm:order-last max-sm:ms-12`}>{u.phone ? phoneDisplay(u.phone) || u.phone : "—"}</td>
+                  <td className={`${td} text-right max-sm:order-last`}>{u.count}<span className="sm:hidden"> order{u.count === 1 ? "" : "s"}</span></td>
+                  <td className={`${td} text-right font-semibold max-sm:order-last`}>{money(u.spent, settings.currencySymbol)}</td>
+                  <td className={`${td} pl-6 max-sm:!hidden`}>{lastSeen(u.last)}</td>
+                  <td className={`${td} max-sm:order-last`}>
                     {u.tag === "Regular" && <span className="rounded-full bg-ink px-2.5 py-1 text-[10px] font-bold text-white">Regular</span>}
                     {u.tag === "New" && <span className="rounded-full bg-info-soft px-2.5 py-1 text-[10px] font-bold text-info">New</span>}
                   </td>
-                  <td className={`${td} text-right`}><Link href={`${qs(page)}&view=${u.id}`} className="font-semibold text-orange-deep">View</Link></td>
+                  <td className={`${td} text-right max-sm:ms-auto`}><Link href={`${qs(page)}&view=${u.id}`} className="font-semibold text-orange-deep">View</Link></td>
                 </tr>
               ))}
             </tbody>

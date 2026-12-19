@@ -52,7 +52,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ number:
     <>
       <PageHead
         back={{ href: "/admin/orders", label: "Orders" }}
-        title={<span className="flex flex-wrap items-center gap-3">Order {orderNo(order.number)} <StatusPill status={order.status} /> <span className="rounded-full bg-[#EEEBE7] px-2.5 py-1 text-[11px] font-medium text-muted">{PAYMENT_LABEL[order.paymentMethod]} · {PAY_STATE[order.paymentStatus] ?? order.paymentStatus}</span>{canManage && !["PLACED", "CANCELLED"].includes(order.status) && <UndoStepButton id={order.id} />}</span>}
+        title={<span className="flex flex-wrap items-center gap-3 [&>*]:tracking-normal">Order {orderNo(order.number)} <StatusPill status={order.status} /> <span className="rounded-full bg-[#EEEBE7] px-2.5 py-1 text-[11px] font-medium text-muted">{PAYMENT_LABEL[order.paymentMethod]} · {PAY_STATE[order.paymentStatus] ?? order.paymentStatus}</span>{canManage && !["PLACED", "CANCELLED"].includes(order.status) && <UndoStepButton id={order.id} />}</span>}
         sub={`Placed ${dateTime(order.createdAt)} · from the ${order.source}`}
       >
         <OrderHeaderActions id={order.id} number={order.number} status={order.status} canManage={canManage} />
@@ -64,20 +64,20 @@ export default async function AdminOrder({ params }: { params: Promise<{ number:
         <div className="space-y-4">
           <Panel title="Items">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[480px] text-[13px]">
+              <table className="stack w-full min-w-[480px] text-[13px]">
                 <thead><tr className="border-b border-line"><th className={th}>Product</th><th className={`${th} !text-right`}>Price</th><th className={`${th} !text-right`}>Qty</th><th className={`${th} !text-right`}>Total</th></tr></thead>
                 <tbody>
                   {order.items.map((i) => (
                     <tr key={i.id} className="border-b border-line">
-                      <td className="py-3">
+                      <td className="py-3 max-sm:w-full">
                         <span className="flex items-center gap-3">
                           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-cream"><Image src={i.image} alt="" width={36} height={36} className="h-8 w-auto object-contain" /></span>
                           <span><b className="block">{i.name}{i.variant && i.variant !== "Single can" ? ` · ${i.variant}` : ""}</b><span className="text-[11px] text-muted">{i.sku}</span></span>
                         </span>
                       </td>
-                      <td className="text-right">{money(i.priceCents, sym)}</td>
-                      <td className="text-right">{i.qty}</td>
-                      <td className="text-right font-semibold">{money(i.priceCents * i.qty, sym)}</td>
+                      <td className="text-right max-sm:ms-[52px]">{money(i.priceCents, sym)}</td>
+                      <td className="text-right"><span className="sm:hidden">× </span>{i.qty}</td>
+                      <td className="text-right font-semibold max-sm:ms-auto">{money(i.priceCents * i.qty, sym)}</td>
                     </tr>
                   ))}
                 </tbody>

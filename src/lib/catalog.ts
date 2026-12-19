@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "./db";
-import { cardSelect, visibleProducts } from "./store";
+import { cardSelect, inStock, visibleProducts } from "./store";
 import { AR } from "./i18n/ar";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -82,7 +82,7 @@ export async function searchCatalog(p: CatalogParams, usdRate?: number) {
   const sugar = arr(p.sugar);
   // sugar applies to drinks only (snacks have no size), so "Original" doesn't list chips
   if (sugar.length === 1) and.push({ sugarFree: sugar[0] === "zero", size: { not: "" } });
-  if (p.instock) and.push({ stock: { gt: 0 } });
+  if (p.instock) and.push(inStock);
   if (p.deals) and.push({ oldPriceCents: { not: null } });
 
   const primary: Prisma.ProductOrderByWithRelationInput =
@@ -94,21 +94,21 @@ export async function searchCatalog(p: CatalogParams, usdRate?: number) {
   const orderBy: Prisma.ProductOrderByWithRelationInput[] = [primary, { id: "asc" }];
 
   // in-stock products first, sold-out ones after them (each part keeps the chosen order), across pages
-  const inWhere = { AND: [...and, { stock: { gt: 0 } }] };
-  const outWhere = { AND: [...and, { stock: { lte: 0 } }] };
+  const inWhere = { AND: [...and, inStock] };
+  const outWhere = { AND: [...and, { NOT: inStock }] };
   const [inCount, outCount] = await Promise.all([db.product.count({ where: inWhere }), db.product.count({ where: outWhere })]);
   const total = inCount + outCount;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(pages, Math.max(1, parseInt(p.page ?? "1") || 1));
   const skip = (page - 1) * PAGE_SIZE;
   const inTake = Math.max(0, Math.min(PAGE_SIZE, inCount - skip));
-  const [inStock, soldOut] = await Promise.all([
+  const [available, soldOut] = await Promise.all([
     inTake > 0 ? db.product.findMany({ where: inWhere, select: cardSelect, orderBy, skip, take: inTake }) : [],
     inTake < PAGE_SIZE && outCount > 0
       ? db.product.findMany({ where: outWhere, select: cardSelect, orderBy, skip: Math.max(0, skip - inCount), take: PAGE_SIZE - inTake })
       : [],
   ]);
-  return { total, products: [...inStock, ...soldOut], page, pages };
+  return { total, products: [...available, ...soldOut], page, pages };
 }
 
 /** Build a URL keeping current filters, with some keys replaced. */

@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/admin";
 import { deleteImagesIfUnused, saveImage } from "@/lib/uploads";
 import { slugify } from "@/lib/format";
+import { OPTION_NAMES, realOptions } from "@/lib/options";
 
 export type SaveState = { error?: string; ok?: string } | null;
 
@@ -29,7 +30,7 @@ const int = (v: FormDataEntryValue | null, d = 0) => {
 const lines = (v: FormDataEntryValue | null) =>
   JSON.stringify(String(v ?? "").split(/\r?\n/).map((l) => l.replace(/^[\s•\-*]+/, "").trim()).filter(Boolean).slice(0, 12).map((l) => l.slice(0, 300)));
 
-// only pack options are real (they change price and stock); "Size" rows are no longer offered
+// every option row (pack, size, colour…) is stored in the group "Pack"; Product.optionName says what it is
 const variantSchema = z.array(z.object({
   id: z.string().optional(),
   group: z.literal("Pack"),
@@ -75,12 +76,19 @@ export async function saveProduct(_: SaveState, form: FormData): Promise<SaveSta
   try {
     variants = variantSchema.parse(JSON.parse(String(form.get("variants") ?? "[]")));
   } catch {
-    return { error: "Check the pack rows — each needs a name." };
+    return { error: "Check the option rows — each needs a name." };
   }
   for (const v of variants) {
     const vp = cents(v.price);
     if (v.price.trim() && (vp == null || vp <= 0)) return { error: `Enter a valid price for “${v.name}”.` };
   }
+
+  const optionName = OPTION_NAMES.find(([n]) => n === form.get("optionName"))?.[0] ?? "Pack";
+  const optionBase = String(form.get("optionBase") ?? "").trim().slice(0, 40);
+  const options = realOptions(variants);
+  if (options.length && optionName !== "Pack" && !optionBase) return { error: `Write which ${optionName.toLowerCase()} the main product is, so customers can choose it.` };
+  const optionNames = [...(optionBase ? [optionBase] : []), ...options.map((v) => v.name)].map((n) => n.toLowerCase());
+  if (new Set(optionNames).size !== optionNames.length) return { error: "Two options have the same name." };
 
   const old = cents(form.get("oldPrice"));
   const badge = String(form.get("badge") ?? "");
@@ -105,6 +113,7 @@ export async function saveProduct(_: SaveState, form: FormData): Promise<SaveSta
     tags: String(form.get("tags") ?? "").split(",").map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 20).join(","),
     size: ["250", "330", "500", "PACK"].includes(String(form.get("size"))) ? String(form.get("size")) : "",
     sugarFree: form.get("sugarFree") === "on",
+    optionName, optionBase: options.length ? optionBase : "",
     tint: /^#[0-9a-f]{6}$/i.test(String(form.get("tint"))) ? String(form.get("tint")) : "#FFE9DA",
     image: gallery[0],
     gallery: JSON.stringify(gallery.length > 1 ? gallery : []),

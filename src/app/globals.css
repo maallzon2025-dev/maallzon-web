@@ -61,10 +61,11 @@ body {
 /* Arabic store front: Cairo for body and headings, looser line-height for Arabic glyphs */
 html[lang="ar"] {
   --font-sans: var(--font-ar), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-ar), sans-serif;
+  /* Latin words and digits (product names, brand texts) keep the narrow brand font */
+  --font-display: var(--font-barlow-ar), var(--font-ar), sans-serif;
 }
 html[lang="ar"] .display {
-  line-height: 1.2;
+  line-height: 1.5; /* room for the Arabic letters that go below the line */
   letter-spacing: 0;
 }
 /* the admin panel always stays English, left-to-right */
@@ -150,16 +151,32 @@ html[lang="ar"] .admin-ltr .display {
     border: 1px solid var(--color-line);
     border-radius: 18px;
   }
+
+  /* in this layer so a page can be narrower (max-w-* on the same element) */
+  .container-mz {
+    width: 100%;
+    max-width: 1280px;
+    margin-inline: auto;
+    padding-inline: 16px;
+  }
+  @media (min-width: 768px) {
+    .container-mz { padding-inline: 24px; }
+  }
 }
 
-.container-mz {
-  width: 100%;
-  max-width: 1280px;
-  margin-inline: auto;
-  padding-inline: 16px;
+/* iPhones zoom the page in when a text box smaller than 16px is tapped */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea { font-size: 16px !important; }
 }
-@media (min-width: 768px) {
-  .container-mz { padding-inline: 24px; }
+
+/* Tables that become a list of small blocks on phones, so nothing is hidden behind sideways scrolling */
+@media (max-width: 639px) {
+  .stack { display: block; min-width: 0; }
+  .stack thead { display: none; }
+  .stack tbody { display: block; }
+  .stack tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 0; }
+  .stack td { display: block; padding: 0; text-align: start; }
+  .stack td:empty { display: none; }
 }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }

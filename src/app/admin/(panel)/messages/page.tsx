@@ -40,7 +40,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
               </div>
               <p dir="auto" className="mt-2 whitespace-pre-wrap break-words text-[14px]">{m.message}</p>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px]">
-                {isMail && <a href={`mailto:${contact}`} className="btn btn-ghost btn-sm !rounded-lg"><Mail size={13} /> {contact}</a>}
+                {isMail && <a href={`mailto:${contact}`} className="btn max-w-full btn-ghost btn-sm !rounded-lg"><Mail size={13} className="shrink-0" /> <span className="truncate">{contact}</span></a>}
                 {isPhone && <a href={telHref(contact)} className="btn btn-ghost btn-sm !rounded-lg"><Phone size={13} /> {phoneDisplay(contact)}</a>}
                 {isPhone && <a href={waHref(contact)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm !rounded-lg"><MessageCircle size={13} /> WhatsApp</a>}
                 {!isMail && !isPhone && <span className="text-muted">{contact || "No contact given"}</span>}

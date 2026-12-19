@@ -3,16 +3,17 @@ import { InstagramIcon } from "@/components/icons";
 import { Mail, Phone } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { getSettings, menuCategories } from "@/lib/store";
+import { currentUser } from "@/lib/session";
 import { isBlank, phoneDisplay, telHref } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 
 export async function Footer() {
-  const [s, cats, t] = await Promise.all([getSettings(), menuCategories(), getT()]);
+  const [s, cats, t, user] = await Promise.all([getSettings(), menuCategories(), getT(), currentUser()]);
   const ig = s.instagram.replace(/^@/, "");
   const cols = [
     { title: "Shop", links: cats.filter((c) => c.showInMenu).map((c) => [t(c.name), `/shop/${c.slug}`]) },
     { title: "Help", links: [["Track my order", "/track"], ["Delivery & payment", "/about#faq-delivery"], ["Returns", "/about#faq-returns"], ["FAQ", "/about#faq"], ["About us", "/about"]] },
-    { title: "Account", links: [["Sign in", "/signin"], ["Create account", "/register"], ["My orders", "/account"], ["Favorites", "/favorites"], ["Cart", "/cart"]] },
+    { title: "Account", links: [...(user ? [["My account", "/account"]] : [["Sign in", "/signin"], ["Create account", "/register"]]), ["My orders", "/account?tab=orders"], ["Favorites", "/favorites"], ["Cart", "/cart"]] },
   ];
   return (
     <footer className="bg-ink text-white">

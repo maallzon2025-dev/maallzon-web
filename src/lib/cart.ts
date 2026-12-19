@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
+import { baseOptionName } from "./options";
 import { db } from "./db";
 
 export type CartLine = { p: string; v?: string; q: number };
@@ -84,9 +85,11 @@ export const cartDetails = cache(async () => {
     if (!product) return null;
     const found = l.v ? product.variants.find((v) => v.id === l.v && v.group === "Pack") : undefined;
     const variant = found && !isSingleCan(found) ? found : undefined;
+    // the product itself is one of the options: its name says which ("T-shirt · Black"), also in the order
+    const named = variant ? product : { ...product, name: baseOptionName(product) };
     const unit = variant ? variant.priceCents : product.priceCents;
     const stock = variant ? variant.stock : product.stock;
-    return { key: `${l.p}:${variant?.id ?? ""}`, product, variant, unit, stock, requested: l.q };
+    return { key: `${l.p}:${variant?.id ?? ""}`, product: named, variant, unit, stock, requested: l.q };
   }
   for (const l of lines) {
     const b = build(l);

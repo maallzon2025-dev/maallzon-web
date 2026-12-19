@@ -61,12 +61,12 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           </div>
           <div className="text-right"><p className="text-[11px] text-muted">Payment</p><b>{PAYMENT_LABEL[order.paymentMethod] ?? order.paymentMethod}</b></div>
         </section>
-        <table className="w-full text-[13px]">
+        <table className="w-full text-[13px] [&_td+td]:whitespace-nowrap [&_td+td]:pl-3 [&_th+th]:pl-3">
           <thead><tr className="text-left text-[11px] text-muted"><th className={`${cell} font-medium`}>Product</th><th className={`${cell} text-right font-medium`}>Price</th><th className={`${cell} text-right font-medium`}>Qty</th><th className={`${cell} text-right font-medium`}>Total</th></tr></thead>
           <tbody>
             {order.items.map((i) => (
               <tr key={i.id} className="break-inside-avoid">
-                <td className={cell}>{i.name}{i.variant && i.variant !== "Single can" ? ` · ${i.variant}` : ""}<span className="block text-[11px] text-muted">{i.sku}</span></td>
+                <td className={cell}><bdi>{i.name}</bdi>{i.variant && i.variant !== "Single can" ? ` · ${i.variant}` : ""}<span className="block text-[11px] text-muted">{i.sku}</span></td>
                 <td className={`${cell} text-right`}>{money(i.priceCents, sym)}</td>
                 <td className={`${cell} text-right`}>{i.qty}</td>
                 <td className={`${cell} text-right`}>{money(i.priceCents * i.qty, sym)}</td>

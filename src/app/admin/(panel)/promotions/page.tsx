@@ -86,7 +86,7 @@ export default async function PromotionsPage({ searchParams }: { searchParams: P
         <section className="rounded-[16px] border border-line bg-white p-5">
           <h2 className="mb-2 text-[15px] font-bold">Discount codes</h2>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px]">
+            <table className="stack w-full min-w-[560px]">
               <thead><tr className="border-b border-line"><th className={th}>Code</th><th className={th}>Discount</th><th className={`${th} !text-right`}>Used</th><th className={`${th} pl-6`}>Valid until</th><th className={th}>Status</th><th /></tr></thead>
               <tbody>
                 {codes.map((c) => {
@@ -94,11 +94,11 @@ export default async function PromotionsPage({ searchParams }: { searchParams: P
                   return (
                     <tr key={c.id} className="border-b border-line last:border-0">
                       <td className={td}><code className="rounded bg-[#F1EBE5] px-2 py-1 text-[11px] font-bold">{c.code}</code></td>
-                      <td className={td}>{c.description}{c.minOrderCents ? <span className="text-muted"> · min {money(c.minOrderCents)}</span> : null}</td>
-                      <td className={`${td} text-right`}>{c.used}{c.usageLimit != null ? ` / ${c.usageLimit}` : ""}</td>
+                      <td className={`${td} max-sm:w-[calc(100%-110px)]`}>{c.description}{c.minOrderCents ? <span className="text-muted"> · min {money(c.minOrderCents)}</span> : null}</td>
+                      <td className={`${td} text-right`}><span className="sm:hidden">Used </span>{c.used}{c.usageLimit != null ? ` / ${c.usageLimit}` : ""}</td>
                       <td className={`${td} pl-6`}>{c.startsAt && c.startsAt > now ? `Starts ${fmt(c.startsAt)}` : c.endsAt ? fmt(c.endsAt) : "No end date"}</td>
                       <td className={td}><StatusPill status={status} /></td>
-                      <td className={`${td} text-right`}><DeletePromo id={c.id} code={c.code} /></td>
+                      <td className={`${td} text-right max-sm:ms-auto`}><DeletePromo id={c.id} code={c.code} /></td>
                     </tr>
                   );
                 })}

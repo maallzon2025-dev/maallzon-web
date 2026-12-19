@@ -98,6 +98,9 @@ model Product {
   nutrition     String      @default("[]")
   seoTitle      String?
   seoDesc       String?
+  // what the customer chooses between ("Pack", "Size", "Colour"…) and what the product itself is called in that list
+  optionName    String      @default("Pack")
+  optionBase    String      @default("")
   sold          Int         @default(0)
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -113,7 +116,7 @@ model Variant {
   id         String  @id @default(cuid())
   productId  String
   product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  // "Pack" options change the price; "Size" options are shown as a choice
+  // "Pack" = a real option with its own price and stock (named by Product.optionName); old "Size" rows are ignored
   group      String  @default("Pack")
   name       String
   priceCents Int

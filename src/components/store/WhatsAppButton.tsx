@@ -13,7 +13,7 @@ export function WhatsAppButton({ phone }: { phone: string }) {
   const phoneOffset = path.startsWith("/product/")
     ? "bottom-[calc(96px+env(safe-area-inset-bottom))]"
     : path === "/cart"
-      ? "bottom-[calc(150px+env(safe-area-inset-bottom))]"
+      ? "max-md:hidden" // it would lie on the line totals
       : "bottom-[calc(76px+env(safe-area-inset-bottom))]";
   const label = t("Chat with us on WhatsApp");
   return (

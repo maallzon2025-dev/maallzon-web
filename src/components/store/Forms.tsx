@@ -26,8 +26,8 @@ export function RequestProductForm({ initial }: { initial: string }) {
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">
       {/* a searched text is sent as is; without one the shopper types what they want */}
-      {initial ? <input type="hidden" name="what" value={initial} /> : <input name="what" required minLength={2} maxLength={300} aria-label={t("What are you looking for?")} placeholder={t("What are you looking for?")} className="field !w-56 !rounded-full !py-2 !text-[13px] !text-ink" />}
-      <input name="email" maxLength={200} aria-label={t("Email or phone (optional)")} placeholder={t("Email or phone (optional)")} className="field !w-56 !rounded-full !py-2 !text-[13px]" />
+      {initial ? <input type="hidden" name="what" value={initial} /> : <input name="what" required minLength={2} maxLength={300} aria-label={t("What are you looking for?")} placeholder={t("What are you looking for?")} className="field !w-64 max-w-full !rounded-full !py-2 md:!text-[13px] !text-ink placeholder:text-muted" />}
+      <input name="email" maxLength={200} aria-label={t("Email or phone (optional)")} placeholder={t("Email or phone (optional)")} className="field !w-64 max-w-full !rounded-full !py-2 md:!text-[13px] !text-ink placeholder:text-muted" />
       <button disabled={pending} className="btn bg-white text-ink btn-sm">{t("Request a product")}</button>
       {state && !state.ok && <p className="w-full text-[12px] text-red-300">{t(state.message)}</p>}
     </form>

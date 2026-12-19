@@ -5,6 +5,7 @@ import { Check, ShieldCheck, Star, Truck } from "lucide-react";
 import { db } from "@/lib/db";
 import { cardSelect, favoriteIds, getDelivery, getSettings, visibleProducts } from "@/lib/store";
 import { currentUser } from "@/lib/session";
+import { realOptions } from "@/lib/options";
 import { isBlank, shortDate } from "@/lib/format";
 import { getLocale, getMoney, getT } from "@/lib/i18n/server";
 import { Breadcrumbs } from "@/components/store/Breadcrumbs";
@@ -64,7 +65,8 @@ export default async function ProductPage({ params }: Props) {
     <div className="container-mz pb-28 md:pb-16">
       <div className="max-md:hidden"><Breadcrumbs items={[{ label: t("Home"), href: "/" }, { label: t(p.category.name), href: `/shop/${p.category.slug}` }, { label: p.name }]} /></div>
 
-      <PackScope>
+      {/* when the product itself is sold out, an option that is in stock is chosen */}
+      <PackScope initial={p.stock > 0 ? undefined : realOptions(p.variants).find((v) => v.stock > 0)?.id}>
       <section className="grid gap-5 md:gap-8 lg:grid-cols-2">
         <Gallery
           images={images}
@@ -96,6 +98,8 @@ export default async function ProductPage({ params }: Props) {
             baseOld={p.oldPriceCents}
             stock={p.stock}
             fav={favs.includes(p.id)}
+            optionName={p.optionName}
+            optionBase={p.optionBase}
             isOpen={settings.isOpen}
             variants={p.variants.map((v) => ({ id: v.id, group: v.group, name: v.name, priceCents: v.priceCents, stock: v.stock }))}
           >
@@ -114,7 +118,7 @@ export default async function ProductPage({ params }: Props) {
           <h2 className="display text-[28px]">{t("About this product")}</h2>
           <p className="mt-3 text-[13px] leading-relaxed text-muted"><bdi>{description}</bdi></p>
           <ul className={`space-y-2 text-[13px] ${details.length ? "mt-4" : ""}`}>
-            {details.map((d) => <li key={d} className="flex items-center gap-2"><Check size={14} className="text-orange-deep" /> {d}</li>)}
+            {details.map((d) => <li key={d} className="flex items-center gap-2"><Check size={14} className="shrink-0 text-orange-deep" /> <bdi>{d}</bdi></li>)}
           </ul>
         </div>
         {nutrition.length > 0 && (
@@ -122,7 +126,7 @@ export default async function ProductPage({ params }: Props) {
             <h2 className="display text-[28px]">{t("Nutrition facts")}</h2>
             <table className="mt-4 w-full text-[13px]">
               <thead>
-                <tr className="border-b border-line text-start text-[11px] text-muted"><th className="py-2 font-medium">{t("Nutrient")}</th><th className="py-2 text-end font-medium">{t("Per 100 ml")}</th><th className="py-2 text-end font-medium">{t("Per can")}</th></tr>
+                <tr className="border-b border-line text-start text-[11px] text-muted"><th className="py-2 text-start font-medium">{t("Nutrient")}</th><th className="py-2 text-end font-medium">{t("Per 100 ml")}</th><th className="py-2 text-end font-medium">{t("Per can")}</th></tr>
               </thead>
               <tbody>
                 {nutrition.map((n) => (
@@ -136,7 +140,7 @@ export default async function ProductPage({ params }: Props) {
 
       <section id="reviews" className="card mt-5 scroll-mt-6 p-6 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <h2 className="display text-[28px]">{t("Reviews")} {reviewCount > 0 && <span className="text-orange-deep">{p.rating.toFixed(1)} / 5</span>}</h2>
+          <h2 className="display text-[28px]">{t("Reviews")} {reviewCount > 0 && <bdi dir="ltr" className="text-orange-deep">{p.rating.toFixed(1)} / 5</bdi>}</h2>
           <ReviewForm productId={p.id} signedIn={!!user} signInHref={`/signin?next=${encodeURIComponent(`/product/${p.slug}`)}`} mine={mine} />
         </div>
         {reviewCount === 0 ? (
@@ -148,11 +152,11 @@ export default async function ProductPage({ params }: Props) {
                 <div className="flex items-center gap-3">
                   <span className="grid h-8 w-8 place-items-center rounded-full bg-orange text-[13px] font-bold text-white">{r.name[0]?.toUpperCase()}</span>
                   <span>
-                    <b className="block text-[13px]">{r.name}</b>
+                    <b className="block text-[13px]"><bdi>{r.name}</bdi></b>
                     <span className="block text-[11px] text-muted">{shortDate(r.createdAt, lang)} · {t("Customer")} · {"★".repeat(r.rating)}</span>
                   </span>
                 </div>
-                <p className="mt-3 text-[13px]">{r.text}</p>
+                <p className="mt-3 text-[13px]"><bdi>{r.text}</bdi></p>
               </div>
             ))}
           </div>
