@@ -25,9 +25,14 @@ const int = (v: FormDataEntryValue | null, d = 0) => {
   return Number.isFinite(n) ? Math.max(0, n) : d;
 };
 
+/** One bullet per line → JSON array (max 12 lines of 300 chars). */
+const lines = (v: FormDataEntryValue | null) =>
+  JSON.stringify(String(v ?? "").split(/\r?\n/).map((l) => l.replace(/^[\s•\-*]+/, "").trim()).filter(Boolean).slice(0, 12).map((l) => l.slice(0, 300)));
+
+// only pack options are real (they change price and stock); "Size" rows are no longer offered
 const variantSchema = z.array(z.object({
   id: z.string().optional(),
-  group: z.enum(["Pack", "Size"]),
+  group: z.literal("Pack"),
   name: z.string().trim().min(1).max(40),
   price: z.string(),
   stock: z.union([z.string(), z.number()]),
@@ -70,7 +75,11 @@ export async function saveProduct(_: SaveState, form: FormData): Promise<SaveSta
   try {
     variants = variantSchema.parse(JSON.parse(String(form.get("variants") ?? "[]")));
   } catch {
-    return { error: "Check the variant rows — each needs a name." };
+    return { error: "Check the pack rows — each needs a name." };
+  }
+  for (const v of variants) {
+    const vp = cents(v.price);
+    if (v.price.trim() && (vp == null || vp <= 0)) return { error: `Enter a valid price for “${v.name}”.` };
   }
 
   const old = cents(form.get("oldPrice"));
@@ -78,6 +87,9 @@ export async function saveProduct(_: SaveState, form: FormData): Promise<SaveSta
   const data = {
     name, slug, categoryId, sku,
     description: String(form.get("description") ?? "").trim().slice(0, 5000),
+    descriptionAr: String(form.get("descriptionAr") ?? "").trim().slice(0, 5000),
+    details: lines(form.get("details")),
+    detailsAr: lines(form.get("detailsAr")),
     brand: String(form.get("brand") ?? "").trim() || null,
     priceCents: price,
     oldPriceCents: old && old > price ? old : null,
@@ -87,9 +99,8 @@ export async function saveProduct(_: SaveState, form: FormData): Promise<SaveSta
     lowStockAt: int(form.get("lowStockAt"), 10),
     hideWhenOut: form.get("hideWhenOut") === "on",
     status: ["ACTIVE", "DRAFT", "HIDDEN"].includes(String(form.get("status"))) ? String(form.get("status")) : "DRAFT",
-    showOnHome: form.get("showOnHome") === "on",
     bestSeller: form.get("bestSeller") === "on",
-    isNew: badge === "New",
+    isNew: form.get("isNew") === "on",
     badge: badge || null,
     tags: String(form.get("tags") ?? "").split(",").map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 20).join(","),
     size: ["250", "330", "500", "PACK"].includes(String(form.get("size"))) ? String(form.get("size")) : "",
@@ -102,6 +113,7 @@ export async function saveProduct(_: SaveState, form: FormData): Promise<SaveSta
   };
 
   const before = id ? await db.product.findUnique({ where: { id }, select: { image: true, gallery: true } }) : null;
+  // the rating is never set from the admin: a new product starts at 0 (no stars) until real reviews exist
   const product = id ? await db.product.update({ where: { id }, data }) : await db.product.create({ data: { ...data, rating: 0 } });
   // photos taken off this product (and used nowhere else) are deleted from storage
   if (before) await deleteImagesIfUnused([before.image, ...galleryOf(before.gallery)]);
@@ -141,12 +153,13 @@ export async function moveProducts(ids: string[], categoryId: string) {
   revalidatePath("/", "layout");
 }
 
-export async function bulkProducts(ids: string[], action: "restock" | "draft" | "activate" | "delete") {
+export async function bulkProducts(ids: string[], action: "stock" | "draft" | "activate" | "delete", stock?: number) {
   await requireStaff();
-  if (!ids.length) return;
-  if (action === "restock") {
-    const rows = await db.product.findMany({ where: { id: { in: ids } } });
-    for (const p of rows) await db.product.update({ where: { id: p.id }, data: { stock: Math.max(p.stock, p.lowStockAt * 5, 50) } });
+  if (!Array.isArray(ids) || !ids.length) return;
+  if (action === "stock") {
+    // the owner types the real count; nothing is invented
+    if (typeof stock !== "number" || !Number.isInteger(stock) || stock < 0 || stock > 1_000_000) return;
+    await db.product.updateMany({ where: { id: { in: ids } }, data: { stock } });
   } else if (action === "draft" || action === "activate") {
     await db.product.updateMany({ where: { id: { in: ids } }, data: { status: action === "draft" ? "DRAFT" : "ACTIVE" } });
   } else if (action === "delete") {
@@ -179,6 +192,7 @@ export async function saveCategory(_: SaveState, form: FormData): Promise<SaveSt
   const data = {
     name, tint,
     description: String(form.get("description") ?? "").trim() || null,
+    descriptionAr: String(form.get("descriptionAr") ?? "").trim() || null,
     showInMenu: form.get("showInMenu") === "on",
     ...(image ? { image } : form.get("removeImage") === "1" ? { image: null } : {}),
   };

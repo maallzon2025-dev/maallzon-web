@@ -62,29 +62,57 @@ export async function clearGuestFavs() {
   (await cookies()).delete(FAV);
 }
 
-/** Cart lines joined with live product data and prices from the database. */
+/** A "Single can" pack is the product itself: it uses the product's price, stock and cart line. */
+export const isSingleCan = (v?: { name: string } | null) => !!v && v.name.trim().toLowerCase() === "single can";
+
+/**
+ * Cart lines joined with live product data and prices from the database.
+ * Quantities are capped at the current stock; `requested` keeps what the shopper asked for, and
+ * `gone` lists lines that can't be bought any more (hidden, deleted or sold out).
+ */
 export const cartDetails = cache(async () => {
   const lines = await readCart();
-  if (!lines.length) return { items: [], count: 0, subtotal: 0, savings: 0 };
+  if (!lines.length) return { items: [], gone: [], count: 0, subtotal: 0, savings: 0 };
   const products = await db.product.findMany({
-    where: { id: { in: lines.map((l) => l.p) }, status: "ACTIVE" },
+    where: { id: { in: lines.map((l) => l.p) } },
     include: { variants: true, category: true },
   });
-  const items = lines
-    .map((l) => {
-      const product = products.find((p) => p.id === l.p);
-      if (!product) return null;
-      const variant = l.v ? product.variants.find((v) => v.id === l.v && v.group === "Pack") : undefined;
-      const unit = variant ? variant.priceCents : product.priceCents;
-      const stock = variant ? variant.stock : product.stock;
-      const qty = Math.min(l.q, Math.max(stock, 0), 99);
-      return { key: `${l.p}:${l.v ?? ""}`, product, variant, unit, qty, stock, total: unit * qty };
+  const gone: { key: string; name: string }[] = [];
+  const merged = new Map<string, NonNullable<ReturnType<typeof build>>>();
+  function build(l: CartLine) {
+    const product = products.find((p) => p.id === l.p && p.status === "ACTIVE");
+    if (!product) return null;
+    const found = l.v ? product.variants.find((v) => v.id === l.v && v.group === "Pack") : undefined;
+    const variant = found && !isSingleCan(found) ? found : undefined;
+    const unit = variant ? variant.priceCents : product.priceCents;
+    const stock = variant ? variant.stock : product.stock;
+    return { key: `${l.p}:${variant?.id ?? ""}`, product, variant, unit, stock, requested: l.q };
+  }
+  for (const l of lines) {
+    const b = build(l);
+    if (!b) {
+      const name = products.find((p) => p.id === l.p)?.name;
+      if (name) gone.push({ key: `${l.p}:${l.v ?? ""}`, name });
+      continue;
+    }
+    const prev = merged.get(b.key);
+    if (prev) prev.requested += b.requested;
+    else merged.set(b.key, b);
+  }
+  const items = [...merged.values()]
+    .map((b) => {
+      const qty = Math.min(b.requested, Math.max(b.stock, 0), 99);
+      return { ...b, qty, total: b.unit * qty };
     })
-    .filter((x): x is NonNullable<typeof x> => !!x && x.qty > 0);
+    .filter((i) => {
+      if (i.qty > 0) return true;
+      gone.push({ key: i.key, name: i.product.name + (i.variant ? ` · ${i.variant.name}` : "") });
+      return false;
+    });
   const subtotal = items.reduce((s, i) => s + i.total, 0);
   const savings = items.reduce(
     (s, i) => s + (!i.variant && i.product.oldPriceCents ? (i.product.oldPriceCents - i.unit) * i.qty : 0),
     0,
   );
-  return { items, count: items.reduce((s, i) => s + i.qty, 0), subtotal, savings };
+  return { items, gone, count: items.reduce((s, i) => s + i.qty, 0), subtotal, savings };
 });

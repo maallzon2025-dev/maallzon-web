@@ -40,7 +40,6 @@ export const AR_COMMON: Record<string, string> = {
   "Close menu": "إغلاق القائمة",
   "Sign in for faster checkout": "سجّل الدخول لإتمام الطلب أسرع",
   "Create account": "إنشاء حساب",
-  "Shop": "تسوّق",
   "About us": "من نحن",
   "Main": "التنقل الرئيسي",
   "Search": "بحث",
@@ -76,7 +75,6 @@ export const AR_COMMON: Record<string, string> = {
   "© {year} Maallzon. All rights reserved.": "© {year} Maallzon. جميع الحقوق محفوظة.",
   "Visa": "فيزا",
   "Mastercard": "ماستركارد",
-  "Cash on delivery": "الدفع عند الاستلام",
   "Privacy": "الخصوصية",
   "Terms": "الشروط",
 
@@ -88,7 +86,6 @@ export const AR_COMMON: Record<string, string> = {
   "View all": "عرض الكل",
   "Mix & save": "امزج ووفّر",
   "Build your own": "اصنع عبوتك",
-  "6-pack": "من 6 علب",
   "Snacks & sweets": "سناكس وحلويات",
   "View deals": "عرض العروض",
   "Straight to your door": "حتى باب بيتك",

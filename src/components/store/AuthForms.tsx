@@ -11,7 +11,7 @@ function PasswordField({ name, label, autoComplete, extra }: { name: string; lab
   const [show, setShow] = useState(false);
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <label className="label" htmlFor={name}>{label}</label>
         {extra}
       </div>
@@ -28,42 +28,28 @@ function PasswordField({ name, label, autoComplete, extra }: { name: string; lab
 export function SignInForm({ next, staff = false }: { next?: string; staff?: boolean }) {
   const t = useT();
   const [state, action, pending] = useActionState(signIn, null);
-  const [tab, setTab] = useState<"email" | "sms">("email");
   return (
-    <div>
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="next" value={next ?? ""} />
+      {staff && <input type="hidden" name="staff" value="1" />}
+      <div>
+        <label className="label" htmlFor="email">{t("Email")}</label>
+        <input id="email" name="email" type="email" required autoComplete="email" defaultValue={state?.email} placeholder="you@example.com" className="field" />
+      </div>
+      <PasswordField
+        name="password"
+        label={t("Password")}
+        autoComplete="current-password"
+        extra={!staff && <Link href="/about?topic=account#contact" className="py-2 text-[13px] font-semibold text-orange-deep underline">{t("Forgot password? Contact us")}</Link>}
+      />
       {!staff && (
-        <div className="mb-5 grid grid-cols-2 rounded-full bg-[#F1E9E1] p-1 text-[13px] font-semibold">
-          <button type="button" onClick={() => setTab("email")} className={`rounded-full py-2.5 ${tab === "email" ? "bg-white shadow-sm" : "text-muted"}`}>{t("Email")}</button>
-          <button type="button" onClick={() => setTab("sms")} className={`rounded-full py-2.5 ${tab === "sms" ? "bg-white shadow-sm" : "text-muted"}`}>{t("Phone (SMS code)")}</button>
-        </div>
+        <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="remember" defaultChecked className="h-4 w-4" /> {t("Keep me signed in")}</label>
       )}
-      {tab === "sms" ? (
-        <div className="rounded-xl bg-white p-5 text-[13px] text-muted">
-          {t("Sign-in by SMS code is coming soon. Please use your email and password for now.")}
-          <button type="button" onClick={() => setTab("email")} className="mt-3 block font-semibold text-orange-deep">{t("Use email instead")} <span className="inline-block flip-rtl">→</span></button>
-        </div>
-      ) : (
-        <form action={action} className="space-y-4">
-          <input type="hidden" name="next" value={next ?? ""} />
-          {staff && <input type="hidden" name="staff" value="1" />}
-          <div>
-            <label className="label" htmlFor="email">{t("Email")}</label>
-            <input id="email" name="email" type="email" required autoComplete="email" defaultValue={state?.email} placeholder="you@example.com" className="field" />
-          </div>
-          <PasswordField
-            name="password"
-            label={t("Password")}
-            autoComplete="current-password"
-            extra={!staff && <Link href="/about#contact" className="text-[11px] font-semibold text-orange-deep underline">{t("Forgot password?")}</Link>}
-          />
-          {!staff && (
-            <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" defaultChecked className="h-4 w-4" /> {t("Keep me signed in")}</label>
-          )}
-          {state?.error && <p role="alert" className="rounded-lg bg-danger-soft p-3 text-[13px] text-danger">{t(state.error)}</p>}
-          <button disabled={pending} className="btn btn-primary h-12 w-full text-[15px]">{pending ? t("Signing in…") : t("Sign in")}</button>
-        </form>
-      )}
-    </div>
+      {state?.error && <p role="alert" className="rounded-lg bg-danger-soft p-3 text-[13px] text-danger">{t(state.error)}</p>}
+      <button disabled={pending} className="btn btn-primary h-12 w-full text-[15px]">{pending ? t("Signing in…") : t("Sign in")}</button>
+      {/* admin is English-only */}
+      {staff && <p className="text-center text-[12px] text-muted">Forgot your password? Ask the store owner to reset it.</p>}
+    </form>
   );
 }
 
@@ -71,18 +57,22 @@ export function RegisterForm({ next }: { next?: string }) {
   const t = useT();
   const [state, action, pending] = useActionState(register, null);
   const [pw, setPw] = useState("");
+  const [confirm, setConfirm] = useState("");
   const strength = Math.min(4, [pw.length >= 8, /[A-Z]/.test(pw), /\d/.test(pw), /[^A-Za-z0-9]/.test(pw)].filter(Boolean).length);
+  const v = state?.values;
+  const signinHref = `/signin${next ? `?next=${encodeURIComponent(next)}` : ""}`;
   return (
-    <form action={action} className="space-y-4">
+    // the key re-applies the echoed values after a server error (React resets uncontrolled fields)
+    <form key={state ? JSON.stringify(state) : "init"} action={action} className="space-y-4">
       <input type="hidden" name="next" value={next ?? ""} />
       <div>
         <label className="label" htmlFor="name">{t("Full name")}</label>
-        <input id="name" name="name" required autoComplete="name" placeholder={t("First and last name")} className="field" />
+        <input id="name" name="name" required minLength={2} maxLength={80} autoComplete="name" defaultValue={v?.name} placeholder={t("First and last name")} className="field" />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="phone">{t("Phone")}</label>
-          <input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="+___ __ ___ ____" className="field" />
+          <input id="phone" name="phone" type="tel" maxLength={30} autoComplete="tel" defaultValue={v?.phone} placeholder="+___ __ ___ ____" className="field" />
         </div>
         <div>
           <label className="label" htmlFor="email">{t("Email")}</label>
@@ -101,14 +91,19 @@ export function RegisterForm({ next }: { next?: string }) {
       </div>
       <div>
         <label className="label" htmlFor="confirm">{t("Confirm password")}</label>
-        <input id="confirm" name="confirm" type="password" required autoComplete="new-password" className="field" />
+        <input id="confirm" name="confirm" type="password" required autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="field" />
       </div>
       <label className="flex items-start gap-2 text-[12px]">
         <input type="checkbox" name="terms" required className="mt-0.5 h-4 w-4" />
         <span>{t("I agree to the")} <Link href="/terms" className="text-orange-deep underline">{t("Terms")}</Link> {t("and")} <Link href="/privacy" className="text-orange-deep underline">{t("Privacy policy")}</Link></span>
       </label>
-      <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="newsletter" className="h-4 w-4" /> {t("Send me deals and new flavours by email")}</label>
-      {state?.error && <p role="alert" className="rounded-lg bg-danger-soft p-3 text-[13px] text-danger">{t(state.error)}</p>}
+      <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" name="newsletter" defaultChecked={v?.newsletter === "on"} className="h-4 w-4" /> {t("Send me deals and new products by email")}</label>
+      {state?.error && (
+        <div role="alert" className="rounded-lg bg-danger-soft p-3 text-[13px] text-danger">
+          {t(state.error)}
+          {state.error.startsWith("An account with this email") && <> <Link href={signinHref} className="font-semibold underline">{t("Sign in")}</Link></>}
+        </div>
+      )}
       <button disabled={pending} className="btn btn-primary h-12 w-full text-[15px]">{pending ? t("Creating…") : t("Create my account")}</button>
     </form>
   );

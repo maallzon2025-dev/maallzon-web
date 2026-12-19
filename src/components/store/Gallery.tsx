@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Share2 } from "lucide-react";
+import { Check, ChevronLeft, Share2 } from "lucide-react";
 import { FavButton } from "./CardButtons";
 import { useT } from "@/components/LocaleProvider";
 import { canGoBack } from "@/components/NavTracker";
@@ -13,6 +13,7 @@ export function Gallery({ images, name, badges, productId, fav }: { images: stri
   const t = useT();
   const [i, setI] = useState(0);
   const [slide, setSlide] = useState(0);
+  const [copied, setCopied] = useState(false);
   const router = useRouter();
   const pics = images.slice(0, 4);
 
@@ -24,7 +25,11 @@ export function Gallery({ images, name, badges, productId, fav }: { images: stri
     const url = window.location.href;
     try {
       if (navigator.share) await navigator.share({ title: name, url });
-      else await navigator.clipboard.writeText(url);
+      else {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }
     } catch { /* cancelled */ }
   }
 
@@ -48,8 +53,11 @@ export function Gallery({ images, name, badges, productId, fav }: { images: stri
         </div>
         <button type="button" onClick={back} aria-label={t("Back")} className="absolute start-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white shadow-sm"><ChevronLeft size={22} className="flip-rtl" /></button>
         <div className="absolute end-4 top-4 flex gap-2">
-          <button type="button" onClick={share} aria-label={t("Share")} className="grid h-10 w-10 place-items-center rounded-full bg-white shadow-sm"><Share2 size={18} /></button>
-          <FavButton id={productId} active={fav} />
+          <button type="button" onClick={share} aria-label={t("Share")} className="grid h-10 w-10 place-items-center rounded-full bg-white shadow-sm">{copied ? <Check size={18} className="text-success" /> : <Share2 size={18} />}</button>
+          <FavButton id={productId} active={fav} size="lg" />
+        </div>
+        <div role="status" aria-live="polite" className={copied ? "absolute end-4 top-16 rounded-full bg-ink px-3 py-1.5 text-[12px] font-semibold text-white shadow" : "sr-only"}>
+          {copied ? t("Link copied") : ""}
         </div>
         <div className="absolute bottom-4 start-4 flex flex-col items-start gap-2">{badges}</div>
         {pics.length > 1 && (
@@ -76,9 +84,9 @@ export function Gallery({ images, name, badges, productId, fav }: { images: stri
                 type="button"
                 onClick={() => setI(k)}
                 aria-label={t("Photo {n}", { n: k + 1 })}
-                className={`grid aspect-[4/3] place-items-center rounded-xl border-2 bg-white ${k === i ? "border-orange" : "border-line"}`}
+                className={`relative aspect-[4/3] overflow-hidden rounded-xl border-2 bg-white ${k === i ? "border-orange" : "border-line"}`}
               >
-                <Image src={src} alt="" width={160} height={120} className="h-[80%] w-auto object-contain" />
+                <Image src={src} alt="" fill sizes="140px" className="object-contain p-2" />
               </button>
             ))}
           </div>

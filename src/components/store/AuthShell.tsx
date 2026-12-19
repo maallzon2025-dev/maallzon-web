@@ -22,10 +22,10 @@ export async function AuthShell({
               {perks.map((p) => <li key={p} className="flex items-center gap-2.5"><span className="grid h-5 w-5 place-items-center rounded-full bg-orange"><Check size={12} /></span>{p}</li>)}
             </ul>
           ) : (
-            <p className="mt-4 text-[15px] text-white/90">{t("Sign in to track orders, reorder favourites in one tap and get member-only deals.")}</p>
+            <p className="mt-4 text-[15px] text-white/90">{t("Sign in to track orders, save addresses and reorder favourites in one tap.")}</p>
           )}
         </div>
-        <Image src="/img/hero-cans.png" alt="" width={568} height={475} className="relative -mb-10 w-[420px] [mask-image:radial-gradient(ellipse_at_center,#000_60%,transparent_76%)]" />
+        <Image src="/img/hero-cans.png" alt="" width={568} height={475} loading="eager" className="relative -mb-10 w-[420px] [mask-image:radial-gradient(ellipse_at_center,#000_60%,transparent_76%)]" />
       </aside>
       {/* phones & tablets (design): orange welcome header */}
       <div className={`relative overflow-hidden rounded-b-[28px] px-5 pb-7 pt-5 text-white lg:hidden ${dark ? "bg-ink" : "bg-orange"}`}>
@@ -35,11 +35,11 @@ export async function AuthShell({
           <span className="display text-[22px]">Maallzon</span>
         </Link>
         <p className={`display relative mt-4 max-w-[62%] text-[44px] leading-[0.92] ${dark ? "[&_em]:not-italic [&_em]:text-orange" : ""}`}>{side}</p>
-        <Image src="/img/hero-cans.png" alt="" width={568} height={475} className="absolute -bottom-4 -end-6 w-[46%] max-w-[230px] [mask-image:radial-gradient(ellipse_at_center,#000_60%,transparent_76%)]" />
+        <Image src="/img/hero-cans.png" alt="" width={568} height={475} loading="eager" className="absolute bottom-0 end-0 max-h-[150px] w-[46%] max-w-[230px] object-contain object-bottom [mask-image:radial-gradient(ellipse_at_center,#000_60%,transparent_76%)]" />
       </div>
       <main className="flex justify-center bg-cream px-5 py-6 lg:items-center lg:py-12">
         <div className="w-full max-w-[420px]">
-          <Link href="/" className="mb-5 inline-flex items-center gap-1.5 text-[12px] font-semibold text-orange-deep max-lg:hidden"><ArrowLeft size={13} className="flip-rtl" /> {t("Back to shop")}</Link>
+          <Link href="/" className="mb-5 inline-flex items-center gap-1.5 text-[12px] font-semibold text-orange-deep"><ArrowLeft size={13} className="flip-rtl" /> {t("Back to shop")}</Link>
           <h1 className="display text-[30px] lg:text-[44px]">{title}</h1>
           <p className="mt-1 mb-6 text-[13px] text-muted">{subtitle}</p>
           {children}

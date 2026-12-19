@@ -1,9 +1,28 @@
 import "server-only";
 import { db } from "./db";
+import { samePhone, toLatinDigits } from "./format";
 
 type Line = { unit: number; qty: number; product: { categoryId: string } };
 
-export async function checkPromo(code: string, userId: string | null) {
+/** Who is using a code: the signed-in account and/or the phone and e-mail given at checkout. */
+export type PromoCustomer = { userId: string | null; phone?: string | null; email?: string | null };
+
+/** Has this customer (account, e-mail or phone) placed a non-cancelled order, optionally with `code`? */
+async function hasOrdered(who: PromoCustomer, code?: string) {
+  const base = { status: { not: "CANCELLED" }, ...(code ? { promoCode: code } : {}) };
+  const or = [
+    ...(who.userId ? [{ userId: who.userId }] : []),
+    ...(who.email ? [{ email: { equals: who.email, mode: "insensitive" as const } }] : []),
+  ];
+  if (or.length && (await db.order.count({ where: { ...base, OR: or } })) > 0) return true;
+  // phones are stored in several formats ("050…", "+971 50 …"): narrow by the last 4 digits, then compare in full
+  const digits = toLatinDigits(who.phone ?? "").replace(/\D/g, "");
+  if (digits.length < 8) return false;
+  const candidates = await db.order.findMany({ where: { ...base, phone: { contains: digits.slice(-4) } }, select: { phone: true } });
+  return candidates.some((o) => samePhone(o.phone, who.phone!));
+}
+
+export async function checkPromo(code: string, who: PromoCustomer) {
   const promo = await db.promoCode.findUnique({ where: { code: code.toUpperCase() } });
   const now = new Date();
   if (!promo) return { ok: false as const, error: "This code does not exist." };
@@ -11,14 +30,13 @@ export async function checkPromo(code: string, userId: string | null) {
   if (promo.endsAt && promo.endsAt < now) return { ok: false as const, error: "This code has expired." };
   if (promo.usageLimit != null && promo.used >= promo.usageLimit)
     return { ok: false as const, error: "This code has been used up." };
-  if (promo.firstOrderOnly || promo.onePerCustomer) {
-    if (userId) {
-      const where = promo.firstOrderOnly ? { userId } : { userId, promoCode: promo.code };
-      if ((await db.order.count({ where })) > 0)
-        return { ok: false as const, error: promo.firstOrderOnly ? "This code is for your first order only." : "You have already used this code." };
-    }
-  }
-  return { ok: true as const, promo };
+  if (promo.firstOrderOnly && (await hasOrdered(who)))
+    return { ok: false as const, error: "This code is for your first order only." };
+  if (promo.onePerCustomer && (await hasOrdered(who, promo.code)))
+    return { ok: false as const, error: "You have already used this code." };
+  // guests: the phone is only known at checkout, so these codes are checked again when the order is placed
+  const checkedLater = (promo.firstOrderOnly || promo.onePerCustomer) && !who.userId && !who.phone;
+  return { ok: true as const, promo, checkedLater };
 }
 
 export type Totals = {
@@ -28,32 +46,46 @@ export type Totals = {
   total: number;
   promoCode: string | null;
   promoLabel: string | null;
+  /** the code's description from Admin → Promotions ("" = none) */
+  promoDescription: string | null;
+  /** first-order / one-per-customer code for a guest: confirmed when the order is placed */
+  promoCheckedLater: boolean;
   promoError: string | null;
-  freeDeliveryLeft: number;
+  /** with promoError "This code needs an order of at least {amount}." */
+  promoMinCents: number | null;
+  /** null when the shop has no free-delivery threshold */
+  freeDeliveryLeft: number | null;
 };
 
 export async function computeTotals(opts: {
   lines: Line[];
   subtotal: number;
   promoCode: string | null;
-  userId: string | null;
-  zone?: { feeCents: number; freeOverCents: number | null } | null;
-  freeDeliveryOver: number;
+  customer: PromoCustomer;
+  /** the shop's one delivery rate: getDelivery() from lib/store */
+  delivery: { feeCents: number; freeOverCents: number | null };
 }): Promise<Totals> {
-  const { lines, subtotal, userId, zone, freeDeliveryOver } = opts;
+  const { lines, subtotal, customer, delivery: rate } = opts;
   let discount = 0;
   let freeShip = false;
   let promoLabel: string | null = null;
+  let promoDescription: string | null = null;
+  let promoCheckedLater = false;
   let promoError: string | null = null;
+  let promoMinCents: number | null = null;
   let promoCode: string | null = null;
 
   if (opts.promoCode) {
-    const res = await checkPromo(opts.promoCode, userId);
+    const res = await checkPromo(opts.promoCode, customer);
     if (!res.ok) promoError = res.error;
-    else if (subtotal < res.promo.minOrderCents) promoError = "Your order is below this code's minimum.";
-    else {
+    else if (subtotal < res.promo.minOrderCents) {
+      promoError = "This code needs an order of at least {amount}.";
+      promoMinCents = res.promo.minOrderCents;
+    } else {
       const p = res.promo;
       promoCode = p.code;
+      promoDescription = p.description.trim() || null;
+      promoCheckedLater = res.checkedLater;
       const base = p.categoryId
         ? lines.filter((l) => l.product.categoryId === p.categoryId).reduce((s, l) => s + l.unit * l.qty, 0)
         : subtotal;
@@ -70,12 +102,11 @@ export async function computeTotals(opts: {
     }
   }
 
-  const threshold = zone ? zone.freeOverCents : freeDeliveryOver;
-  let delivery = zone ? zone.feeCents : 0;
-  if (freeShip || (threshold != null && subtotal >= threshold)) delivery = 0;
+  const threshold = rate.freeOverCents;
+  const delivery = freeShip || (threshold != null && subtotal >= threshold) ? 0 : rate.feeCents;
   const total = Math.max(0, subtotal - discount + delivery);
   return {
-    subtotal, discount, delivery, total, promoCode, promoLabel, promoError,
-    freeDeliveryLeft: Math.max(0, freeDeliveryOver - subtotal),
+    subtotal, discount, delivery, total, promoCode, promoLabel, promoDescription, promoCheckedLater, promoError, promoMinCents,
+    freeDeliveryLeft: threshold == null ? null : Math.max(0, threshold - subtotal),
   };
 }

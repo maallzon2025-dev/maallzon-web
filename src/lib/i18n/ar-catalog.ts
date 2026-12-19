@@ -160,7 +160,6 @@ export const AR_CATALOG: Record<string, string> = {
   // server action messages
   "This product is not available.": "هذا المنتج غير متاح.",
   "Out of stock.": "نفدت الكمية.",
-  "Please enter your name": "يرجى إدخال اسمك",
   "Please write a few words": "يرجى كتابة بضع كلمات",
   "Product not found.": "المنتج غير موجود.",
   "Thanks for your review!": "شكرًا على تقييمك!",

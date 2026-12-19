@@ -1,42 +1,89 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { createContext, useContext, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Heart, Minus, Plus, ShoppingBag } from "lucide-react";
 import { addToCart, toggleFavorite } from "@/app/actions/cart";
 import { useMoney, useT } from "@/components/LocaleProvider";
+import { LOW_STOCK_SHOWN } from "@/lib/stock";
+import type { Vars } from "@/lib/i18n";
 
 type V = { id: string; group: string; name: string; priceCents: number; stock: number };
+// what addToCart answers (see actions/cart.ts); kept loose so both sides can change independently
+type AddResult = { ok: boolean; error?: string; vars?: Vars; added?: number; capped?: boolean };
+type Msg = { ok: boolean; text: string; vars?: Vars };
+
+// The chosen pack (undefined = the base product, i.e. the single unit), shared with the gallery's discount badge.
+const PackCtx = createContext<[string | undefined, (id: string | undefined) => void] | null>(null);
+
+export function PackScope({ children }: { children: React.ReactNode }) {
+  const state = useState<string | undefined>(undefined);
+  return <PackCtx.Provider value={state}>{children}</PackCtx.Provider>;
+}
+
+/** Shows its children (the photo's "−18%" badge) only while the single unit is chosen: packs have their own price. */
+export function SingleOnly({ children }: { children: React.ReactNode }) {
+  const ctx = useContext(PackCtx);
+  return ctx?.[0] ? null : <>{children}</>;
+}
 
 export function ProductBuy({
-  productId, basePrice, baseOld, stock, variants, fav, children,
-}: { children?: React.ReactNode; productId: string; basePrice: number; baseOld: number | null; stock: number; variants: V[]; fav: boolean }) {
+  productId, basePrice, baseOld, stock, variants, fav, isOpen = true, children,
+}: { children?: React.ReactNode; productId: string; basePrice: number; baseOld: number | null; stock: number; variants: V[]; fav: boolean; isOpen?: boolean }) {
   const t = useT();
   const fmt = useMoney();
   const router = useRouter();
-  const sizes = variants.filter((v) => v.group === "Size");
-  const packs = variants.filter((v) => v.group === "Pack");
-  const [size, setSize] = useState(sizes.at(-1)?.id);
-  const [pack, setPack] = useState(packs[0]?.id);
+  // the base product is the single unit; a stored "Single can" pack only gives that first pill its name
+  const allPacks = variants.filter((v) => v.group === "Pack");
+  const singleName = allPacks.find((v) => v.name === "Single can")?.name;
+  const packs = allPacks.filter((v) => v.name !== "Single can");
+  const ctx = useContext(PackCtx);
+  const local = useState<string | undefined>(undefined);
+  const [pack, setPack] = ctx ?? local;
   const [qty, setQty] = useState(1);
   const [isFav, setFav] = useState(fav);
   const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Msg | null>(null);
 
   const chosen = packs.find((p) => p.id === pack);
   const price = chosen ? chosen.priceCents : basePrice;
   const left = chosen ? chosen.stock : stock;
-  const off = !chosen || chosen === packs[0] ? (baseOld && baseOld > price ? Math.round((1 - price / baseOld) * 100) : 0) : 0;
+  const off = !chosen && baseOld && baseOld > price ? Math.round((1 - price / baseOld) * 100) : 0;
+  const maxQty = Math.min(left, 99);
+  const canBuy = isOpen && left > 0;
+
+  function choose(id: string | undefined) {
+    setPack(id);
+    setQty(1);
+    setMsg(null);
+  }
 
   function add(go: boolean) {
     start(async () => {
-      const r = await addToCart(productId, pack, qty);
-      if (!r.ok) return setMsg({ ok: false, text: r.error ?? "Could not add" });
-      if (go) router.push("/checkout");
-      else setMsg({ ok: true, text: "Added to your cart" });
+      const r: AddResult = await addToCart(productId, chosen?.id, qty);
+      if (!r.ok) return setMsg({ ok: false, text: r.error ?? "Could not add", vars: r.vars });
+      if (go) return router.push("/checkout");
+      setMsg(r.capped && r.added
+        ? { ok: true, text: "Added {n} — that's all we have in stock.", vars: { n: r.added } }
+        : { ok: true, text: "Added to your cart" });
     });
   }
+
+  const stepper = (w: string) => (
+    <div className="flex h-12 items-center rounded-full border border-line-2 bg-white">
+      <button type="button" aria-label={t("Less")} disabled={!canBuy || qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))} className={`grid h-12 ${w} place-items-center disabled:opacity-30`}><Minus size={15} /></button>
+      <span className="w-7 text-center text-[14px] font-semibold" aria-live="polite">{qty}</span>
+      <button type="button" aria-label={t("More")} disabled={!canBuy || qty >= maxQty} onClick={() => setQty((q) => Math.min(maxQty, q + 1))} className={`grid h-12 ${w} place-items-center disabled:opacity-30`}><Plus size={15} /></button>
+    </div>
+  );
+
+  const note = msg && (
+    <>
+      {msg.ok && <Check size={14} className="shrink-0" />} {t(msg.text, msg.vars)}
+      {msg.ok && <Link href="/cart" className="ms-1 underline">{t("View cart")}</Link>}
+    </>
+  );
 
   return (
     <div>
@@ -46,24 +93,12 @@ export function ProductBuy({
         {off > 0 && <span className="tag tag-success">{t("You save {n}%", { n: off })}</span>}
       </p>
       {children}
-      {sizes.length > 0 && (
-        <div className="mt-5">
-          <p className="mb-2 text-[12px] font-semibold">{t("Size")}</p>
-          <div className="flex flex-wrap gap-2">
-            {sizes.map((s) => (
-              <button key={s.id} type="button" onClick={() => setSize(s.id)} className={`rounded-xl border-[1.5px] px-4 py-2.5 text-[13px] font-semibold ${s.id === size ? "border-ink bg-ink text-white" : "border-line-2 bg-white hover:border-ink"}`}>
-                {t(s.name)}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
       {packs.length > 0 && (
         <div className="mt-4">
           <p className="mb-2 text-[12px] font-semibold">{t("Pack")}</p>
           <div className="flex flex-wrap gap-2">
-            {packs.map((p) => (
-              <button key={p.id} type="button" onClick={() => { setPack(p.id); setQty(1); }} className={`rounded-xl border-[1.5px] px-4 py-2.5 text-[13px] font-semibold ${p.id === pack ? "border-orange bg-peach text-ink" : "border-line-2 bg-white hover:border-ink"}`}>
+            {[{ id: undefined, name: singleName ?? "Single" }, ...packs].map((p) => (
+              <button key={p.id ?? "single"} type="button" aria-pressed={p.id === pack} onClick={() => choose(p.id)} className={`rounded-xl border-[1.5px] px-4 py-2.5 text-[13px] font-semibold ${p.id === pack ? "border-orange bg-peach text-ink" : "border-line-2 bg-white hover:border-ink"}`}>
                 {t(p.name)}
               </button>
             ))}
@@ -72,34 +107,21 @@ export function ProductBuy({
       )}
       {/* phones (design): quantity + "Add to cart · price" fixed at the bottom */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 md:hidden">
-        {msg && (
-          <p className={`mb-2 flex items-center justify-center gap-1.5 text-[12px] font-semibold ${msg.ok ? "text-success" : "text-danger"}`}>
-            {msg.ok && <Check size={14} />} {t(msg.text)}
-            {msg.ok && <Link href="/cart" className="ms-1 underline">{t("View cart")}</Link>}
-          </p>
-        )}
+        {msg && <p role="status" className={`mb-2 flex flex-wrap items-center justify-center gap-1 text-center text-[12px] font-semibold ${msg.ok ? "text-success" : "text-danger"}`}>{note}</p>}
         <div className="flex items-center gap-3">
-          <div className="flex h-12 items-center rounded-full border border-line-2 bg-white">
-            <button type="button" aria-label={t("Less")} onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid h-12 w-10 place-items-center"><Minus size={15} /></button>
-            <span className="w-6 text-center text-[14px] font-semibold">{qty}</span>
-            <button type="button" aria-label={t("More")} onClick={() => setQty((q) => Math.min(Math.max(left, 1), 99, q + 1))} className="grid h-12 w-10 place-items-center"><Plus size={15} /></button>
-          </div>
-          <button disabled={pending || left <= 0} onClick={() => add(false)} className="btn btn-primary h-12 flex-1 whitespace-nowrap !px-4 text-[14px]">
-            {left <= 0 ? t("Out of stock") : t("Add to cart · {price}", { price: fmt(price * qty) })}
+          {stepper("w-10")}
+          <button disabled={pending || !canBuy} onClick={() => add(false)} className="btn btn-primary h-12 flex-1 whitespace-nowrap !px-4 text-[14px]">
+            {!isOpen ? t("Closed for orders") : left <= 0 ? t("Out of stock") : t("Add to cart · {price}", { price: fmt(price * qty) })}
           </button>
         </div>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-3 max-md:hidden">
-        <div className="flex h-12 items-center rounded-full border border-line-2 bg-white">
-          <button type="button" aria-label={t("Less")} onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid h-12 w-11 place-items-center"><Minus size={15} /></button>
-          <span className="w-8 text-center text-[14px] font-semibold" aria-live="polite">{qty}</span>
-          <button type="button" aria-label={t("More")} onClick={() => setQty((q) => Math.min(Math.max(left, 1), 99, q + 1))} className="grid h-12 w-11 place-items-center"><Plus size={15} /></button>
-        </div>
-        <button disabled={pending || left <= 0} onClick={() => add(false)} className="btn btn-primary h-12 !px-8">
+        {stepper("w-11")}
+        <button disabled={pending || !canBuy} onClick={() => add(false)} className="btn btn-primary h-12 !px-8">
           <ShoppingBag size={16} /> {t("Add to cart")}
         </button>
-        <button disabled={pending || left <= 0} onClick={() => add(true)} className="btn btn-dark h-12 !px-8">{t("Buy now")}</button>
+        <button disabled={pending || !canBuy} onClick={() => add(true)} className="btn btn-dark h-12 !px-8">{t("Buy now")}</button>
         <button
           type="button"
           aria-label={t("Favorite")}
@@ -110,16 +132,17 @@ export function ProductBuy({
           <Heart size={18} className={isFav ? "fill-orange text-orange" : ""} />
         </button>
       </div>
-      <p className={`mt-3 flex items-center gap-2 text-[12px] font-medium ${left > 0 ? "text-success" : "text-danger"}`}>
-        <span className={`h-2 w-2 rounded-full ${left > 0 ? "bg-success" : "bg-danger"}`} />
-        {left > 10 ? t("In stock — ready to ship") : left > 0 ? t("Only {n} left", { n: left }) : t("Out of stock")}
-      </p>
-      {msg && (
-        <p className={`mt-2 flex items-center gap-1.5 text-[13px] font-medium max-md:hidden ${msg.ok ? "text-success" : "text-danger"}`}>
-          {msg.ok && <Check size={14} />} {t(msg.text)}
-          {msg.ok && <Link href="/cart" className="ms-2 underline">{t("View cart")}</Link>}
+      {!isOpen ? (
+        <p className="mt-3 flex items-center gap-2 text-[12px] font-medium text-danger">
+          <span className="h-2 w-2 rounded-full bg-danger" /> {t("We're closed for orders right now — back soon!")}
+        </p>
+      ) : (
+        <p className={`mt-3 flex items-center gap-2 text-[12px] font-medium ${left > 0 ? "text-success" : "text-danger"}`}>
+          <span className={`h-2 w-2 rounded-full ${left > 0 ? "bg-success" : "bg-danger"}`} />
+          {left > LOW_STOCK_SHOWN ? t("In stock — ready to ship") : left > 0 ? t("Only {n} left", { n: left }) : t("Out of stock")}
         </p>
       )}
+      {msg && <p role="status" className={`mt-2 flex flex-wrap items-center gap-1.5 text-[13px] font-medium max-md:hidden ${msg.ok ? "text-success" : "text-danger"}`}>{note}</p>}
     </div>
   );
 }

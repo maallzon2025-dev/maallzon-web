@@ -40,16 +40,11 @@ export function orderMessage(o: OrderNotice) {
   return lines.join("\n");
 }
 
-/**
- * Sends a new-order message to the shop's Telegram chat.
- * Needs TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (comma-separated for several chats); does nothing without them.
- * Never throws: a Telegram problem must not fail the customer's order.
- */
-export async function notifyNewOrder(o: OrderNotice) {
+/** Sends one HTML message to every configured chat. No-op without env; never throws. */
+async function send(text: string) {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   const chats = (process.env.TELEGRAM_CHAT_ID ?? "").split(",").map((c) => c.trim()).filter(Boolean);
   if (!token || !chats.length) return;
-  const text = orderMessage(o);
   await Promise.all(
     chats.map(async (chat_id) => {
       try {
@@ -65,4 +60,37 @@ export async function notifyNewOrder(o: OrderNotice) {
       }
     }),
   );
+}
+
+/**
+ * Sends a new-order message to the shop's Telegram chat.
+ * Needs TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (comma-separated for several chats); does nothing without them.
+ * Never throws: a Telegram problem must not fail the customer's order.
+ */
+export async function notifyNewOrder(o: OrderNotice) {
+  await send(orderMessage(o));
+}
+
+export type ContactNotice = { name: string; contact: string; topic: string; message: string; adminUrl: string | null };
+
+export function contactMessage(m: ContactNotice) {
+  const lines = [
+    `✉️ <b>New message: ${esc(m.topic)}</b>`,
+    "",
+    `👤 ${esc(m.name)}`,
+    `📞 ${m.contact ? esc(m.contact) : "No contact given"}`,
+    "",
+    esc(m.message.length > 1500 ? `${m.message.slice(0, 1500)}…` : m.message),
+  ];
+  if (m.adminUrl) lines.push("", `<a href="${esc(m.adminUrl)}">Open messages in admin</a>`);
+  return lines.join("\n");
+}
+
+/** Contact-form or product-request message to the shop's Telegram chat. Same rules as notifyNewOrder: never throws. */
+export async function notifyContact(m: ContactNotice) {
+  try {
+    await send(contactMessage(m));
+  } catch (e) {
+    console.error("Telegram notify failed", e);
+  }
 }

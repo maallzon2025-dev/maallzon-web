@@ -82,70 +82,74 @@ html[lang="ar"] .admin-ltr .display {
   transform: scaleX(-1);
 }
 
-/* Buttons */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 999px;
-  font-weight: 600;
-  font-size: 14px;
-  padding: 0.7rem 1.4rem;
-  transition: background-color 0.15s, color 0.15s, border-color 0.15s, transform 0.05s;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.btn:active { transform: translateY(1px); }
-.btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.btn-primary { background: var(--color-orange-deep); color: #fff; }
-.btn-primary:hover { background: #a93f00; }
-.btn-dark { background: var(--color-ink); color: #fff; }
-.btn-dark:hover { background: #000; }
-.btn-outline { background: #fff; color: var(--color-ink); border: 1.5px solid var(--color-ink); }
-.btn-outline:hover { background: var(--color-ink); color: #fff; }
-.btn-ghost { background: #fff; color: var(--color-ink); border: 1px solid var(--color-line-2); }
-.btn-ghost:hover { border-color: var(--color-ink); }
-.btn-sm { padding: 0.45rem 0.9rem; font-size: 13px; }
+/* Component classes live in the components layer, so Tailwind utilities on the same element
+   (hidden, xl:hidden, print:hidden, bg-*, rounded-*...) override them as expected. */
+@layer components {
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 0.7rem 1.4rem;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s, transform 0.05s;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: var(--color-orange-deep); color: #fff; }
+  .btn-primary:hover { background: #a93f00; }
+  .btn-dark { background: var(--color-ink); color: #fff; }
+  .btn-dark:hover { background: #000; }
+  .btn-outline { background: #fff; color: var(--color-ink); border: 1.5px solid var(--color-ink); }
+  .btn-outline:hover { background: var(--color-ink); color: #fff; }
+  .btn-ghost { background: #fff; color: var(--color-ink); border: 1px solid var(--color-line-2); }
+  .btn-ghost:hover { border-color: var(--color-ink); }
+  .btn-sm { padding: 0.45rem 0.9rem; font-size: 13px; }
 
-/* Tags */
-.tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  border-radius: 999px;
-  padding: 0.2rem 0.6rem;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.tag-sale { background: var(--color-orange-deep); color: #fff; }
-.tag-dark { background: var(--color-ink); color: #fff; }
-.tag-success { background: var(--color-success-soft); color: var(--color-success); }
-.tag-peach { background: var(--color-peach); color: var(--color-orange-deep); }
-.tag-danger { background: var(--color-danger-soft); color: var(--color-danger); }
-.tag-info { background: var(--color-info-soft); color: var(--color-info); }
-.tag-gray { background: #eeebe7; color: var(--color-muted); }
+  /* Tags */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 999px;
+    padding: 0.2rem 0.6rem;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tag-sale { background: var(--color-orange-deep); color: #fff; }
+  .tag-dark { background: var(--color-ink); color: #fff; }
+  .tag-success { background: var(--color-success-soft); color: var(--color-success); }
+  .tag-peach { background: var(--color-peach); color: var(--color-orange-deep); }
+  .tag-danger { background: var(--color-danger-soft); color: var(--color-danger); }
+  .tag-info { background: var(--color-info-soft); color: var(--color-info); }
+  .tag-gray { background: #eeebe7; color: var(--color-muted); }
 
-/* Form fields */
-.field {
-  width: 100%;
-  border-radius: 10px;
-  border: 1px solid var(--color-line-2);
-  background: #fff;
-  padding: 0.65rem 0.85rem;
-  font-size: 14px;
-  outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-.field:focus { border-color: var(--color-orange); box-shadow: 0 0 0 3px rgb(231 90 2 / 0.15); }
-.field-cream { background: var(--color-cream); }
-.label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 0.35rem; }
+  /* Form fields */
+  .field {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--color-line-2);
+    background: #fff;
+    padding: 0.65rem 0.85rem;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .field:focus { border-color: var(--color-orange); box-shadow: 0 0 0 3px rgb(231 90 2 / 0.15); }
+  .field-cream { background: var(--color-cream); }
+  .label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 0.35rem; }
 
-.card {
-  background: #fff;
-  border: 1px solid var(--color-line);
-  border-radius: 18px;
+  .card {
+    background: #fff;
+    border: 1px solid var(--color-line);
+    border-radius: 18px;
+  }
 }
 
 .container-mz {
@@ -197,4 +201,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--color-orange-d
 @keyframes mz-pulse { 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) {
   .skel, .link-pending.is-pending::after { animation: none; }
+}
+
+/* Floating WhatsApp button: hidden while a full-screen phone overlay (menu, filter sheet) is open.
+   Components that open such an overlay toggle html[data-overlay]. */
+html[data-overlay] .wa-float { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .wa-float { transition: none; }
 }
